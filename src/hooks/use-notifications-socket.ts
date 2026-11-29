@@ -14,7 +14,7 @@ import {
 import { useBusinessAuth } from '@/hooks/use-business-auth';
 import { NOTIFICATIONS_KEY, NOTIFICATIONS_UNREAD_KEY } from '@/hooks/queries/use-notifications';
 import { AI_PRIORITIES_KEY } from '@/hooks/queries/use-ai-priorities';
-import { AI_SUGGESTIONS_KEY } from '@/hooks/queries/use-ai-suggestions';
+import { AI_SUGGESTIONS_KEY, trackedSuggestionsKey } from '@/hooks/queries/use-ai-suggestions';
 import { JOB_WORKFLOW_KEY } from '@/hooks/queries/use-jobs';
 
 const SERVER_DISCONNECT_RETRY_MS = 5_000;
@@ -79,6 +79,8 @@ export function useNotificationsSocket(onNotification: (notification: Notificati
         } else if (notification.type === 'contract_signed') {
           void queryClient.invalidateQueries({ queryKey: ['contracts', businessId] });
         }
+        // Payments and signatures settle tracked outcomes; only refetches while the panel is open.
+        void queryClient.invalidateQueries({ queryKey: trackedSuggestionsKey(businessId) });
         onNotificationRef.current(notification);
       });
 
