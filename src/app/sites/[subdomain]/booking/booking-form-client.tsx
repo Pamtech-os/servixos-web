@@ -5,6 +5,7 @@ import type { WebsitePublicData, BookingField, BookingFieldKey } from '../types'
 import { DEFAULT_BOOKING_FIELDS } from '../types';
 import { fetchJson } from '@/common/network/http-client';
 import BookingDatePicker from './booking-date-picker';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'https://api-dev.servixos.com/api';
 
@@ -149,24 +150,36 @@ export default function BookingFormClient({ data, subdomain }: Props) {
                     style={{ '--tw-ring-color': colorPrimary } as React.CSSProperties}
                   />
                 ) : inputType === 'select' ? (
-                  <select
-                    id={field.key}
+                  // Radix renders a hidden native select inside the form, so `required` still validates.
+                  <Select
                     name={field.key}
                     required={field.required}
                     value={value}
-                    onChange={(e) => handleChange(field.key, e.target.value)}
-                    className='w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-colors focus:ring-2'
-                    style={{ '--tw-ring-color': colorPrimary } as React.CSSProperties}
+                    onValueChange={(next) => handleChange(field.key, next)}
                   >
-                    <option value='' disabled>
-                      {field.placeholder ?? 'Select an option'}
-                    </option>
-                    {business.services.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger
+                      id={field.key}
+                      className='h-auto rounded-xl border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 ring-offset-white focus:ring-2 data-[placeholder]:text-gray-400'
+                      style={{ '--tw-ring-color': colorPrimary } as React.CSSProperties}
+                    >
+                      <SelectValue placeholder={field.placeholder ?? 'Select an option'} />
+                    </SelectTrigger>
+                    {/* The site is always light, so the app theme's popover colours are overridden. */}
+                    <SelectContent
+                      className='rounded-xl border-gray-200 bg-white text-gray-900 shadow-lg'
+                      style={{ '--site-brand': colorPrimary } as React.CSSProperties}
+                    >
+                      {business.services.map((opt) => (
+                        <SelectItem
+                          key={opt}
+                          value={opt}
+                          className='cursor-pointer rounded-lg py-2.5 text-gray-900 focus:bg-gray-100 focus:text-gray-900 data-[highlighted]:bg-gray-100 data-[highlighted]:text-gray-900 data-[state=checked]:font-medium data-[state=checked]:text-[var(--site-brand)]'
+                        >
+                          {opt}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 ) : inputType === 'date' ? (
                   <BookingDatePicker
                     id={field.key}
