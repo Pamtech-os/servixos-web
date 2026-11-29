@@ -23,6 +23,7 @@ import {
   Upload,
   ImageIcon,
   Images,
+  ChevronDown,
 } from 'lucide-react';
 import {
   Card,
@@ -664,13 +665,10 @@ const MyWebsite = () => {
                           disabled
                         />
                       ) : field.type === 'select' ? (
-                        <select
-                          className='w-full rounded-md border border-input bg-background px-3 py-2 text-xs'
-                          disabled
-                        >
-                          <option>{field.placeholder}</option>
-                          {field.options?.map((o) => <option key={o}>{o}</option>)}
-                        </select>
+                        <div className='flex w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-xs text-muted-foreground opacity-70'>
+                          {field.placeholder || 'Select an option'}
+                          <ChevronDown size={12} />
+                        </div>
                       ) : field.type === 'date' ? (
                         // Mirrors the site's calendar picker rather than the browser's date box.
                         <div className='flex w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-xs text-muted-foreground opacity-70'>
