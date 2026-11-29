@@ -11,7 +11,7 @@ import {
 import { useBusinessAuth } from '@/hooks/use-business-auth';
 import {
   AI_SUGGESTIONS_KEY,
-  AI_SUGGESTIONS_TRACKED_KEY,
+  trackedSuggestionsKey,
 } from '@/hooks/queries/use-ai-suggestions';
 import { AI_PRIORITIES_KEY } from '@/hooks/queries/use-ai-priorities';
 import { JOB_WORKFLOW_KEY } from '@/hooks/queries/use-jobs';
@@ -52,7 +52,7 @@ export function markSuggestionCompleted(
   queryClient.setQueryData<SuggestionsResult>([AI_SUGGESTIONS_KEY, businessId], (prev) =>
     removeSuggestion(prev, suggestion.id, remaining)
   );
-  queryClient.setQueryData<TrackedSuggestionsResult>([AI_SUGGESTIONS_TRACKED_KEY, businessId], (prev) => ({
+  queryClient.setQueryData<TrackedSuggestionsResult>(trackedSuggestionsKey(businessId), (prev) => ({
     tracked: [
       {
         id: suggestion.id,
@@ -95,7 +95,7 @@ export function useApplySuggestion() {
         );
       } else {
         // Not cached: the refetched list carries it as `executing` for the watcher, or not at all.
-        void queryClient.invalidateQueries({ queryKey: [AI_SUGGESTIONS_TRACKED_KEY, businessId] });
+        void queryClient.invalidateQueries({ queryKey: trackedSuggestionsKey(businessId) });
         void queryClient.invalidateQueries({ queryKey: [AI_PRIORITIES_KEY, businessId] });
       }
       // A completed pipeline step creates the job's next card (and `next` may point at it).
