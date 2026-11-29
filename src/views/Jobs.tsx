@@ -54,7 +54,7 @@ import PaginationControls from '@/components/ui/pagination-controls';
 import ConfirmModal from '@/components/ConfirmModal';
 import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
-import { useJob, useJobs } from '@/hooks/queries/use-jobs';
+import { useJob, useJobs, useJobWorkflow } from '@/hooks/queries/use-jobs';
 import { useClients } from '@/hooks/queries/use-clients';
 import {
   useDeleteJob,
@@ -140,6 +140,10 @@ const Jobs = () => {
     typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('id') ?? ''
   );
   const { data: linkedJob, isError: linkedError } = useJob(linkedId);
+  // Same query as the dialog's progress tracker, so this adds no request.
+  const { data: viewWorkflow } = useJobWorkflow(viewJob?._id);
+  const depositSettled =
+    viewWorkflow?.steps.some((step) => step.key === 'deposit_paid' && step.done) ?? false;
 
   useEffect(() => {
     const onOpen = (e: Event) => setLinkedId((e as CustomEvent<string>).detail);
@@ -735,7 +739,7 @@ const Jobs = () => {
                   </Button>
                 )}
 
-                {contractSigned && viewJob.status === 'pending' && (
+                {contractSigned && viewJob.status === 'pending' && !depositSettled && (
                   <Button
                     variant='outline'
                     onClick={() => setDepositDialogOpen(true)}

@@ -17,6 +17,9 @@ const STEP_LABELS: Record<JobWorkflowStepKey, string> = {
   job_started: 'Job started',
   client_notified: 'Client notified',
   job_completed: 'Job completed',
+  completion_notified: 'Client told it’s done',
+  balance_invoice_sent: 'Balance invoice sent',
+  paid_in_full: 'Paid in full',
 };
 
 type Waiting = 'business' | 'client' | null;
