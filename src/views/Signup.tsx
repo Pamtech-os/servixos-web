@@ -79,6 +79,45 @@ interface SavedProgress {
   lastName: string;
 }
 
+interface RegistrationForm {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
+
+type RegField = keyof RegistrationForm | 'phone';
+type RegErrors = Partial<Record<RegField, string>>;
+
+const ALL_REG_FIELDS: readonly RegField[] = [
+  'firstName',
+  'lastName',
+  'email',
+  'phone',
+  'password',
+  'confirmPassword',
+];
+
+const getRegistrationErrors = (reg: RegistrationForm, phone: PhoneValue): RegErrors => {
+  const errs: RegErrors = {};
+  if (!reg.firstName.trim()) errs.firstName = 'First name is required';
+  else if (!isValidPersonName(reg.firstName)) errs.firstName = `First name ${NAME_CHARS_MESSAGE}`;
+  if (!reg.lastName.trim()) errs.lastName = 'Last name is required';
+  else if (!isValidPersonName(reg.lastName)) errs.lastName = `Last name ${NAME_CHARS_MESSAGE}`;
+  if (!reg.email.trim()) errs.email = 'Email is required';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reg.email.trim())) errs.email = 'Invalid email';
+  const phoneErr = getPhoneError(phone);
+  if (phoneErr) errs.phone = phoneErr;
+  if (!reg.password) errs.password = 'Password is required';
+  else if (reg.password.length < 8) errs.password = 'Minimum 8 characters';
+  else if (!/[A-Z]/.test(reg.password)) errs.password = 'Must contain at least one uppercase letter';
+  else if (!/\d/.test(reg.password)) errs.password = 'Must contain at least one number';
+  if (!reg.confirmPassword) errs.confirmPassword = 'Please confirm your password';
+  else if (reg.password !== reg.confirmPassword) errs.confirmPassword = 'Passwords do not match';
+  return errs;
+};
+
 const saveProgress = (data: SavedProgress) => {
   try {
     localStorage.setItem(ONBOARDING_KEY, JSON.stringify(data));
@@ -122,7 +161,7 @@ const Signup = () => {
   const setPinMutation = useSetPin();
 
   // Registration
-  const [reg, setReg] = useState({
+  const [reg, setReg] = useState<RegistrationForm>({
     firstName: '',
     lastName: '',
     email: '',
@@ -133,7 +172,9 @@ const Signup = () => {
   const [phone, setPhone] = useState<PhoneValue>(() => emptyPhone('US'));
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [regErrors, setRegErrors] = useState<Record<string, string>>({});
+  // Transient notices about input we just rewrote (e.g. stripped characters); they win over live errors.
+  const [inputNotices, setInputNotices] = useState<RegErrors>({});
+  const [touched, setTouched] = useState<Partial<Record<RegField, boolean>>>({});
 
   // PIN
   const [pin, setPin] = useState<string[]>([]);
@@ -149,13 +190,12 @@ const Signup = () => {
 
   const pinLoading = setPinMutation.isPending;
   const currentPin = pinPhase === 'create' ? pin : confirmPin;
-  const isRegistrationInfoFilled =
-    Boolean(reg.firstName.trim()) &&
-    Boolean(reg.lastName.trim()) &&
-    Boolean(reg.email.trim()) &&
-    Boolean(phone.nationalNumber.trim()) &&
-    Boolean(reg.password.trim()) &&
-    Boolean(reg.confirmPassword.trim());
+  const liveRegErrors = useMemo(() => getRegistrationErrors(reg, phone), [reg, phone]);
+  const canSubmitRegistration = Object.keys(liveRegErrors).length === 0;
+  const regError = (field: RegField) =>
+    inputNotices[field] ?? (touched[field] ? liveRegErrors[field] : undefined);
+  const touch = (field: RegField) =>
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
 
   // ─── Resume ─────────────────────────────────────────────────────────────────
 
@@ -290,32 +330,12 @@ const Signup = () => {
 
   // ─── Registration ───────────────────────────────────────────────────────────
 
-  const validateRegistration = () => {
-    const errs: Record<string, string> = {};
-    if (!reg.firstName.trim()) errs.firstName = 'First name is required';
-    else if (!isValidPersonName(reg.firstName)) errs.firstName = `First name ${NAME_CHARS_MESSAGE}`;
-    if (!reg.lastName.trim()) errs.lastName = 'Last name is required';
-    else if (!isValidPersonName(reg.lastName)) errs.lastName = `Last name ${NAME_CHARS_MESSAGE}`;
-    if (!reg.email) errs.email = 'Email is required';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reg.email)) errs.email = 'Invalid email';
-    const phoneErr = getPhoneError(phone);
-    if (phoneErr) errs.phone = phoneErr;
-    if (!reg.password) errs.password = 'Password is required';
-    else if (reg.password.length < 8) errs.password = 'Minimum 8 characters';
-    else if (!/[A-Z]/.test(reg.password))
-      errs.password = 'Must contain at least one uppercase letter';
-    else if (!/\d/.test(reg.password)) errs.password = 'Must contain at least one number';
-    if (reg.password !== reg.confirmPassword) errs.confirmPassword = 'Passwords do not match';
-    setRegErrors(errs);
-    return Object.keys(errs).length === 0;
-  };
-
   // Strips digits/symbols as they're typed or pasted and explains why, instead of silently dropping them.
   const handleNameChange = (field: 'firstName' | 'lastName', raw: string) => {
     const clean = sanitizePersonName(raw);
     setReg((p) => ({ ...p, [field]: clean }));
     const label = field === 'firstName' ? 'First name' : 'Last name';
-    setRegErrors((prev) => {
+    setInputNotices((prev) => {
       const { [field]: _removed, ...rest } = prev;
       return clean === raw ? rest : { ...rest, [field]: `${label} ${NAME_CHARS_MESSAGE}` };
     });
@@ -329,7 +349,10 @@ const Signup = () => {
   };
 
   const handleRegistrationNext = async () => {
-    if (!validateRegistration()) return;
+    if (!canSubmitRegistration) {
+      setTouched(Object.fromEntries(ALL_REG_FIELDS.map((f) => [f, true])));
+      return;
+    }
 
     try {
       await createAccountMutation.mutateAsync({
@@ -374,11 +397,12 @@ const Signup = () => {
             value={reg.firstName}
             onChange={(e) => handleNameChange('firstName', e.target.value)}
             autoComplete='given-name'
-            aria-invalid={Boolean(regErrors.firstName)}
-            className={regErrors.firstName ? 'border-destructive' : ''}
+            onBlur={() => touch('firstName')}
+            aria-invalid={Boolean(regError('firstName'))}
+            className={regError('firstName') ? 'border-destructive' : ''}
           />
-          {regErrors.firstName && (
-            <p className='text-[10px] text-destructive'>{regErrors.firstName}</p>
+          {regError('firstName') && (
+            <p className='text-[10px] text-destructive'>{regError('firstName')}</p>
           )}
         </div>
         <div className='space-y-1.5'>
@@ -391,11 +415,12 @@ const Signup = () => {
             value={reg.lastName}
             onChange={(e) => handleNameChange('lastName', e.target.value)}
             autoComplete='family-name'
-            aria-invalid={Boolean(regErrors.lastName)}
-            className={regErrors.lastName ? 'border-destructive' : ''}
+            onBlur={() => touch('lastName')}
+            aria-invalid={Boolean(regError('lastName'))}
+            className={regError('lastName') ? 'border-destructive' : ''}
           />
-          {regErrors.lastName && (
-            <p className='text-[10px] text-destructive'>{regErrors.lastName}</p>
+          {regError('lastName') && (
+            <p className='text-[10px] text-destructive'>{regError('lastName')}</p>
           )}
         </div>
       </div>
@@ -410,9 +435,11 @@ const Signup = () => {
           placeholder='you@example.com'
           value={reg.email}
           onChange={(e) => setReg((p) => ({ ...p, email: e.target.value }))}
-          className={regErrors.email ? 'border-destructive' : ''}
+          onBlur={() => touch('email')}
+          aria-invalid={Boolean(regError('email'))}
+          className={regError('email') ? 'border-destructive' : ''}
         />
-        {regErrors.email && <p className='text-[10px] text-destructive'>{regErrors.email}</p>}
+        {regError('email') && <p className='text-[10px] text-destructive'>{regError('email')}</p>}
       </div>
 
       <div className='space-y-1.5'>
@@ -438,16 +465,20 @@ const Signup = () => {
         <Label className='flex items-center gap-1.5 text-xs'>
           <Phone size={12} /> Phone Number
         </Label>
-        <PhoneInput
-          id='phone'
-          value={phone}
-          allowedCountries={LAUNCH_COUNTRIES}
-          onChange={(v) => {
-            setPhone(v);
-            if (regErrors.phone) setRegErrors((e) => ({ ...e, phone: '' }));
+        {/* PhoneInput has no onBlur; focusout bubbles, so leaving the whole widget marks it touched. */}
+        <div
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) touch('phone');
           }}
-          error={regErrors.phone}
-        />
+        >
+          <PhoneInput
+            id='phone'
+            value={phone}
+            allowedCountries={LAUNCH_COUNTRIES}
+            onChange={setPhone}
+            error={regError('phone')}
+          />
+        </div>
       </div>
 
       <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
@@ -461,8 +492,12 @@ const Signup = () => {
               type={showPassword ? 'text' : 'password'}
               placeholder='••••••••'
               value={reg.password}
-              onChange={(e) => setReg((p) => ({ ...p, password: e.target.value }))}
-              className={regErrors.password ? 'border-destructive pr-9' : 'pr-9'}
+              onChange={(e) => {
+                setReg((p) => ({ ...p, password: e.target.value }));
+                touch('password');
+              }}
+              aria-invalid={Boolean(regError('password'))}
+              className={regError('password') ? 'border-destructive pr-9' : 'pr-9'}
             />
             <button
               type='button'
@@ -472,8 +507,8 @@ const Signup = () => {
               {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
           </div>
-          {regErrors.password && (
-            <p className='text-[10px] text-destructive'>{regErrors.password}</p>
+          {regError('password') && (
+            <p className='text-[10px] text-destructive'>{regError('password')}</p>
           )}
         </div>
         <div className='space-y-1.5'>
@@ -486,8 +521,12 @@ const Signup = () => {
               type={showConfirm ? 'text' : 'password'}
               placeholder='••••••••'
               value={reg.confirmPassword}
-              onChange={(e) => setReg((p) => ({ ...p, confirmPassword: e.target.value }))}
-              className={regErrors.confirmPassword ? 'border-destructive pr-9' : 'pr-9'}
+              onChange={(e) => {
+                setReg((p) => ({ ...p, confirmPassword: e.target.value }));
+                touch('confirmPassword');
+              }}
+              aria-invalid={Boolean(regError('confirmPassword'))}
+              className={regError('confirmPassword') ? 'border-destructive pr-9' : 'pr-9'}
             />
             <button
               type='button'
@@ -497,8 +536,8 @@ const Signup = () => {
               {showConfirm ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
           </div>
-          {regErrors.confirmPassword && (
-            <p className='text-[10px] text-destructive'>{regErrors.confirmPassword}</p>
+          {regError('confirmPassword') && (
+            <p className='text-[10px] text-destructive'>{regError('confirmPassword')}</p>
           )}
         </div>
       </div>
@@ -508,7 +547,7 @@ const Signup = () => {
           onClick={handleRegistrationNext}
           className='gradient-bg w-full text-primary-foreground'
           size='lg'
-          disabled={createAccountMutation.isPending || !isRegistrationInfoFilled}
+          disabled={createAccountMutation.isPending || !canSubmitRegistration}
         >
           {createAccountMutation.isPending ? (
             <Loader2 className='h-5 w-5 animate-spin' />
