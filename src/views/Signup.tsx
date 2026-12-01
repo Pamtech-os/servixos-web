@@ -39,6 +39,7 @@ import {
   type LaunchCountry,
 } from '@/lib/api-client';
 import { pathForOnboardingStep, pendingPin } from '@/lib/onboarding-route';
+import { NAME_CHARS_MESSAGE, isValidPersonName, sanitizePersonName } from '@/lib/person-name';
 import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
 import servixLogo from '@/assets/servix-logo.png';
 // Light mode disabled — app is dark-only.
@@ -292,7 +293,9 @@ const Signup = () => {
   const validateRegistration = () => {
     const errs: Record<string, string> = {};
     if (!reg.firstName.trim()) errs.firstName = 'First name is required';
+    else if (!isValidPersonName(reg.firstName)) errs.firstName = `First name ${NAME_CHARS_MESSAGE}`;
     if (!reg.lastName.trim()) errs.lastName = 'Last name is required';
+    else if (!isValidPersonName(reg.lastName)) errs.lastName = `Last name ${NAME_CHARS_MESSAGE}`;
     if (!reg.email) errs.email = 'Email is required';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reg.email)) errs.email = 'Invalid email';
     const phoneErr = getPhoneError(phone);
@@ -305,6 +308,17 @@ const Signup = () => {
     if (reg.password !== reg.confirmPassword) errs.confirmPassword = 'Passwords do not match';
     setRegErrors(errs);
     return Object.keys(errs).length === 0;
+  };
+
+  // Strips digits/symbols as they're typed or pasted and explains why, instead of silently dropping them.
+  const handleNameChange = (field: 'firstName' | 'lastName', raw: string) => {
+    const clean = sanitizePersonName(raw);
+    setReg((p) => ({ ...p, [field]: clean }));
+    const label = field === 'firstName' ? 'First name' : 'Last name';
+    setRegErrors((prev) => {
+      const { [field]: _removed, ...rest } = prev;
+      return clean === raw ? rest : { ...rest, [field]: `${label} ${NAME_CHARS_MESSAGE}` };
+    });
   };
 
   const handleCountryChange = (value: string) => {
@@ -358,7 +372,9 @@ const Signup = () => {
             id='firstName'
             placeholder='John'
             value={reg.firstName}
-            onChange={(e) => setReg((p) => ({ ...p, firstName: e.target.value }))}
+            onChange={(e) => handleNameChange('firstName', e.target.value)}
+            autoComplete='given-name'
+            aria-invalid={Boolean(regErrors.firstName)}
             className={regErrors.firstName ? 'border-destructive' : ''}
           />
           {regErrors.firstName && (
@@ -373,7 +389,9 @@ const Signup = () => {
             id='lastName'
             placeholder='Doe'
             value={reg.lastName}
-            onChange={(e) => setReg((p) => ({ ...p, lastName: e.target.value }))}
+            onChange={(e) => handleNameChange('lastName', e.target.value)}
+            autoComplete='family-name'
+            aria-invalid={Boolean(regErrors.lastName)}
             className={regErrors.lastName ? 'border-destructive' : ''}
           />
           {regErrors.lastName && (
