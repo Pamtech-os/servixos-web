@@ -23,14 +23,14 @@ import type {
   WebsiteImportMissing,
 } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/common/network/http-client';
+import type { SendChatAction } from '@/hooks/use-onboarding-chat';
+import { websiteImportNote } from '@/lib/onboarding-chat-notes';
 
 interface Option {
   id: string;
   label: string;
   icon: typeof Compass;
   input: StartingPointInput;
-  /** Opening chat message; omitted for the website path, which imports first. */
-  message?: string;
 }
 
 const OPTIONS: Option[] = [
@@ -45,25 +45,23 @@ const OPTIONS: Option[] = [
     label: 'No, I run a business and need a website',
     icon: Building2,
     input: { startingPoint: 'existing_business', hasWebsite: false },
-    message: 'I already run a business and want to bring it online with ServixOS.',
   },
   {
     id: 'idea',
     label: 'No, I have a business idea',
     icon: Lightbulb,
     input: { startingPoint: 'has_idea', hasWebsite: false },
-    message: 'I have a business idea I want to turn into a real business.',
   },
   {
     id: 'exploring',
     label: 'I’m still exploring my business idea',
     icon: Compass,
     input: { startingPoint: 'no_idea', hasWebsite: false },
-    message: "I want to start a business but I don't have an idea yet. Can you help me find one?",
   },
 ];
 
-const EXISTING_BUSINESS_MESSAGE = OPTIONS[1].message!;
+// Typed rather than an action: the saved starting point still says "has a website".
+const EXISTING_BUSINESS_MESSAGE = 'I already run a business and want to bring it online with ServixOS.';
 
 const FAILURE_MESSAGES: Record<WebsiteImportFailureCode, string> = {
   site_unreachable: 'We couldn’t open your website. Check the address, or tell the assistant about your business.',
@@ -101,13 +99,14 @@ interface SetupOpeningProps {
   firstName?: string;
   session: OnboardingSession | undefined;
   onSend: (message: string) => void;
+  onAction: SendChatAction;
 }
 
 /**
  * The chat's empty state: asks whether the owner already has a website, and for those
  * who do, reads it to draft the profile before the conversation starts.
  */
-const SetupOpening = ({ firstName, session, onSend }: SetupOpeningProps) => {
+const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProps) => {
   const setStartingPoint = useSetStartingPoint();
   const importWebsite = useImportWebsite();
   const [url, setUrl] = useState('');
@@ -119,7 +118,10 @@ const SetupOpening = ({ firstName, session, onSend }: SetupOpeningProps) => {
   const choose = (option: Option) => {
     setError('');
     setStartingPoint.mutate(option.input, {
-      onSuccess: () => option.message && onSend(option.message),
+      // The website path stays here to collect the URL; `website_import` follows once it's read.
+      onSuccess: () => {
+        if (!option.input.hasWebsite) onAction({ type: 'starting_point' }, `Chose: ${option.label}`);
+      },
       onError: (err) => setError(getApiErrorMessage(err)),
     });
   };
@@ -128,7 +130,13 @@ const SetupOpening = ({ firstName, session, onSend }: SetupOpeningProps) => {
     e.preventDefault();
     if (!url.trim()) return;
     setError('');
-    importWebsite.mutate(url.trim(), { onError: (err) => setError(getApiErrorMessage(err)) });
+    importWebsite.mutate(url.trim(), {
+      // A pending import is reported by the workspace when polling sees it finish.
+      onSuccess: (result) => {
+        if (result.status !== 'pending') onAction({ type: 'website_import' }, websiteImportNote(result));
+      },
+      onError: (err) => setError(getApiErrorMessage(err)),
+    });
   };
 
   const errorText = error && <p className='text-center text-xs text-destructive'>{error}</p>;
@@ -207,7 +215,8 @@ const SetupOpening = ({ firstName, session, onSend }: SetupOpeningProps) => {
           )}
         </div>
         <Button
-          onClick={() => onSend(`I've connected my website, ${websiteImport.domain}.`)}
+          // Only reachable when the import finished while the page was closed.
+          onClick={() => onAction({ type: 'website_import' }, websiteImportNote(websiteImport))}
           className='gradient-bg gap-1.5 text-primary-foreground'
         >
           Continue with the assistant <ArrowRight className='h-4 w-4' />
