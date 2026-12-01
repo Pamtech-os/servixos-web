@@ -77,7 +77,12 @@ interface SavedProgress {
   email: string;
   firstName: string;
   lastName: string;
+  /** Epoch ms; absent on progress saved before expiry was tracked. */
+  savedAt?: number;
 }
+
+// The API drops a signup that isn't verified within this window.
+const UNVERIFIED_SIGNUP_TTL_MS = 24 * 60 * 60 * 1000;
 
 interface RegistrationForm {
   firstName: string;
@@ -232,6 +237,20 @@ const Signup = () => {
     }
 
     const saved = readProgress();
+    if (saved?.email && saved.savedAt && Date.now() - saved.savedAt > UNVERIFIED_SIGNUP_TTL_MS) {
+      clearProgress();
+      setReg((r) => ({
+        ...r,
+        email: saved.email,
+        firstName: saved.firstName ?? '',
+        lastName: saved.lastName ?? '',
+      }));
+      setStage('form');
+      toast.info('Your signup expired', {
+        description: 'It wasn’t verified within 24 hours. Please fill in your details again.',
+      });
+      return;
+    }
     if (saved?.email) {
       setReg((r) => ({
         ...r,
@@ -365,7 +384,12 @@ const Signup = () => {
         confirmPassword: reg.confirmPassword,
       });
       toast.success('Check your email for a verification code.');
-      saveProgress({ email: reg.email.trim(), firstName: reg.firstName, lastName: reg.lastName });
+      saveProgress({
+        email: reg.email.trim(),
+        firstName: reg.firstName,
+        lastName: reg.lastName,
+        savedAt: Date.now(),
+      });
       setStage('verifyEmail');
     } catch (err) {
       toast.error(getApiErrorMessage(err));
@@ -586,6 +610,13 @@ const Signup = () => {
       onBack={() => {
         clearProgress();
         setStage('form');
+      }}
+      onStartOver={() => {
+        // The expired signup's details are gone server-side; keep what's typed, minus passwords.
+        clearProgress();
+        setReg((r) => ({ ...r, password: '', confirmPassword: '' }));
+        setStage('form');
+        toast.info('Let’s start again', { description: 'Check your details and create your account.' });
       }}
       title='Verify Your Email'
     />
