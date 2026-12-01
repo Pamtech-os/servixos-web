@@ -18,6 +18,7 @@ import {
   useUpdateProfileSection,
 } from '@/hooks/mutations/use-onboarding';
 import { getApiErrorMessage } from '@/common/network/http-client';
+import type { SendChatAction } from '@/hooks/use-onboarding-chat';
 import {
   BrandEditor,
   ConceptEditor,
@@ -331,21 +332,29 @@ const SectionCard = ({
   section,
   highlighted,
   provenance,
+  onAction,
 }: {
   sectionKey: ProfileSectionKey;
   section: OnboardingProfile[ProfileSectionKey];
   highlighted: boolean;
   provenance?: SectionProvenance;
+  onAction: SendChatAction;
 }) => {
   const [editing, setEditing] = useState(false);
   const updateMutation = useUpdateProfileSection();
   const approveMutation = useApproveProfileSection();
   const required = REQUIRED.has(sectionKey);
 
-  const save = async (data: ProfileSectionMap[ProfileSectionKey]) => {
+  const label = SECTION_LABELS[sectionKey];
+
+  const save = async (
+    data: ProfileSectionMap[ProfileSectionKey],
+    note = `Edited the ${label} section`
+  ) => {
     try {
       await updateMutation.mutateAsync({ section: sectionKey, data });
       setEditing(false);
+      onAction({ type: 'section_updated', section: sectionKey }, note);
       toast.success(`${SECTION_LABELS[sectionKey]} saved`, { description: 'Approve it when you are happy.' });
     } catch (err) {
       toast.error(getApiErrorMessage(err));
@@ -355,6 +364,7 @@ const SectionCard = ({
   const approve = async () => {
     try {
       await approveMutation.mutateAsync(sectionKey);
+      onAction({ type: 'section_approved', section: sectionKey }, `Approved the ${label} section`);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
@@ -363,7 +373,7 @@ const SectionCard = ({
   const selectOpportunity = (index: number) => {
     if (!section) return;
     const data = stripMeta(section as StoredSection<'opportunities'>);
-    void save({ ...data, selectedIndex: index });
+    void save({ ...data, selectedIndex: index }, `Chose the opportunity "${data.items[index]?.title}"`);
   };
 
   const approved = section?.status === 'approved';
@@ -477,9 +487,10 @@ interface ProfilePanelProps {
   highlighted: ReadonlySet<ProfileSectionKey>;
   /** Where website-imported fields came from. */
   provenance?: FieldProvenance[];
+  onAction: SendChatAction;
 }
 
-const ProfilePanel = ({ profile, highlighted, provenance }: ProfilePanelProps) => {
+const ProfilePanel = ({ profile, highlighted, provenance, onAction }: ProfilePanelProps) => {
   const provenanceBySection = useMemo(() => groupProvenance(provenance ?? []), [provenance]);
   // Drafted sections in journey order, plus placeholders for required ones not drafted yet.
   const visible = SECTION_ORDER.filter((key) => profile[key] || REQUIRED.has(key));
@@ -497,6 +508,7 @@ const ProfilePanel = ({ profile, highlighted, provenance }: ProfilePanelProps) =
           section={profile[key]}
           highlighted={highlighted.has(key)}
           provenance={provenanceBySection.get(key)}
+          onAction={onAction}
         />
       ))}
     </div>

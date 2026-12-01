@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useSubmitRegistration } from '@/hooks/mutations/use-onboarding';
 import type { LaunchCountry, OnboardingStatus } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/common/network/http-client';
+import type { SendChatAction } from '@/hooks/use-onboarding-chat';
 
 const REG_NUMBER_PATTERN = /^[A-Za-z0-9-]{1,30}$/;
 
@@ -20,9 +21,10 @@ const REGISTRY_NAMES: Partial<Record<LaunchCountry, string>> = {
 interface RegistrationCardProps {
   country: LaunchCountry;
   registration: OnboardingStatus['businessRegistration'];
+  onAction: SendChatAction;
 }
 
-const RegistrationCard = ({ country, registration }: RegistrationCardProps) => {
+const RegistrationCard = ({ country, registration, onAction }: RegistrationCardProps) => {
   const submit = useSubmitRegistration();
   const [value, setValue] = useState(registration?.number ?? '');
   const [error, setError] = useState('');
@@ -36,7 +38,11 @@ const RegistrationCard = ({ country, registration }: RegistrationCardProps) => {
       return;
     }
     setError('');
-    submit.mutate(number, { onError: (err) => setError(getApiErrorMessage(err)) });
+    submit.mutate(number, {
+      onSuccess: () =>
+        onAction({ type: 'registration' }, 'Submitted the business registration number'),
+      onError: (err) => setError(getApiErrorMessage(err)),
+    });
   };
 
   const status = registration?.status;

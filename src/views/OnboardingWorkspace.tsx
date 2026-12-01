@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -59,6 +59,7 @@ import {
   getApiErrorDetails,
   getApiErrorMessage,
 } from '@/common/network/http-client';
+import { websiteImportNote } from '@/lib/onboarding-chat-notes';
 import { cn } from '@/lib/utils';
 import servixLogo from '@/assets/servix-logo.png';
 
@@ -171,6 +172,18 @@ const OnboardingWorkspace = () => {
 
   const journey = session?.startingPoint ? JOURNEYS[session.startingPoint] : null;
 
+  // Report a website import to the assistant once, when polling first sees it leave `pending`.
+  const websiteImport = session?.websiteImport;
+  const lastImportStatusRef = useRef(websiteImport?.status);
+  const { sendAction } = chat;
+  useEffect(() => {
+    const previous = lastImportStatusRef.current;
+    lastImportStatusRef.current = websiteImport?.status;
+    if (previous === 'pending' && websiteImport && websiteImport.status !== 'pending') {
+      sendAction({ type: 'website_import' }, websiteImportNote(websiteImport));
+    }
+  }, [websiteImport, sendAction]);
+
   const focusSections = (sections: ProfileSectionKey[]) => {
     setHighlighted(new Set(sections));
     setSideTab('profile');
@@ -273,12 +286,17 @@ const OnboardingWorkspace = () => {
   const profilePanel = (
     <div className='space-y-4'>
       {showRegistration && (
-        <RegistrationCard country={status.country} registration={status.businessRegistration} />
+        <RegistrationCard
+          country={status.country}
+          registration={status.businessRegistration}
+          onAction={chat.sendAction}
+        />
       )}
       <ProfilePanel
         profile={profile}
         highlighted={highlighted}
         provenance={session?.websiteImport?.provenance}
+        onAction={chat.sendAction}
       />
     </div>
   );
@@ -287,6 +305,7 @@ const OnboardingWorkspace = () => {
       preview={previewQuery.data}
       isLoading={previewQuery.isLoading}
       canGenerate={canGeneratePreview}
+      onAction={chat.sendAction}
     />
   );
   const chatPanel = (
@@ -296,6 +315,7 @@ const OnboardingWorkspace = () => {
           firstName={auth.user?.firstName}
           session={session}
           onSend={(message) => void chat.send(message)}
+          onAction={chat.sendAction}
         />
       }
       messages={session?.messages ?? []}

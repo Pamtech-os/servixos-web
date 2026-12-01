@@ -9,6 +9,7 @@ import { toast } from '@/components/ui/sonner';
 import type { WebsitePreview } from '@/lib/api-client';
 import { useRegeneratePreview } from '@/hooks/mutations/use-onboarding';
 import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
+import type { SendChatAction } from '@/hooks/use-onboarding-chat';
 import { servicePrice } from '@/lib/website/site-content';
 import { indexByServiceName, nameKey, resolveSiteImages } from '@/lib/website/site-images';
 
@@ -19,6 +20,7 @@ interface WebsitePreviewPanelProps {
   isLoading: boolean;
   /** Generation needs a drafted concept and brand. */
   canGenerate: boolean;
+  onAction: SendChatAction;
 }
 
 const SitePreview = ({ preview }: { preview: WebsitePreview }) => {
@@ -157,7 +159,7 @@ const SitePreview = ({ preview }: { preview: WebsitePreview }) => {
   );
 };
 
-const WebsitePreviewPanel = ({ preview, isLoading, canGenerate }: WebsitePreviewPanelProps) => {
+const WebsitePreviewPanel = ({ preview, isLoading, canGenerate, onAction }: WebsitePreviewPanelProps) => {
   const [instructions, setInstructions] = useState('');
   const regenerate = useRegeneratePreview();
   const hasContent = Boolean(preview?.generatedAt);
@@ -166,6 +168,7 @@ const WebsitePreviewPanel = ({ preview, isLoading, canGenerate }: WebsitePreview
     try {
       await regenerate.mutateAsync(instructions.trim() || undefined);
       setInstructions('');
+      onAction({ type: 'website_preview' }, 'Generated the website preview');
     } catch (err) {
       if (err instanceof HttpError && err.status === 503) {
         toast.error('Website generation failed', { description: 'Please try again in a moment.' });
