@@ -4,7 +4,7 @@ import { useState, useEffect, type KeyboardEvent as ReactKeyboardEvent } from 'r
 import { motion } from 'framer-motion';
 import { KeyRound, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getApiErrorMessage } from '@/common/network/http-client';
+import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
 
 interface OtpVerifyProps {
   email: string;
@@ -21,6 +21,12 @@ interface OtpVerifyProps {
   onVerify?: (otp: string) => Promise<void>;
   /** If provided, called when the user clicks "Resend Code". */
   onResend?: () => Promise<void>;
+  /**
+   * If provided, a 400 from `onVerify` also offers a "Start over" link. Signup uses it because
+   * an unverified signup is dropped after 24 hours, and the API then answers with the same
+   * "Invalid or expired" 400 as a mistyped code.
+   */
+  onStartOver?: () => void;
 }
 
 const OtpVerify = ({
@@ -31,9 +37,11 @@ const OtpVerify = ({
   description,
   onVerify,
   onResend,
+  onStartOver,
 }: OtpVerifyProps) => {
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [otpError, setOtpError] = useState('');
+  const [mayBeExpired, setMayBeExpired] = useState(false);
   const [loading, setLoading] = useState(false);
   const [countdown, setCountdown] = useState(120);
   const [canResend, setCanResend] = useState(false);
@@ -83,6 +91,7 @@ const OtpVerify = ({
     } catch (err) {
       const msg = getApiErrorMessage(err);
       setOtpError(msg);
+      setMayBeExpired(err instanceof HttpError && err.status === 400);
       setOtp(['', '', '', '', '', '']);
       document.getElementById('otp-field-0')?.focus();
     } finally {
@@ -149,6 +158,18 @@ const OtpVerify = ({
           ))}
         </div>
         {otpError && <p className='text-center text-xs text-destructive'>{otpError}</p>}
+        {mayBeExpired && onStartOver && (
+          <p className='text-center text-xs text-muted-foreground'>
+            Signed up more than 24 hours ago? That signup has expired.{' '}
+            <button
+              type='button'
+              onClick={onStartOver}
+              className='font-medium text-primary hover:underline'
+            >
+              Start over
+            </button>
+          </p>
+        )}
 
         <div className='flex items-center justify-between text-sm'>
           <span className='text-muted-foreground'>
