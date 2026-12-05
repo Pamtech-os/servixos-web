@@ -19,7 +19,11 @@ interface OtpVerifyProps {
    * If omitted, the OTP is accepted locally without a server round-trip.
    */
   onVerify?: (otp: string) => Promise<void>;
-  /** If provided, called when the user clicks "Resend Code". */
+  /**
+   * If provided, called when the user clicks "Resend Code". A 400 from `onVerify` unlocks it
+   * at once and repeats it beside the error: the reset-password API cancels a code after 5 wrong
+   * tries and then refuses even the right one, so waiting out the countdown would strand the user.
+   */
   onResend?: () => Promise<void>;
   /**
    * If provided, a 400 from `onVerify` also offers a "Start over" link. Signup uses it because
@@ -71,6 +75,7 @@ const OtpVerify = ({
       setCanResend(false);
       setOtp(['', '', '', '', '', '']);
       setOtpError('');
+      setMayBeExpired(false);
     } catch (err) {
       setOtpError(getApiErrorMessage(err));
     } finally {
@@ -89,9 +94,12 @@ const OtpVerify = ({
       if (onVerify) await onVerify(code);
       onVerified(code);
     } catch (err) {
-      const msg = getApiErrorMessage(err);
-      setOtpError(msg);
-      setMayBeExpired(err instanceof HttpError && err.status === 400);
+      const status = err instanceof HttpError ? err.status : null;
+      setOtpError(
+        status === 429 ? 'Too many attempts, please wait a minute.' : getApiErrorMessage(err)
+      );
+      setMayBeExpired(status === 400);
+      if (status === 400) setCanResend(true);
       setOtp(['', '', '', '', '', '']);
       document.getElementById('otp-field-0')?.focus();
     } finally {
@@ -157,7 +165,24 @@ const OtpVerify = ({
             />
           ))}
         </div>
-        {otpError && <p className='text-center text-xs text-destructive'>{otpError}</p>}
+        {otpError && (
+          <p className='text-center text-xs text-destructive'>
+            {otpError}
+            {mayBeExpired && onResend && (
+              <>
+                {' '}
+                <button
+                  type='button'
+                  onClick={handleResend}
+                  disabled={loading}
+                  className='font-medium text-primary hover:underline'
+                >
+                  Resend code
+                </button>
+              </>
+            )}
+          </p>
+        )}
         {mayBeExpired && onStartOver && (
           <p className='text-center text-xs text-muted-foreground'>
             Signed up more than 24 hours ago? That signup has expired.{' '}
