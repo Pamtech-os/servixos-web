@@ -51,6 +51,7 @@ import {
   useSaveContentMutation,
   usePublishWebsiteMutation,
   useUploadLogoMutation,
+  useCreatePreviewLinkMutation,
 } from '@/hooks/mutations/use-website';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import type { WebsiteBookingFieldKey, WebsiteAiContent } from '@/lib/api-client';
@@ -179,6 +180,7 @@ const MyWebsite = () => {
   const saveContent = useSaveContentMutation();
   const publishWebsite = usePublishWebsiteMutation();
   const uploadLogo = useUploadLogoMutation();
+  const createPreviewLink = useCreatePreviewLinkMutation();
 
   const websiteUrl = websiteData?.subdomain
     ? `${websiteData.subdomain}.${ROOT_DOMAIN}`
@@ -262,6 +264,30 @@ const MyWebsite = () => {
       toast.success('Section saved');
     } catch (err) {
       toast.error('Save failed', { description: getApiErrorMessage(err) });
+    }
+  };
+
+  // Drafts 404 on the bare subdomain (the owner's cookie isn't sent there), so open a signed link.
+  const handlePreview = async () => {
+    if (!websiteUrl) {
+      toast.error('No website URL found. Complete onboarding first.');
+      return;
+    }
+    // Open the tab inside the click; one opened after the await would be pop-up blocked.
+    const tab = window.open('', '_blank');
+    if (!tab) {
+      toast.error('Your browser blocked the preview tab. Allow pop-ups for this site and try again.');
+      return;
+    }
+    tab.opener = null;
+    try {
+      const { url } = await createPreviewLink.mutateAsync();
+      tab.location.href = url;
+    } catch (err) {
+      tab.close();
+      toast.error('Could not open the preview. Please try again.', {
+        description: getApiErrorMessage(err),
+      });
     }
   };
 
@@ -384,13 +410,11 @@ const MyWebsite = () => {
             variant='outline'
             size='sm'
             className='gap-1.5'
-            disabled={!websiteUrl}
-            onClick={() => {
-              if (websiteUrl) window.open(`https://${websiteUrl}`, '_blank');
-              else toast.error('No website URL found. Complete onboarding first.');
-            }}
+            disabled={!websiteUrl || createPreviewLink.isPending}
+            onClick={handlePreview}
           >
-            <Eye size={14} /> Preview
+            {createPreviewLink.isPending ? <Loader2 size={14} className='animate-spin' /> : <Eye size={14} />}{' '}
+            Preview
           </Button>
           {!isPublished && (
             <Button

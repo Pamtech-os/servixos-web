@@ -21,8 +21,9 @@ export default async function SiteLandingPage({
   params: Promise<{ subdomain: string }>;
 }) {
   const { subdomain } = await params;
-  const data = await getWebsiteData(subdomain);
-  if (!data) notFound();
+  const site = await getWebsiteData(subdomain);
+  if (!site) notFound();
+  const { data } = site;
 
   const Template = TEMPLATES[resolveTemplate(data.website.template)];
   return <Template data={data} />;

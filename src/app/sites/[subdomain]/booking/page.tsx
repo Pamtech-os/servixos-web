@@ -8,8 +8,10 @@ export default async function BookingPage({
   params: Promise<{ subdomain: string }>;
 }) {
   const { subdomain } = await params;
-  const data = await getWebsiteData(subdomain);
-  if (!data) notFound();
+  const site = await getWebsiteData(subdomain);
+  if (!site) notFound();
 
-  return <BookingFormClient data={data} subdomain={subdomain} />;
+  return (
+    <BookingFormClient data={site.data} subdomain={subdomain} isPreview={site.isPreview} />
+  );
 }
