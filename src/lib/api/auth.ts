@@ -104,8 +104,14 @@ export interface LoginInput {
   password: string;
 }
 
-export interface ResetPasswordInput {
+export interface VerifyResetOtpInput {
+  email: string;
   otp: string;
+}
+
+export interface ResetPasswordInput {
+  /** Single-use token from `verifyResetOtp`, valid for 10 minutes. */
+  resetToken: string;
   newPassword: string;
 }
 
@@ -184,6 +190,10 @@ export const auth = {
     });
     return envelope.message;
   },
+
+  /** 400 for a wrong, expired or cancelled code (cancelled after 5 wrong tries); 429 past 5 req/min. */
+  verifyResetOtp: (input: VerifyResetOtpInput) =>
+    publicCall<{ resetToken: string }>('/auth/verify-reset-otp', input),
 
   resetPassword: (input: ResetPasswordInput) => publicCall<null>('/auth/reset-password', input),
 };

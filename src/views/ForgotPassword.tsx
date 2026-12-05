@@ -10,8 +10,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/sonner';
-import { getApiErrorMessage } from '@/common/network/http-client';
-import { useForgotPassword, useResetPassword } from '@/hooks/mutations/use-auth';
+import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
+import {
+  useForgotPassword,
+  useResetPassword,
+  useVerifyResetOtp,
+} from '@/hooks/mutations/use-auth';
 import servixLogo from '@/assets/servix-logo.png';
 // Light mode disabled — app is dark-only.
 // import ThemeToggle from '@/components/ThemeToggle';
@@ -21,8 +25,8 @@ const ForgotPassword = () => {
   const [step, setStep] = useState<'email' | 'otp' | 'reset'>('email');
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
-  // The OTP is captured at step 2 and sent with the new password at step 3.
-  const [capturedOtp, setCapturedOtp] = useState('');
+  // Kept in memory only (never storage): a refresh drops it and restarts the flow at step 1.
+  const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -34,7 +38,17 @@ const ForgotPassword = () => {
   const router = useRouter();
 
   const forgotPasswordMutation = useForgotPassword();
+  const verifyResetOtpMutation = useVerifyResetOtp();
   const resetPasswordMutation = useResetPassword();
+
+  const restartWithNewCode = (message: string) => {
+    setResetToken('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordErrors({});
+    setStep('email');
+    toast.error(message);
+  };
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,22 +84,23 @@ const ForgotPassword = () => {
     setPasswordErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
+    if (!resetToken) {
+      restartWithNewCode('Please verify your email again.');
+      return;
+    }
+
     try {
-      await resetPasswordMutation.mutateAsync({ otp: capturedOtp, newPassword });
+      await resetPasswordMutation.mutateAsync({ resetToken, newPassword });
+      setResetToken('');
       toast.success('Password updated successfully.');
       router.push('/login');
     } catch (err) {
-      const message = getApiErrorMessage(err);
-      // If the OTP was invalid/expired, send the user back to re-enter it.
-      const isOtpError =
-        message.toLowerCase().includes('otp') ||
-        message.toLowerCase().includes('invalid') ||
-        message.toLowerCase().includes('expired');
-      if (isOtpError) {
-        setCapturedOtp('');
-        setStep('otp');
+      // 400 means the token expired (10 min) or was already used; only a new code helps.
+      if (err instanceof HttpError && err.status === 400) {
+        restartWithNewCode('Your reset session has expired. Please request a new code.');
+        return;
       }
-      toast.error(message);
+      toast.error(getApiErrorMessage(err));
     }
   };
 
@@ -225,10 +240,17 @@ const ForgotPassword = () => {
           {step === 'otp' && (
             <OtpVerify
               email={email}
-              // Capture the OTP locally — it will be sent with the new password at step 3.
-              onVerified={(otp) => {
-                setCapturedOtp(otp);
-                setStep('reset');
+              onVerify={async (otp) => {
+                const { resetToken: token } = await verifyResetOtpMutation.mutateAsync({
+                  email,
+                  otp,
+                });
+                setResetToken(token);
+              }}
+              onVerified={() => setStep('reset')}
+              onResend={async () => {
+                const message = await forgotPasswordMutation.mutateAsync(email);
+                toast.success(message || 'New code sent.');
               }}
               onBack={() => setStep('email')}
               title='Verify Code'
