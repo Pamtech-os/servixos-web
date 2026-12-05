@@ -15,6 +15,13 @@ import {
 import { useBusinessAuth } from '@/hooks/use-business-auth';
 import { WEBSITE_CONFIG_KEY } from '@/hooks/queries/use-website';
 
+export function useCreatePreviewLinkMutation() {
+  const { businessId } = useBusinessAuth();
+  return useMutation({
+    mutationFn: () => website.createPreviewLink(businessId),
+  });
+}
+
 export function useSaveBookingFormMutation() {
   const { businessId } = useBusinessAuth();
   const queryClient = useQueryClient();

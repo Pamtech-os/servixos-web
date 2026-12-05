@@ -181,11 +181,23 @@ function photoForm(file: File, fields: Record<string, string | undefined> = {}):
 const PHOTOS_PATH = '/website/photos';
 const servicePhotoPath = (serviceName: string) => `${PHOTOS_PATH}/services/${encodeURIComponent(serviceName)}`;
 
+/** A signed link that renders the site even while it is a draft. */
+export interface WebsitePreviewLink {
+  token: string;
+  /** `https://<subdomain>.servixos.com/?preview=<token>` */
+  url: string;
+  /** Seconds until the token stops working (1 hour). */
+  expiresIn: number;
+}
+
 // ─── API ──────────────────────────────────────────────────────────────────────
 
 export const website = {
   generate: (businessId: string) =>
     protectedRequest<WebsiteGenerateResult>('POST', '/website/generate', businessId),
+
+  createPreviewLink: (businessId: string) =>
+    protectedRequest<WebsitePreviewLink>('POST', '/website/preview', businessId),
 
   getConfig: async (businessId: string): Promise<WebsiteConfig> => {
     const envelope = await protectedGet<WebsiteConfig>('/website', businessId);

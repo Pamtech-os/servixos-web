@@ -22,9 +22,11 @@ const INPUT_TYPE: Record<BookingFieldKey, string> = {
 interface Props {
   data: WebsitePublicData;
   subdomain: string;
+  /** Preview mode keeps test bookings out of the owner's inbox. */
+  isPreview?: boolean;
 }
 
-export default function BookingFormClient({ data, subdomain }: Props) {
+export default function BookingFormClient({ data, subdomain, isPreview = false }: Props) {
   const { business, website } = data;
   const { colorPrimary } = website;
 
@@ -54,6 +56,7 @@ export default function BookingFormClient({ data, subdomain }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPreview) return;
     // The date picker is a button, so the browser's `required` check doesn't cover it.
     const missingDate = fields.find(
       (f) => f.required && INPUT_TYPE[f.key] === 'date' && !values[f.key],
@@ -211,9 +214,15 @@ export default function BookingFormClient({ data, subdomain }: Props) {
             <p className='rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600'>{error}</p>
           )}
 
+          {isPreview && (
+            <p className='rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800'>
+              Bookings are turned off in preview. Publish your site to start taking them.
+            </p>
+          )}
+
           <button
             type='submit'
-            disabled={submitting}
+            disabled={submitting || isPreview}
             className='w-full rounded-xl py-3.5 text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60'
             style={{ backgroundColor: colorPrimary }}
           >
