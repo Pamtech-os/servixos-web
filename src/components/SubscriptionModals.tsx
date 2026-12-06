@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
 import { useSubscription } from '@/contexts/SubscriptionContext';
 import { useAuth } from '@/contexts/AuthContext';
 import GracePeriodModal from '@/components/GracePeriodModal';
@@ -55,6 +56,7 @@ const SubscriptionModals = () => {
     onPaymentSuccess,
   } = useSubscription();
   const { auth } = useAuth();
+  const pathname = usePathname();
 
   const businessId = auth.user?.businessId ?? '';
 
@@ -97,7 +99,8 @@ const SubscriptionModals = () => {
   }, [auth.isPinVerified]);
 
   const isGracePeriod = sub?.status === 'grace_period';
-  const isLocked = sub?.status === 'locked';
+  // Security stays reachable while locked, so the modal steps aside there.
+  const isLocked = sub?.status === 'locked' && pathname !== '/security';
 
   const welcomeFeatures = useMemo(() => {
     if (!sub?.features?.length) return undefined;
