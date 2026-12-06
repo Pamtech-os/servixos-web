@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   CalendarIcon,
   Trash2,
+  Info,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,6 +39,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   Select,
   SelectContent,
@@ -167,6 +169,9 @@ const Payments = () => {
       color: 'text-green-600 dark:text-green-400',
       bg: 'bg-green-500/10',
       currency: true,
+      subline: `Excl. tax · Tax: ${money.format(statistics?.totalTax ?? 0)}`,
+      tooltip:
+        'Invoiced amount before tax. Received includes tax, so it can be higher than Total Income.',
     },
     {
       label: 'Received',
@@ -245,6 +250,17 @@ const Payments = () => {
                         ? money.format(card.value)
                         : card.value.toLocaleString()}
                     </p>
+                  )}
+                  {'subline' in card && !isLoading && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <p className='flex cursor-help items-center gap-1 text-xs text-muted-foreground'>
+                          <Info size={11} />
+                          {card.subline}
+                        </p>
+                      </TooltipTrigger>
+                      <TooltipContent className='max-w-64 text-xs'>{card.tooltip}</TooltipContent>
+                    </Tooltip>
                   )}
                 </div>
               </CardContent>
