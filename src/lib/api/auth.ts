@@ -1,4 +1,5 @@
 import { publicCall, publicGet, requestEnvelope, sessionGet, sessionRequest } from './core';
+import type { LoginResult } from './two-factor';
 
 // ─── Shared types ─────────────────────────────────────────────────────────────
 
@@ -145,7 +146,8 @@ export const onboarding = {
 // ─── Auth API ─────────────────────────────────────────────────────────────────
 
 export const auth = {
-  login: (input: LoginInput) => publicCall<SessionData>('/auth/login', input),
+  /** Returns a 2FA challenge instead of a session when the account has 2FA on. */
+  login: (input: LoginInput) => publicCall<LoginResult>('/auth/login', input),
 
   verifyPin: async (pin: string): Promise<void> => {
     await requestEnvelope<{ accessToken: string }>({

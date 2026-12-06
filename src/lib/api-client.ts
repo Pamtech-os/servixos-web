@@ -6,6 +6,7 @@
 
 export * from './api/core';
 export * from './api/auth';
+export * from './api/two-factor';
 export * from './api/website';
 export * from './api/roles';
 export * from './api/employees';

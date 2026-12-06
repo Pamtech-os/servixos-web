@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMemo } from 'react';
+import Link from 'next/link';
 import {
   Dialog,
   DialogContent,
@@ -352,6 +353,11 @@ const SubscriptionLockedModal = ({
 
                   <p className='mt-3 text-center text-xs text-muted-foreground'>
                     Need help? Contact support - your data is safe and waiting.
+                  </p>
+                  <p className='mt-1 text-center text-xs'>
+                    <Link href='/security' className='font-medium text-primary hover:underline'>
+                      Security settings
+                    </Link>
                   </p>
                 </motion.div>
               </div>

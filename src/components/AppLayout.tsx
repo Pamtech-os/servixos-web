@@ -10,8 +10,10 @@ import ClockInGate from '@/components/ClockInGate';
 import LearnMoreDrawer from '@/components/learning/LearnMoreDrawer';
 import NotificationPopups from '@/components/notifications/NotificationPopups';
 import NewBusinessBanner from '@/components/NewBusinessBanner';
+import TwoFactorBanner from '@/components/two-factor/TwoFactorBanner';
 import TrialingBanner from '@/components/TrialingBanner';
 import TrialPaymentStep from '@/components/onboarding/TrialPaymentStep';
+import StandaloneSecurityShell from '@/components/two-factor/StandaloneSecurityShell';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSubscription } from '@/contexts/SubscriptionContext';
@@ -72,6 +74,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
   const pathname = usePathname();
   const router = useRouter();
   const isAIAdvisorRoute = pathname === '/ai-advisor';
+  const isSecurityRoute = pathname === '/security';
   const [isRouteLoading, setIsRouteLoading] = useState(false);
 
   useEffect(() => {
@@ -178,6 +181,13 @@ const AppLayout = ({ children }: PropsWithChildren) => {
     return <AppLayoutSkeleton />;
   }
 
+  const isGated = sub?.status === 'incomplete' || isClockInRequired;
+
+  // Security stays reachable past the payment and clock-in gates.
+  if (isGated && isSecurityRoute) {
+    return <StandaloneSecurityShell>{children}</StandaloneSecurityShell>;
+  }
+
   if (sub?.status === 'incomplete') {
     return <TrialPaymentStep />;
   }
@@ -211,6 +221,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
           <div className='flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden pt-14 md:h-dvh md:pt-0'>
             <AppHeader />
             <NewBusinessBanner />
+            <TwoFactorBanner />
             {sub?.status === 'trialing' && sub.trialEndsAt && (
               <TrialingBanner
                 trialEndsAt={sub.trialEndsAt}
@@ -233,6 +244,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
           <div className='pt-14 md:pt-0'>
             <AppHeader />
             <NewBusinessBanner />
+            <TwoFactorBanner />
             {sub?.status === 'trialing' && sub.trialEndsAt && (
               <TrialingBanner
                 trialEndsAt={sub.trialEndsAt}

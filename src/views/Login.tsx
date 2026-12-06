@@ -13,7 +13,14 @@ import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLogin } from '@/hooks/mutations/use-auth';
-import { decodeJwt, onboarding } from '@/lib/api-client';
+import TwoFactorLoginStep from '@/components/two-factor/TwoFactorLoginStep';
+import {
+  decodeJwt,
+  isTwoFactorChallenge,
+  onboarding,
+  type SessionData,
+  type TwoFactorChallenge,
+} from '@/lib/api-client';
 import { pathForOnboardingStep } from '@/lib/onboarding-route';
 import servixLogo from '@/assets/servix-logo.png';
 // Light mode disabled — app is dark-only.
@@ -25,6 +32,8 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  // In memory only, never persisted: the challenge token is a short-lived credential.
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
   const router = useRouter();
   const { auth, isHydrated, setSession } = useAuth();
   const loginMutation = useLogin();
@@ -94,30 +103,44 @@ const Login = () => {
     return Object.keys(errs).length === 0;
   };
 
+  const completeSignIn = async (session: SessionData) => {
+    setSession(session);
+    const pinVerified = (() => {
+      try {
+        return decodeJwt(session.accessToken).pinVerified ?? false;
+      } catch {
+        return false;
+      }
+    })();
+    await routeAfterAuth({
+      mustChangePassword: session.user.mustChangePassword,
+      isPinVerified: pinVerified,
+      hasBusiness: Boolean(session.user.businessId),
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
 
     try {
-      const session = await loginMutation.mutateAsync({ email, password });
-      setSession(session);
-      const pinVerified = (() => {
-        try {
-          return decodeJwt(session.accessToken).pinVerified ?? false;
-        } catch {
-          return false;
-        }
-      })();
-      await routeAfterAuth({
-        mustChangePassword: session.user.mustChangePassword,
-        isPinVerified: pinVerified,
-        hasBusiness: Boolean(session.user.businessId),
-      });
+      const result = await loginMutation.mutateAsync({ email, password });
+      if (isTwoFactorChallenge(result)) {
+        setChallenge(result);
+        return;
+      }
+      await completeSignIn(result);
     } catch (err) {
       setIsRedirecting(false);
       toast.error(getApiErrorMessage(err));
     }
   };
+
+  const handleTwoFactorCancel = useCallback((reason?: string) => {
+    setChallenge(null);
+    setPassword('');
+    if (reason) toast.error(reason);
+  }, []);
 
   const loading = loginMutation.isPending || isRedirecting;
   const canSubmit = email.trim().length > 0 && password.trim().length > 0;
@@ -204,91 +227,99 @@ const Login = () => {
             </p>
           </motion.div>
 
-          <form onSubmit={handleSubmit} className='space-y-4 sm:space-y-5'>
-            <div className='space-y-2'>
-              <Label htmlFor='email'>Email</Label>
-              <Input
-                id='email'
-                type='email'
-                placeholder='you@example.com'
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={fieldErrors.email ? 'border-destructive' : ''}
-                disabled={loading}
-              />
-              {fieldErrors.email && <p className='text-xs text-destructive'>{fieldErrors.email}</p>}
-            </div>
-
-            <div className='space-y-2'>
-              <Label htmlFor='password'>Password</Label>
-              <div className='relative'>
+          {challenge ? (
+            <TwoFactorLoginStep
+              challenge={challenge}
+              onVerified={completeSignIn}
+              onCancel={handleTwoFactorCancel}
+            />
+          ) : (
+            <form onSubmit={handleSubmit} className='space-y-4 sm:space-y-5'>
+              <div className='space-y-2'>
+                <Label htmlFor='email'>Email</Label>
                 <Input
-                  id='password'
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder='••••••••'
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={fieldErrors.password ? 'border-destructive pr-10' : 'pr-10'}
+                  id='email'
+                  type='email'
+                  placeholder='you@example.com'
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={fieldErrors.email ? 'border-destructive' : ''}
                   disabled={loading}
                 />
-                <button
-                  type='button'
-                  onClick={() => setShowPassword(!showPassword)}
-                  className='absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
-                  disabled={loading}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+                {fieldErrors.email && <p className='text-xs text-destructive'>{fieldErrors.email}</p>}
               </div>
-              {fieldErrors.password && (
-                <p className='text-xs text-destructive'>{fieldErrors.password}</p>
-              )}
-            </div>
 
-            <div className='flex justify-end'>
-              <Link
-                href='/forgot-password'
-                className={`text-xs text-primary hover:underline sm:text-sm ${
-                  loading ? 'pointer-events-none opacity-60' : ''
-                }`}
-              >
-                Forgot password?
-              </Link>
-            </div>
-
-            <motion.div whileTap={{ scale: 0.97 }}>
-              <Button
-                type='submit'
-                className='gradient-bg w-full text-primary-foreground'
-                size='lg'
-                disabled={loading || !canSubmit}
-              >
-                {loading ? (
-                  <motion.div
-                    className='h-5 w-5 rounded-full border-2 border-primary-foreground border-t-transparent'
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+              <div className='space-y-2'>
+                <Label htmlFor='password'>Password</Label>
+                <div className='relative'>
+                  <Input
+                    id='password'
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder='••••••••'
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={fieldErrors.password ? 'border-destructive pr-10' : 'pr-10'}
+                    disabled={loading}
                   />
-                ) : (
-                  <>
-                    <LogIn size={18} /> Sign In
-                  </>
+                  <button
+                    type='button'
+                    onClick={() => setShowPassword(!showPassword)}
+                    className='absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                    disabled={loading}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+                {fieldErrors.password && (
+                  <p className='text-xs text-destructive'>{fieldErrors.password}</p>
                 )}
-              </Button>
-            </motion.div>
+              </div>
 
-            <p className='mt-3 text-center text-xs text-muted-foreground sm:mt-4'>
-              Do not have an account?{' '}
-              <Link
-                href='/signup'
-                className={`text-primary hover:underline font-medium ${
-                  loading ? 'pointer-events-none opacity-60' : ''
-                }`}
-              >
-                Sign up
-              </Link>
-            </p>
-          </form>
+              <div className='flex justify-end'>
+                <Link
+                  href='/forgot-password'
+                  className={`text-xs text-primary hover:underline sm:text-sm ${
+                    loading ? 'pointer-events-none opacity-60' : ''
+                  }`}
+                >
+                  Forgot password?
+                </Link>
+              </div>
+
+              <motion.div whileTap={{ scale: 0.97 }}>
+                <Button
+                  type='submit'
+                  className='gradient-bg w-full text-primary-foreground'
+                  size='lg'
+                  disabled={loading || !canSubmit}
+                >
+                  {loading ? (
+                    <motion.div
+                      className='h-5 w-5 rounded-full border-2 border-primary-foreground border-t-transparent'
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                    />
+                  ) : (
+                    <>
+                      <LogIn size={18} /> Sign In
+                    </>
+                  )}
+                </Button>
+              </motion.div>
+
+              <p className='mt-3 text-center text-xs text-muted-foreground sm:mt-4'>
+                Do not have an account?{' '}
+                <Link
+                  href='/signup'
+                  className={`text-primary hover:underline font-medium ${
+                    loading ? 'pointer-events-none opacity-60' : ''
+                  }`}
+                >
+                  Sign up
+                </Link>
+              </p>
+            </form>
+          )}
         </div>
       </motion.div>
     </div>

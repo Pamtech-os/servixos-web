@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { loadStripe } from '@stripe/stripe-js';
 import {
   Elements,
@@ -320,9 +321,16 @@ const TrialPaymentStep = () => {
           <Image src={servixLogo} alt='Servix OS' width={32} height={32} className='h-8 w-8' />
           <span className='font-display font-bold'>Servix OS</span>
         </div>
-        <Button variant='ghost' size='sm' onClick={logout}>
-          <LogOut className='h-4 w-4' /> Sign out
-        </Button>
+        <div className='flex items-center gap-1'>
+          <Button variant='ghost' size='sm' asChild>
+            <Link href='/security'>
+              <Lock className='h-4 w-4' /> Security
+            </Link>
+          </Button>
+          <Button variant='ghost' size='sm' onClick={logout}>
+            <LogOut className='h-4 w-4' /> Sign out
+          </Button>
+        </div>
       </div>
 
       <motion.div
