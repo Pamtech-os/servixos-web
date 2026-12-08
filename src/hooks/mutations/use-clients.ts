@@ -48,3 +48,19 @@ export function useExportClient() {
     mutationFn: (id: string) => clients.export(businessId, id),
   });
 }
+
+export function useUpdateClientEmail() {
+  const { businessId } = useBusinessAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, email }: { id: string; email: string }) =>
+      clients.updateEmail(businessId, id, email),
+    onSuccess: ({ client }) => {
+      queryClient.setQueryData(['clients', businessId, client._id], client);
+      void queryClient.invalidateQueries({ queryKey: ['clients', businessId] });
+      // The client's booking requests move to the new email in the background.
+      void queryClient.invalidateQueries({ queryKey: ['requests', businessId] });
+    },
+  });
+}

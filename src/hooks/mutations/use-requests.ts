@@ -35,3 +35,25 @@ export function useDeleteRequest() {
     },
   });
 }
+
+export function useResendRequestConfirmation() {
+  const { businessId } = useBusinessAuth();
+
+  return useMutation({
+    mutationFn: (id: string) => serviceRequests.resendConfirmation(businessId, id),
+  });
+}
+
+export function useUpdateRequestEmail() {
+  const { businessId } = useBusinessAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, clientEmail }: { id: string; clientEmail: string }) =>
+      serviceRequests.updateEmail(businessId, id, clientEmail),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['requests', businessId, updated._id], updated);
+      void queryClient.invalidateQueries({ queryKey: ['requests', businessId] });
+    },
+  });
+}

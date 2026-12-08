@@ -15,7 +15,12 @@ import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
 
 const Clients = () => {
-  const [search, setSearch] = useState('');
+  // `?search=` lets other screens (e.g. a duplicate-email hint) open a filtered list.
+  const [search, setSearch] = useState(() =>
+    typeof window === 'undefined'
+      ? ''
+      : new URLSearchParams(window.location.search).get('search') ?? ''
+  );
   const [deleteTarget, setDeleteTarget] = useState<Client | null>(null);
   const router = useRouter();
 
@@ -45,6 +50,10 @@ const Clients = () => {
         <div>
           <h1 className='font-display text-xl font-bold sm:text-2xl md:text-3xl'>Clients</h1>
           <p className='text-sm text-muted-foreground'>Manage your client base</p>
+          <p className='mt-0.5 text-xs text-muted-foreground'>
+            Website bookers appear here once they confirm their email, or when you accept their
+            booking or open its chat. Until then, find them under Requests.
+          </p>
         </div>
         <div className='relative w-full sm:w-72'>
           <Search
