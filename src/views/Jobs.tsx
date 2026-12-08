@@ -5,7 +5,7 @@ import { format } from 'date-fns';
 import { motion } from 'framer-motion';
 import {
   Briefcase,
-  Plus,
+  // Plus, // restore with the New Job button
   Search,
   Trash2,
   Eye,
@@ -319,9 +319,9 @@ const Jobs = () => {
           <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>Jobs</h1>
           <p className='text-sm text-muted-foreground'>Manage and track all jobs</p>
         </div>
-        <Button onClick={() => setCreateOpen(true)} className='w-full gap-2 sm:w-auto'>
+        {/* <Button onClick={() => setCreateOpen(true)} className='w-full gap-2 sm:w-auto'>
           <Plus size={16} /> New Job
-        </Button>
+        </Button> */}
       </div>
 
       {/* Filters */}

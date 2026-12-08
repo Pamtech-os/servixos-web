@@ -219,9 +219,9 @@ const Invoices = () => {
           <h1 className='text-2xl font-bold tracking-tight'>Invoices</h1>
           <p className='text-sm text-muted-foreground'>Manage and track all invoices</p>
         </div>
-        <Button onClick={() => setCreateOpen(true)} className='gap-2'>
+        {/* <Button onClick={() => setCreateOpen(true)} className='gap-2'>
           <Plus size={16} /> New Invoice
-        </Button>
+        </Button> */}
       </div>
 
       {/* Summary cards */}
