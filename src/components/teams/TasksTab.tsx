@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, type DragEvent } from 'react';
-import { format, parse, isPast, isToday, isWithinInterval, startOfWeek, endOfWeek } from 'date-fns';
+import { format, isPast, isToday, isWithinInterval, startOfWeek, endOfWeek } from 'date-fns';
 import { motion } from 'framer-motion';
 import {
   Plus,
@@ -11,7 +11,6 @@ import {
   Square,
   Flag,
   Send,
-  CalendarIcon,
   Loader2,
   Paperclip,
   X,
@@ -39,8 +38,7 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DatePicker, DateValuePicker, formatDateValue } from '@/components/ui/date-picker';
 import { cn } from '@/lib/utils';
 import { toast } from '@/components/ui/sonner';
 import { type TaskStage, type TaskPriority, type CreateTaskInput } from '@/lib/api-client';
@@ -530,35 +528,12 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
             <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
               <div>
                 <Label>Due Date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant='outline'
-                      className={cn(
-                        'w-full justify-start text-left font-normal',
-                        !form.dueDate && 'text-muted-foreground'
-                      )}
-                    >
-                      <CalendarIcon className='mr-2 h-4 w-4' />
-                      {form.dueDate ? (
-                        format(parse(form.dueDate, 'yyyy-MM-dd', new Date()), 'PPP')
-                      ) : (
-                        <span>Pick a date</span>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className='w-auto p-0' align='start'>
-                    <Calendar
-                      mode='single'
-                      selected={
-                        form.dueDate ? parse(form.dueDate, 'yyyy-MM-dd', new Date()) : undefined
-                      }
-                      onSelect={(d) => d && setForm({ ...form, dueDate: format(d, 'yyyy-MM-dd') })}
-                      initialFocus
-                      className={cn('p-3 pointer-events-auto')}
-                    />
-                  </PopoverContent>
-                </Popover>
+                <DateValuePicker
+                  value={form.dueDate}
+                  onChange={(dueDate) => setForm({ ...form, dueDate })}
+                  displayFormat='MMM d, yyyy'
+                  clearable
+                />
               </div>
               <div>
                 <Label>Stage</Label>
@@ -656,50 +631,41 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
                     {/* Due Date — editable */}
                     <div className='flex items-center gap-2'>
                       <span className='w-20 shrink-0 text-xs text-muted-foreground'>Due Date</span>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant='outline'
-                            size='sm'
-                            className={cn(
-                              'h-7 gap-1 text-xs font-normal',
-                              isOverdue(selectedTask.dueDate) &&
-                                selectedTask.stage !== 'completed' &&
-                                'border-destructive/50 text-destructive hover:text-destructive'
+                      <DatePicker
+                        value={selectedTask.dueDate ? new Date(selectedTask.dueDate) : undefined}
+                        onChange={(d) =>
+                          d &&
+                          updateTask.mutate({
+                            id: selectedTask._id,
+                            input: { dueDate: formatDateValue(d) },
+                          })
+                        }
+                      >
+                        <Button
+                          variant='outline'
+                          size='sm'
+                          className={cn(
+                            'h-7 gap-1 text-xs font-normal',
+                            isOverdue(selectedTask.dueDate) &&
+                              selectedTask.stage !== 'completed' &&
+                              'border-destructive/50 text-destructive hover:text-destructive'
+                          )}
+                        >
+                          <CalendarDays size={11} />
+                          {selectedTask.dueDate
+                            ? format(new Date(selectedTask.dueDate), 'MMM d, yyyy')
+                            : 'Not set'}
+                          {isOverdue(selectedTask.dueDate) &&
+                            selectedTask.stage !== 'completed' && (
+                              <Badge
+                                variant='outline'
+                                className='border-destructive/30 bg-destructive/10 py-0 text-[9px] text-destructive'
+                              >
+                                Overdue
+                              </Badge>
                             )}
-                          >
-                            <CalendarDays size={11} />
-                            {selectedTask.dueDate
-                              ? format(new Date(selectedTask.dueDate), 'MMM d, yyyy')
-                              : 'Not set'}
-                            {isOverdue(selectedTask.dueDate) &&
-                              selectedTask.stage !== 'completed' && (
-                                <Badge
-                                  variant='outline'
-                                  className='border-destructive/30 bg-destructive/10 py-0 text-[9px] text-destructive'
-                                >
-                                  Overdue
-                                </Badge>
-                              )}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className='w-auto p-0' align='start'>
-                          <Calendar
-                            mode='single'
-                            selected={
-                              selectedTask.dueDate ? new Date(selectedTask.dueDate) : undefined
-                            }
-                            onSelect={(d) =>
-                              d &&
-                              updateTask.mutate({
-                                id: selectedTask._id,
-                                input: { dueDate: format(d, 'yyyy-MM-dd') },
-                              })
-                            }
-                            className={cn('p-3 pointer-events-auto')}
-                          />
-                        </PopoverContent>
-                      </Popover>
+                        </Button>
+                      </DatePicker>
                     </div>
 
                     {/* Priority */}

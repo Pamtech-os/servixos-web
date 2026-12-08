@@ -1,14 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { format } from 'date-fns';
-import { CalendarIcon, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PriceInput } from '@/components/ui/price-input';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DatePicker } from '@/components/ui/date-picker';
 import {
   Dialog,
   DialogContent,
@@ -134,29 +131,7 @@ export default function CreateJobDialog({ open, onOpenChange, clientList }: Crea
           <div className='grid gap-3 sm:grid-cols-2'>
             <div className='space-y-1.5'>
               <Label>Scheduled Date</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant='outline'
-                    className={cn(
-                      'w-full justify-start text-left font-normal',
-                      !formDate && 'text-muted-foreground',
-                    )}
-                  >
-                    <CalendarIcon className='mr-2 h-4 w-4' />
-                    {formDate ? format(formDate, 'PPP') : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className='w-auto p-0' align='start'>
-                  <Calendar
-                    mode='single'
-                    selected={formDate}
-                    onSelect={(d) => d && setFormDate(d)}
-                    initialFocus
-                    className={cn('p-3 pointer-events-auto')}
-                  />
-                </PopoverContent>
-              </Popover>
+              <DatePicker value={formDate} onChange={(d) => d && setFormDate(d)} />
             </div>
             <div className='space-y-1.5'>
               <Label>Price ($)</Label>

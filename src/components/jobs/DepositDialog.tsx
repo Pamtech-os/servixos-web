@@ -2,12 +2,10 @@
 
 import { useState } from 'react';
 import { format } from 'date-fns';
-import { CalendarIcon, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PriceInput } from '@/components/ui/price-input';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DatePicker } from '@/components/ui/date-picker';
 import {
   Dialog,
   DialogContent,
@@ -121,23 +119,7 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
           </div>
           <div className='space-y-1.5'>
             <Label>Date</Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant='outline' className='w-full justify-start gap-2 font-normal'>
-                  <CalendarIcon size={14} />
-                  {format(depositDate, 'PPP')}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className='w-auto p-0' align='start'>
-                <Calendar
-                  mode='single'
-                  selected={depositDate}
-                  onSelect={(d) => d && setDepositDate(d)}
-                  initialFocus
-                  className={cn('p-3 pointer-events-auto')}
-                />
-              </PopoverContent>
-            </Popover>
+            <DatePicker value={depositDate} onChange={(d) => d && setDepositDate(d)} />
           </div>
           <div className='space-y-1.5'>
             <Label>Notes</Label>

@@ -8,7 +8,6 @@ import {
   Search,
   FileText,
   Trash2,
-  CalendarIcon,
   Send,
   CheckCircle2,
 } from 'lucide-react';
@@ -43,12 +42,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import ConfirmModal from '@/components/ConfirmModal';
 import { toast } from '@/components/ui/sonner';
-import { format, parse } from 'date-fns';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { format } from 'date-fns';
+import { DateValuePicker } from '@/components/ui/date-picker';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { PriceInput } from '@/components/ui/price-input';
-import { cn } from '@/lib/utils';
 import { useInvoices } from '@/hooks/queries/use-invoices';
 import { useClients } from '@/hooks/queries/use-clients';
 import { useCreateInvoice, useDeleteInvoice, useSendInvoice, useGetInvoicePdf } from '@/hooks/mutations/use-invoices';
@@ -480,53 +477,21 @@ const Invoices = () => {
               <div className='grid gap-3 sm:grid-cols-2'>
                 <div className='space-y-1.5'>
                   <Label>Invoice Date</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant='outline'
-                        className={cn('w-full justify-start text-left font-normal', !invoiceDate && 'text-muted-foreground')}
-                      >
-                        <CalendarIcon className='mr-2 h-4 w-4' />
-                        {invoiceDate
-                          ? format(parse(invoiceDate, 'yyyy-MM-dd', new Date()), 'PPP')
-                          : <span>Pick a date</span>}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className='w-auto p-0' align='start'>
-                      <Calendar
-                        mode='single'
-                        selected={invoiceDate ? parse(invoiceDate, 'yyyy-MM-dd', new Date()) : undefined}
-                        onSelect={(d) => d && setInvoiceDate(format(d, 'yyyy-MM-dd'))}
-                        initialFocus
-                        className={cn('p-3 pointer-events-auto')}
-                      />
-                    </PopoverContent>
-                  </Popover>
+                  <DateValuePicker
+                    value={invoiceDate}
+                    onChange={(d) => d && setInvoiceDate(d)}
+                    displayFormat='MMM d, yyyy'
+                  />
                 </div>
                 <div className='space-y-1.5'>
                   <Label>Due Date <span className='text-muted-foreground'>(optional)</span></Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant='outline'
-                        className={cn('w-full justify-start text-left font-normal', !dueDate && 'text-muted-foreground')}
-                      >
-                        <CalendarIcon className='mr-2 h-4 w-4' />
-                        {dueDate
-                          ? format(parse(dueDate, 'yyyy-MM-dd', new Date()), 'PPP')
-                          : <span>Pick a date</span>}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className='w-auto p-0' align='start'>
-                      <Calendar
-                        mode='single'
-                        selected={dueDate ? parse(dueDate, 'yyyy-MM-dd', new Date()) : undefined}
-                        onSelect={(d) => d && setDueDate(format(d, 'yyyy-MM-dd'))}
-                        initialFocus
-                        className={cn('p-3 pointer-events-auto')}
-                      />
-                    </PopoverContent>
-                  </Popover>
+                  <DateValuePicker
+                    value={dueDate}
+                    onChange={setDueDate}
+                    min={invoiceDate || undefined}
+                    displayFormat='MMM d, yyyy'
+                    clearable
+                  />
                 </div>
               </div>
             </div>

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { format } from 'date-fns';
 import {
   Plus,
   Search,
@@ -14,7 +13,6 @@ import {
   Pencil,
   Trash2,
   Loader2,
-  CalendarIcon,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,8 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DateValuePicker } from '@/components/ui/date-picker';
 import {
   Dialog,
   DialogContent,
@@ -50,7 +47,6 @@ import {
 import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import type { Employee } from '@/lib/api-client';
-import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 5;
 
@@ -88,15 +84,6 @@ function formatDate(value?: string): string {
   return parsed.toLocaleDateString();
 }
 
-function parseDateInputValue(value: string): Date | undefined {
-  if (!value) return undefined;
-  const [year, month, day] = value.split('-').map(Number);
-  if (!year || !month || !day) return undefined;
-
-  const parsed = new Date(year, month - 1, day);
-  if (Number.isNaN(parsed.getTime())) return undefined;
-  return parsed;
-}
 
 const EmployeesTab = () => {
   const router = useRouter();
@@ -464,38 +451,11 @@ const EmployeesTab = () => {
             </div>
             <div>
               <Label>Date Joined</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant='outline'
-                    className={cn(
-                      'w-full justify-start text-left font-normal',
-                      !form.dateJoined && 'text-muted-foreground'
-                    )}
-                  >
-                    <CalendarIcon className='mr-2 h-4 w-4' />
-                    {form.dateJoined ? (
-                      format(parseDateInputValue(form.dateJoined) ?? new Date(), 'PPP')
-                    ) : (
-                      <span>Pick a date</span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className='w-auto p-0' align='start'>
-                  <Calendar
-                    mode='single'
-                    selected={parseDateInputValue(form.dateJoined)}
-                    onSelect={(date) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        dateJoined: date ? format(date, 'yyyy-MM-dd') : '',
-                      }))
-                    }
-                    initialFocus
-                    className={cn('pointer-events-auto p-3')}
-                  />
-                </PopoverContent>
-              </Popover>
+              <DateValuePicker
+                value={form.dateJoined}
+                onChange={(dateJoined) => setForm((prev) => ({ ...prev, dateJoined }))}
+                clearable
+              />
             </div>
             <p className='rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground'>
               An invite email will be sent to the employee with account setup instructions.
@@ -571,38 +531,11 @@ const EmployeesTab = () => {
             </div>
             <div>
               <Label>Date Joined</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant='outline'
-                    className={cn(
-                      'w-full justify-start text-left font-normal',
-                      !form.dateJoined && 'text-muted-foreground'
-                    )}
-                  >
-                    <CalendarIcon className='mr-2 h-4 w-4' />
-                    {form.dateJoined ? (
-                      format(parseDateInputValue(form.dateJoined) ?? new Date(), 'PPP')
-                    ) : (
-                      <span>Pick a date</span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className='w-auto p-0' align='start'>
-                  <Calendar
-                    mode='single'
-                    selected={parseDateInputValue(form.dateJoined)}
-                    onSelect={(date) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        dateJoined: date ? format(date, 'yyyy-MM-dd') : '',
-                      }))
-                    }
-                    initialFocus
-                    className={cn('pointer-events-auto p-3')}
-                  />
-                </PopoverContent>
-              </Popover>
+              <DateValuePicker
+                value={form.dateJoined}
+                onChange={(dateJoined) => setForm((prev) => ({ ...prev, dateJoined }))}
+                clearable
+              />
             </div>
           </div>
           <DialogFooter>

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { WebsitePublicData, BookingField, BookingFieldKey } from '../types';
 import { DEFAULT_BOOKING_FIELDS } from '../types';
 import { fetchJson } from '@/common/network/http-client';
-import BookingDatePicker from './booking-date-picker';
+import { DateValuePicker, formatDateValue } from '@/components/ui/date-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'https://api-dev.servixos.com/api';
@@ -184,14 +184,19 @@ export default function BookingFormClient({ data, subdomain, isPreview = false }
                     </SelectContent>
                   </Select>
                 ) : inputType === 'date' ? (
-                  <BookingDatePicker
+                  <DateValuePicker
                     id={field.key}
                     value={value}
                     onChange={(next) => handleChange(field.key, next)}
                     placeholder={field.placeholder}
-                    colorPrimary={colorPrimary}
-                    // An end date can't come before the chosen start date.
-                    min={field.key === 'requestedEndDate' ? values.requestedDate : undefined}
+                    theme='site'
+                    size='lg'
+                    brandColor={colorPrimary}
+                    // An end date can't come before the chosen start date; nothing before today.
+                    min={
+                      (field.key === 'requestedEndDate' && values.requestedDate) ||
+                      formatDateValue(new Date())
+                    }
                   />
                 ) : (
                   <input
