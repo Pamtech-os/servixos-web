@@ -13,7 +13,6 @@ import {
   Settings,
   LogIn,
   Shield,
-  CalendarIcon,
   UserCheck,
   CheckSquare,
   Inbox,
@@ -40,8 +39,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DatePicker } from '@/components/ui/date-picker';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { getPaginationRange } from '@/lib/pagination';
 import { useActivityLogs } from '@/hooks/queries/use-activity-logs';
@@ -219,32 +217,17 @@ const ActivityLogs = () => {
             <SelectItem value='website'>Website</SelectItem>
           </SelectContent>
         </Select>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant='outline'
-              className={cn(
-                'w-full justify-start text-left font-normal sm:w-[160px]',
-                !dateFilter && 'text-muted-foreground'
-              )}
-            >
-              <CalendarIcon className='mr-2 h-4 w-4' />
-              {dateFilter ? format(dateFilter, 'MMM dd, yyyy') : 'Filter by date'}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className='w-auto p-0' align='start'>
-            <Calendar
-              mode='single'
-              selected={dateFilter}
-              onSelect={(d) => {
-                setDateFilter(d);
-                resetPage();
-              }}
-              initialFocus
-              className={cn('p-3 pointer-events-auto')}
-            />
-          </PopoverContent>
-        </Popover>
+        <DatePicker
+          value={dateFilter}
+          onChange={(d) => {
+            setDateFilter(d);
+            resetPage();
+          }}
+          placeholder='Filter by date'
+          displayFormat='MMM d, yyyy'
+          max={new Date()}
+          className='sm:w-[170px]'
+        />
         {dateFilter && (
           <Button
             variant='ghost'

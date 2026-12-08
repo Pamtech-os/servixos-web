@@ -9,7 +9,6 @@ import {
   XCircle,
   Eye,
   Search,
-  CalendarIcon,
   MessageCircle,
   Sparkles,
   Banknote,
@@ -24,8 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
+import { DatePicker } from '@/components/ui/date-picker';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { format, isValid } from 'date-fns';
 import { toast } from '@/components/ui/sonner';
@@ -633,65 +631,25 @@ const Requests = () => {
               <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
                 <div>
                   <p className='text-xs font-medium text-muted-foreground mb-1'>Start Date</p>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant='outline'
-                        size='sm'
-                        className='w-full justify-start gap-1.5 text-left font-normal text-xs'
-                        disabled={detailRequest.status !== 'pending'}
-                      >
-                        <CalendarIcon size={12} />
-                        {adjustedDate && isValid(adjustedDate)
-                          ? format(adjustedDate, 'MMM d, yyyy')
-                          : 'Pick'}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className='w-auto p-0 backdrop-blur-xl' align='start'>
-                      <Calendar
-                        mode='single'
-                        startMonth={today}
-                        defaultMonth={adjustedDate && adjustedDate > today ? adjustedDate : today}
-                        selected={adjustedDate}
-                        onSelect={handleStartDateSelect}
-                        disabled={{ before: today }}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
+                  <DatePicker
+                    value={adjustedDate}
+                    onChange={handleStartDateSelect}
+                    min={today}
+                    size='sm'
+                    displayFormat='MMM d, yyyy'
+                    disabled={detailRequest.status !== 'pending'}
+                  />
                 </div>
                 <div>
                   <p className='text-xs font-medium text-muted-foreground mb-1'>End Date</p>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant='outline'
-                        size='sm'
-                        className='w-full justify-start gap-1.5 text-left font-normal text-xs'
-                        disabled={detailRequest.status !== 'pending'}
-                      >
-                        <CalendarIcon size={12} />
-                        {adjustedEndDate && isValid(adjustedEndDate)
-                          ? format(adjustedEndDate, 'MMM d, yyyy')
-                          : 'Pick'}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className='w-auto p-0 backdrop-blur-xl' align='start'>
-                      <Calendar
-                        mode='single'
-                        startMonth={minEndDate}
-                        defaultMonth={
-                          adjustedEndDate && adjustedEndDate > minEndDate
-                            ? adjustedEndDate
-                            : minEndDate
-                        }
-                        selected={adjustedEndDate}
-                        onSelect={setAdjustedEndDate}
-                        disabled={{ before: minEndDate }}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
+                  <DatePicker
+                    value={adjustedEndDate}
+                    onChange={setAdjustedEndDate}
+                    min={minEndDate}
+                    size='sm'
+                    displayFormat='MMM d, yyyy'
+                    disabled={detailRequest.status !== 'pending'}
+                  />
                 </div>
               </div>
 
