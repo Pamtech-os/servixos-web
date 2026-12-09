@@ -13,9 +13,12 @@ import {
   type RequestMessagePayload,
 } from '@/lib/api-client';
 import type { ChatMessage, ChatSendPayload } from '@/components/ChatUI';
+import { formatBusinessTime } from '@/common/utils/datetime';
+import { useBusinessProfile } from '@/hooks/queries/use-subscription';
 
 const TYPING_STOP_MS = 2000;
 const OPTIMISTIC_ID_PREFIX = 'optimistic-';
+const OPTIMISTIC_MATCH_WINDOW_MS = 10 * 60 * 1000;
 
 interface RoomJoinedPayload {
   room: string;
@@ -88,9 +91,8 @@ export const mergeRequestMessages = (
 
       const existingTime = new Date(existing.createdAt).getTime();
       if (!Number.isFinite(existingTime) || !Number.isFinite(targetTime)) return true;
-      // Use a 2-hour window: servers returning timestamps without a timezone suffix are parsed
-      // as local time by JS, which can introduce up to a 1-hour offset (e.g. UTC+1 regions).
-      return Math.abs(existingTime - targetTime) < 2 * 60 * 60 * 1000;
+      // Both stamps are real UTC; the window only absorbs browser/server clock skew and queueing.
+      return Math.abs(existingTime - targetTime) < OPTIMISTIC_MATCH_WINDOW_MS;
     });
   };
 
@@ -117,17 +119,16 @@ export const mergeRequestMessages = (
   });
 };
 
-const mapRequestMessageToChatMessage = (message: RequestMessagePayload): ChatMessage => ({
+const mapRequestMessageToChatMessage = (
+  message: RequestMessagePayload,
+  businessTimeZone?: string
+): ChatMessage => ({
   id: message.id,
   sender: message.sender,
   senderName: message.senderName,
   content: message.content,
   status: message.status,
-  timestamp: new Date(message.createdAt).toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }),
+  timestamp: formatBusinessTime(message.createdAt, businessTimeZone),
   attachment: message.attachmentUrl || message.fileName
     ? {
         name: message.fileName ?? 'Attachment',
@@ -553,7 +554,11 @@ export function useClientChatSocket({
     [clientId, conversationId, businessId, businessSenderName, emitTypingStop, flushOutboundQueue]
   );
 
-  const chatMessages = useMemo(() => messages.map(mapRequestMessageToChatMessage), [messages]);
+  const businessTimeZone = useBusinessProfile().data?.timezone;
+  const chatMessages = useMemo(
+    () => messages.map((message) => mapRequestMessageToChatMessage(message, businessTimeZone)),
+    [messages, businessTimeZone]
+  );
 
   return {
     chatMessages,
