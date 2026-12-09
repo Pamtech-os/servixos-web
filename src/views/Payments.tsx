@@ -50,7 +50,7 @@ import ConfirmModal from '@/components/ConfirmModal';
 import { toast } from '@/components/ui/sonner';
 import { usePayments } from '@/hooks/queries/use-payments';
 import { useClients } from '@/hooks/queries/use-clients';
-import { useInvoices } from '@/hooks/queries/use-invoices';
+import { useInvoices, useOpenInvoices } from '@/hooks/queries/use-invoices';
 import { useCreatePayment, useDeletePayment } from '@/hooks/mutations/use-payments';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import type { Payment, PaymentMode } from '@/lib/api-client';
@@ -99,6 +99,9 @@ const Payments = () => {
   const [formMode, setFormMode] = useState<PaymentMode>('bank_transfer');
   const [formAmount, setFormAmount] = useState(0);
   const [formNotes, setFormNotes] = useState('');
+  const { openInvoices, isLoading: openInvoicesLoading } = useOpenInvoices(
+    formClientId || undefined
+  );
 
   const resetForm = () => {
     setFormClientId('');
@@ -109,9 +112,16 @@ const Payments = () => {
     setFormNotes('');
   };
 
+  const handleClientChange = (clientId: string) => {
+    setFormClientId(clientId);
+    setFormInvoiceId('');
+  };
+
   const handleRecord = () => {
-    if (!formDate || !formAmount) {
-      toast.error('Missing fields', { description: 'Please fill in date and amount.' });
+    if (!formClientId || !formInvoiceId || !formDate || !formAmount) {
+      toast.error('Missing fields', {
+        description: 'Please select a client and invoice, and fill in date and amount.',
+      });
       return;
     }
     const amount = formAmount;
@@ -122,8 +132,8 @@ const Payments = () => {
 
     createPayment.mutate(
       {
-        clientId: formClientId || undefined,
-        invoiceId: formInvoiceId || undefined,
+        clientId: formClientId,
+        invoiceId: formInvoiceId,
         paymentDate: format(formDate, 'yyyy-MM-dd'),
         paymentMode: formMode,
         amount,
@@ -393,10 +403,8 @@ const Payments = () => {
 
           <div className='space-y-4 py-2'>
             <div className='space-y-2'>
-              <Label>
-                Client <span className='text-muted-foreground'>(optional)</span>
-              </Label>
-              <Select value={formClientId} onValueChange={setFormClientId}>
+              <Label>Client</Label>
+              <Select value={formClientId} onValueChange={handleClientChange}>
                 <SelectTrigger>
                   <SelectValue placeholder='Select a client' />
                 </SelectTrigger>
@@ -411,17 +419,29 @@ const Payments = () => {
             </div>
 
             <div className='space-y-2'>
-              <Label>
-                Invoice <span className='text-muted-foreground'>(optional)</span>
-              </Label>
-              <Select value={formInvoiceId} onValueChange={setFormInvoiceId}>
+              <Label>Invoice</Label>
+              <Select
+                value={formInvoiceId}
+                onValueChange={setFormInvoiceId}
+                disabled={!formClientId || openInvoicesLoading || openInvoices.length === 0}
+              >
                 <SelectTrigger>
-                  <SelectValue placeholder='Link to invoice' />
+                  <SelectValue
+                    placeholder={
+                      !formClientId
+                        ? 'Select a client first'
+                        : openInvoicesLoading
+                          ? 'Loading invoices...'
+                          : openInvoices.length === 0
+                            ? 'No unpaid invoices for this client'
+                            : 'Select an invoice'
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                  {invoiceList.map((inv) => (
+                  {openInvoices.map((inv) => (
                     <SelectItem key={inv._id} value={inv._id}>
-                      {inv.invoiceNumber} — {money.format(inv.totalAmount)}
+                      {inv.invoiceNumber} — {money.format(inv.totalAmount - inv.amountPaid)} due
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -481,7 +501,7 @@ const Payments = () => {
             </Button>
             <Button
               onClick={handleRecord}
-              disabled={createPayment.isPending}
+              disabled={createPayment.isPending || !formClientId || !formInvoiceId}
               className='gradient-bg text-primary-foreground'
             >
               {createPayment.isPending ? 'Recording...' : 'Record Payment'}

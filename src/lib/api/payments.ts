@@ -45,9 +45,8 @@ export interface PaymentsQuery {
 }
 
 export interface CreatePaymentInput {
-  invoiceId?: string;
-  jobId?: string;
-  clientId?: string;
+  invoiceId: string;
+  clientId: string;
   paymentDate: string;
   paymentMode: PaymentMode;
   amount: number;
