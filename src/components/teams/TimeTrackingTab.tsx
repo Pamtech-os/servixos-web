@@ -12,7 +12,7 @@ import PaginationControls from '@/components/ui/pagination-controls';
 import { useEmployees, useEmployeeClockHistory, useEmployeeClockStatus } from '@/hooks/queries/use-employees';
 import { useRoles } from '@/hooks/queries/use-roles';
 import type { Employee, EmployeeClockStatus } from '@/lib/api-client';
-import { parseBusinessLocalDateTime } from '@/common/utils/datetime';
+import { formatWorkedDuration, parseBusinessLocalDateTime } from '@/common/utils/datetime';
 
 const PAGE_SIZE = 5;
 
@@ -153,7 +153,7 @@ function EmployeeTimeCard({
                         <LogOut size={10} /> {formatDateTime(record.clockOutAt)}
                       </span>
                       <Badge variant='secondary' className='text-[10px]'>
-                        {record.totalHours != null ? `${record.totalHours}h` : '—'}
+                        {formatWorkedDuration(record) ?? '—'}
                       </Badge>
                     </div>
                   </div>
