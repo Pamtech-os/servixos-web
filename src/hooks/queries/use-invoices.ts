@@ -15,17 +15,20 @@ export function useInvoices(query: InvoicesQuery = {}, options: { enabled?: bool
   });
 }
 
-/** A client's invoices that still have a balance left to pay. */
+/**
+ * A client's invoices that still have a balance left to pay, including partially
+ * paid ones, until the final balance is settled.
+ */
 export function useOpenInvoices(clientId: string | undefined) {
-  const result = useInvoices({ clientId, limit: 50 }, { enabled: !!clientId });
+  const { businessId, isReady } = useBusinessAuth();
+  const result = useQuery({
+    // Under ['invoices', businessId] so recording/deleting a payment refetches it.
+    queryKey: ['invoices', businessId, 'payable', clientId],
+    queryFn: () => invoices.payable(businessId, clientId!),
+    enabled: isReady && !!clientId,
+  });
   const openInvoices = clientId
-    ? (result.data?.data ?? []).filter(
-        (inv) =>
-          // keepPreviousData can briefly serve the last client's list, so match the owner too
-          (typeof inv.clientId === 'string' ? inv.clientId : inv.clientId?._id) === clientId &&
-          inv.status !== 'paid' &&
-          inv.totalAmount - inv.amountPaid > 0
-      )
+    ? (result.data ?? []).filter((inv) => inv.totalAmount - inv.amountPaid > 0)
     : [];
   return { openInvoices, isLoading: !!clientId && result.isLoading };
 }

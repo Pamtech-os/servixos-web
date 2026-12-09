@@ -91,6 +91,16 @@ export const invoices = {
     };
   },
 
+  /**
+   * Every invoice of the client with a balance left (pending or partially paid),
+   * oldest due first. Not paginated, so an open invoice is never cut off.
+   */
+  payable: async (businessId: string, clientId: string): Promise<Invoice[]> => {
+    const qs = new URLSearchParams({ clientId }).toString();
+    const envelope = await protectedGet<Invoice[]>(`/invoices/payable?${qs}`, businessId);
+    return envelope.data;
+  },
+
   get: async (businessId: string, id: string): Promise<Invoice> => {
     const envelope = await protectedGet<Invoice>(`/invoices/${id}`, businessId);
     return envelope.data;

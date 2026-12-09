@@ -442,6 +442,7 @@ const Payments = () => {
                   {openInvoices.map((inv) => (
                     <SelectItem key={inv._id} value={inv._id}>
                       {inv.invoiceNumber} — {money.format(inv.totalAmount - inv.amountPaid)} due
+                      {inv.amountPaid > 0 && ` (${money.format(inv.amountPaid)} paid)`}
                     </SelectItem>
                   ))}
                 </SelectContent>
