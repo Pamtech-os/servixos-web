@@ -48,3 +48,36 @@ export const formatBusinessTime = (value?: string | null, timeZone?: string) =>
 
 export const formatBusinessDate = (value?: string | null, timeZone?: string) =>
   formatInTimeZone('date', value, timeZone);
+
+interface WorkedTimeSource {
+  clockInAt: string;
+  clockOutAt?: string | null;
+  breakMinutes: number;
+  totalHours?: number;
+}
+
+// Seconds actually worked. Clock-in and clock-out share one storage convention, so their
+// difference is exact; the stored `totalHours` is rounded to 0.01h (36s) and is only a fallback.
+function workedSeconds(record: WorkedTimeSource): number | null {
+  if (record.clockOutAt) {
+    const elapsedMs = new Date(record.clockOutAt).getTime() - new Date(record.clockInAt).getTime();
+    if (!Number.isNaN(elapsedMs)) {
+      return Math.max(0, Math.floor(elapsedMs / 1000) - (record.breakMinutes ?? 0) * 60);
+    }
+  }
+  return record.totalHours != null ? Math.round(record.totalHours * 3600) : null;
+}
+
+// Readable worked time instead of decimal hours: "2m 10s" under an hour, "8h 5m" from an hour up.
+export function formatWorkedDuration(record: WorkedTimeSource): string | null {
+  const total = workedSeconds(record);
+  if (total == null) return null;
+
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+
+  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  if (minutes > 0) return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
+  return `${seconds}s`;
+}

@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { useEmployee, useEmployeeClockHistory } from '@/hooks/queries/use-employees';
 import { useRoles } from '@/hooks/queries/use-roles';
-import { parseBusinessLocalDateTime } from '@/common/utils/datetime';
+import { formatWorkedDuration, parseBusinessLocalDateTime } from '@/common/utils/datetime';
 
 const PAGE_SIZE = 20;
 
@@ -140,7 +140,7 @@ const ClockHistory = () => {
                       <LogOut size={14} /> Out: {formatTime(record.clockOutAt)}
                     </span>
                     <Badge variant='secondary'>
-                      {record.totalHours != null ? `${record.totalHours}h total` : '—'}
+                      {formatWorkedDuration(record)?.concat(' total') ?? '—'}
                     </Badge>
                   </div>
                 </CardContent>
