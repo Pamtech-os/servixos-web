@@ -18,6 +18,8 @@ import {
 } from '@/components/ui/dialog';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { getPaginationRange } from '@/lib/pagination';
+import { formatBusinessDate, formatBusinessTime } from '@/common/utils/datetime';
+import { useBusinessProfile } from '@/hooks/queries/use-subscription';
 import { toast } from '@/components/ui/sonner';
 import { useAnnouncements } from '@/hooks/queries/use-announcements';
 import { useCreateAnnouncement } from '@/hooks/mutations/use-announcements';
@@ -61,6 +63,7 @@ const CommunicationsTab = () => {
   const queryClient = useQueryClient();
   const [chatInput, setChatInput] = useState('');
   const [optimisticMessages, setOptimisticMessages] = useState<TeamMessage[]>([]);
+  const businessTimeZone = useBusinessProfile().data?.timezone;
   const [showAnnouncement, setShowAnnouncement] = useState(false);
   const [annForm, setAnnForm] = useState({ title: '', description: '' });
   const [annPage, setAnnPage] = useState(1);
@@ -392,11 +395,7 @@ const CommunicationsTab = () => {
                           isOwn ? 'text-primary-foreground/75' : 'text-muted-foreground'
                         }`}
                       >
-                        {new Date(msg.createdAt).toLocaleTimeString('en-US', {
-                          hour: 'numeric',
-                          minute: '2-digit',
-                          hour12: true,
-                        })}
+                        {formatBusinessTime(msg.createdAt, businessTimeZone)}
                       </p>
                     </div>
                   </motion.div>
@@ -487,7 +486,7 @@ const CommunicationsTab = () => {
                         <div className='flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between'>
                           <p className='text-sm font-semibold'>{ann.title}</p>
                           <span className='text-[10px] text-muted-foreground'>
-                            {new Date(ann.createdAt).toLocaleDateString()}
+                            {formatBusinessDate(ann.createdAt, businessTimeZone)}
                           </span>
                         </div>
                         <p className='mt-1 text-sm text-muted-foreground'>{ann.description}</p>

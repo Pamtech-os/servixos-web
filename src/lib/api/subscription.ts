@@ -64,6 +64,8 @@ export interface BusinessProfile {
   subdomain: string;
   email: string;
   country?: string | null;
+  /** IANA timezone the business operates in, e.g. "Africa/Lagos". */
+  timezone?: string;
   /** ISO 4217 code the business trades in (from its country), e.g. "NGN". */
   currency?: string;
   subscription: BusinessSubscription;
