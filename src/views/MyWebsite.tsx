@@ -416,7 +416,7 @@ const MyWebsite = () => {
             {createPreviewLink.isPending ? <Loader2 size={14} className='animate-spin' /> : <Eye size={14} />}{' '}
             Preview
           </Button>
-          {!isPublished && (
+          {!isLoading && !isPublished && (
             <Button
               size='sm'
               className='gradient-bg gap-1.5 text-primary-foreground'
