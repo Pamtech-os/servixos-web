@@ -34,33 +34,32 @@ import type { NotificationPreferences } from '@/lib/api-client';
 // ─── Business tab ─────────────────────────────────────────────────────────────
 
 interface BusinessForm {
-  name: string;
   description: string;
 }
 
 const BusinessTab = () => {
   const { data: profileData, isLoading } = useBusinessProfileSettings();
   const mutation = useUpdateBusinessProfileMutation();
+  const { auth } = useAuth();
+  const isOwner = auth.userRole === 'owner';
 
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isDirty },
+    formState: { isDirty },
   } = useForm<BusinessForm>({
-    defaultValues: { name: '', description: '' },
+    defaultValues: { description: '' },
   });
 
   useEffect(() => {
     if (profileData) {
-      reset({
-        name: profileData.name ?? '',
-        description: profileData.description ?? '',
-      });
+      reset({ description: profileData.description ?? '' });
     }
   }, [profileData, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
+    if (!isOwner) return;
     try {
       await mutation.mutateAsync(values);
       toast.success('Profile updated');
@@ -104,11 +103,11 @@ const BusinessTab = () => {
               <Label htmlFor='biz-name'>Business Name</Label>
               <Input
                 id='biz-name'
-                {...register('name', { required: 'Business name is required' })}
+                value={profileData?.name ?? ''}
+                readOnly
+                disabled
+                className='cursor-not-allowed opacity-60'
               />
-              {errors.name && (
-                <p className='text-xs text-destructive'>{errors.name.message}</p>
-              )}
             </div>
             <div className='space-y-2'>
               <Label htmlFor='biz-type'>Business Type</Label>
@@ -123,18 +122,31 @@ const BusinessTab = () => {
           </div>
           <div className='space-y-2'>
             <Label htmlFor='biz-desc'>Description</Label>
-            <Textarea id='biz-desc' rows={3} {...register('description')} />
+            <Textarea
+              id='biz-desc'
+              rows={3}
+              disabled={!isOwner}
+              className={isOwner ? undefined : 'cursor-not-allowed opacity-60'}
+              {...register('description')}
+            />
+            {!isOwner && (
+              <p className='text-xs text-muted-foreground'>
+                Only the business owner can change the description.
+              </p>
+            )}
           </div>
-          <div className='flex justify-end'>
-            <Button
-              type='submit'
-              className='w-full sm:w-auto'
-              disabled={mutation.isPending || !isDirty}
-            >
-              {mutation.isPending && <Loader2 size={14} className='mr-2 animate-spin' />}
-              Save Changes
-            </Button>
-          </div>
+          {isOwner && (
+            <div className='flex justify-end'>
+              <Button
+                type='submit'
+                className='w-full sm:w-auto'
+                disabled={mutation.isPending || !isDirty}
+              >
+                {mutation.isPending && <Loader2 size={14} className='mr-2 animate-spin' />}
+                Save Changes
+              </Button>
+            </div>
+          )}
         </form>
       </CardContent>
     </Card>
