@@ -23,7 +23,7 @@ function secretMatches(given: string, expected: string): boolean {
  * Body: `{ "subdomain": "acme" }`, authenticated by the shared secret header.
  */
 export async function POST(req: Request) {
-  const secret = process.env.SITE_REVALIDATE_SECRET;
+  const secret = process.env.NEXT_SITE_REVALIDATE_SECRET;
   // Not configured: behave as if the route doesn't exist.
   if (!secret) return NextResponse.json({ ok: false }, { status: 404 });
 
