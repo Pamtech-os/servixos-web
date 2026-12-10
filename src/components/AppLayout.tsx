@@ -122,9 +122,10 @@ const AppLayout = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     if (!isHydrated || access.isResolving) return;
     if (isAIAdvisorRoute && !access.canViewAiAdvisor) {
-      router.replace('/settings?tab=subscription');
+      // Staff can't upgrade, so the Subscription tab is a dead end for them.
+      router.replace(access.isOwner ? '/settings?tab=subscription' : '/dashboard');
     }
-  }, [isHydrated, access.isResolving, access.canViewAiAdvisor, isAIAdvisorRoute, router]);
+  }, [isHydrated, access.isResolving, access.canViewAiAdvisor, access.isOwner, isAIAdvisorRoute, router]);
 
   useEffect(() => {
     setIsRouteLoading(false);

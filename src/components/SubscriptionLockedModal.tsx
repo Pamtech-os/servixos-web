@@ -30,6 +30,8 @@ export interface SubscriptionLockedModalProps {
   lockedSince?: string;
   fromTrial?: boolean;
   isPending?: boolean;
+  /** False for staff: the modal still blocks the app, but only the owner can pay. */
+  canPay?: boolean;
   onPayNow?: () => void;
 }
 
@@ -42,6 +44,7 @@ const SubscriptionLockedModal = ({
   lockedSince,
   fromTrial = false,
   isPending = false,
+  canPay = true,
   onPayNow,
 }: SubscriptionLockedModalProps) => {
   const particles = useMemo(
@@ -310,46 +313,52 @@ const SubscriptionLockedModal = ({
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.55 }}
                 >
-                  <Button
-                    onClick={() => onPayNow?.()}
-                    disabled={isPending}
-                    className='w-full relative overflow-hidden group gradient-bg text-white border-0 hover:scale-[1.01] transition-all duration-300 shadow-lg hover:shadow-xl glow-shadow h-11 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100'
-                  >
-                    <span className='relative z-10 flex items-center justify-center gap-2 font-semibold'>
-                      {isPending ? (
-                        <Loader2 className='w-4 h-4 animate-spin' />
-                      ) : (
-                        <CreditCard className='w-4 h-4' />
-                      )}
-                      {isPending ? 'Preparing payment...' : `Pay ${formattedAmount} to restore access`}
-                      {!isPending && (
-                        <motion.span
-                          animate={{ x: [0, 4, 0] }}
-                          transition={{
-                            duration: 1.4,
-                            repeat: Infinity,
-                            ease: 'easeInOut',
-                          }}
-                        >
-                          <ArrowRight className='w-4 h-4' />
-                        </motion.span>
-                      )}
-                    </span>
-                    <motion.span
-                      className='absolute inset-0 pointer-events-none'
-                      style={{
-                        background:
-                          'linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.4) 50%, transparent 70%)',
-                      }}
-                      animate={{ x: ['-100%', '100%'] }}
-                      transition={{
-                        duration: 2.2,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                        repeatDelay: 0.8,
-                      }}
-                    />
-                  </Button>
+                  {canPay ? (
+                    <Button
+                      onClick={() => onPayNow?.()}
+                      disabled={isPending}
+                      className='w-full relative overflow-hidden group gradient-bg text-white border-0 hover:scale-[1.01] transition-all duration-300 shadow-lg hover:shadow-xl glow-shadow h-11 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100'
+                    >
+                      <span className='relative z-10 flex items-center justify-center gap-2 font-semibold'>
+                        {isPending ? (
+                          <Loader2 className='w-4 h-4 animate-spin' />
+                        ) : (
+                          <CreditCard className='w-4 h-4' />
+                        )}
+                        {isPending ? 'Preparing payment...' : `Pay ${formattedAmount} to restore access`}
+                        {!isPending && (
+                          <motion.span
+                            animate={{ x: [0, 4, 0] }}
+                            transition={{
+                              duration: 1.4,
+                              repeat: Infinity,
+                              ease: 'easeInOut',
+                            }}
+                          >
+                            <ArrowRight className='w-4 h-4' />
+                          </motion.span>
+                        )}
+                      </span>
+                      <motion.span
+                        className='absolute inset-0 pointer-events-none'
+                        style={{
+                          background:
+                            'linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.4) 50%, transparent 70%)',
+                        }}
+                        animate={{ x: ['-100%', '100%'] }}
+                        transition={{
+                          duration: 2.2,
+                          repeat: Infinity,
+                          ease: 'easeInOut',
+                          repeatDelay: 0.8,
+                        }}
+                      />
+                    </Button>
+                  ) : (
+                    <p className='rounded-xl border border-border/60 bg-muted/40 px-4 py-3 text-center text-sm text-muted-foreground'>
+                      Your subscription needs attention. Ask the business owner to update payment.
+                    </p>
+                  )}
 
                   <p className='mt-3 text-center text-xs text-muted-foreground'>
                     Need help? Contact support - your data is safe and waiting.
