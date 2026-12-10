@@ -7,7 +7,7 @@ import {
   type UpgradePlanInput,
 } from '@/lib/api-client';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
-import { SUBSCRIPTION_ME_KEY } from '@/hooks/queries/use-subscription';
+import { SUBSCRIPTION_ME_KEY, SUBSCRIPTION_TRANSACTIONS_KEY } from '@/hooks/queries/use-subscription';
 
 export function useSetupIntentMutation() {
   const { businessId } = useBusinessAuth();
@@ -41,15 +41,34 @@ export function useUpgradePlanMutation() {
   });
 }
 
-export function useCancelSubscriptionMutation() {
+function useRefreshSubscription() {
   const { businessId } = useBusinessAuth();
   const queryClient = useQueryClient();
 
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: [SUBSCRIPTION_ME_KEY, businessId] });
+    void queryClient.invalidateQueries({ queryKey: [SUBSCRIPTION_TRANSACTIONS_KEY, businessId] });
+  };
+}
+
+export function useCancelSubscriptionMutation() {
+  const { businessId } = useBusinessAuth();
+  const refresh = useRefreshSubscription();
+
   return useMutation({
     mutationFn: () => subscription.cancel(businessId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [SUBSCRIPTION_ME_KEY, businessId] });
-    },
+    // Refresh on errors too: a 400/404 means this screen is stale.
+    onSettled: refresh,
+  });
+}
+
+export function useResumeSubscriptionMutation() {
+  const { businessId } = useBusinessAuth();
+  const refresh = useRefreshSubscription();
+
+  return useMutation({
+    mutationFn: () => subscription.resume(businessId),
+    onSettled: refresh,
   });
 }
 

@@ -26,7 +26,9 @@ export interface Payment {
 }
 
 export interface PaymentStatistics {
+  /** Invoiced amount before tax. */
   totalIncome: number;
+  totalTax: number;
   received: number;
   pending: number;
   overdue: number;
@@ -43,9 +45,8 @@ export interface PaymentsQuery {
 }
 
 export interface CreatePaymentInput {
-  invoiceId?: string;
-  jobId?: string;
-  clientId?: string;
+  invoiceId: string;
+  clientId: string;
   paymentDate: string;
   paymentMode: PaymentMode;
   amount: number;
@@ -74,7 +75,7 @@ export const payments = {
     return {
       data: envelope.data,
       meta: envelope.meta!,
-      statistics: stats ?? { totalIncome: 0, received: 0, pending: 0, overdue: 0, outstanding: 0 },
+      statistics: stats ?? { totalIncome: 0, totalTax: 0, received: 0, pending: 0, overdue: 0, outstanding: 0 },
     };
   },
 

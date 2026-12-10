@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { getWebsiteData } from './get-website-data';
+import NavLinks from './nav-links';
 import { resolveTemplate, type SiteTemplate } from '@/lib/website/site-templates';
 
 interface NavTheme {
@@ -79,22 +80,7 @@ function SiteNav({
             <span className={theme.name}>{businessName}</span>
           )}
         </a>
-        <nav className='hidden items-center gap-7 sm:flex'>
-          {[
-            { label: 'Services', href: '#services' },
-            ...(hasAbout ? [{ label: 'About', href: '#about' }] : []),
-            ...(hasGallery ? [{ label: 'Gallery', href: '#gallery' }] : []),
-            { label: 'Contact', href: '#contact' },
-          ].map(({ label, href }) => (
-            <a
-              key={href}
-              href={href}
-              className={theme.link}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
+        <NavLinks hasAbout={hasAbout} hasGallery={hasGallery} linkClassName={theme.link} />
         <a
           href='booking'
           className={theme.cta}
@@ -118,8 +104,9 @@ export default async function SiteLayout({
   params: Promise<{ subdomain: string }>;
 }) {
   const { subdomain } = await params;
-  const data = await getWebsiteData(subdomain);
-  if (!data) notFound();
+  const site = await getWebsiteData(subdomain);
+  if (!site) notFound();
+  const { data, isPreview } = site;
 
   const { colorPrimary, font } = data.website;
   const googleFont = font.replace(/\s+/g, '+');
@@ -129,6 +116,7 @@ export default async function SiteLayout({
 
   return (
     <>
+      {isPreview && <meta name='robots' content='noindex, nofollow' />}
       <link rel='preconnect' href='https://fonts.googleapis.com' />
       <link rel='preconnect' href='https://fonts.gstatic.com' crossOrigin='' />
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
@@ -146,6 +134,11 @@ export default async function SiteLayout({
         }
         className='min-h-screen bg-white text-gray-900'
       >
+        {isPreview && (
+          <div className='bg-amber-400 px-4 py-2 text-center text-sm font-semibold text-amber-950'>
+            Preview — not published yet
+          </div>
+        )}
         <SiteNav businessName={data.business.name} primaryColor={colorPrimary} secondaryColor={data.website.colorSecondary} hasAbout={hasAbout} hasGallery={hasGallery} logoUrl={data.website.logoUrl} template={template} />
         {children}
       </div>

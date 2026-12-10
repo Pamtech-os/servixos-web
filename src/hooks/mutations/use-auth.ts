@@ -5,6 +5,7 @@ import {
   auth,
   type LoginInput,
   type ResetPasswordInput,
+  type VerifyResetOtpInput,
   type CompleteSetupInput,
 } from '@/lib/api-client';
 
@@ -29,6 +30,12 @@ export function useCompleteSetup() {
 export function useForgotPassword() {
   return useMutation({
     mutationFn: (email: string) => auth.forgotPassword(email),
+  });
+}
+
+export function useVerifyResetOtp() {
+  return useMutation({
+    mutationFn: (input: VerifyResetOtpInput) => auth.verifyResetOtp(input),
   });
 }
 

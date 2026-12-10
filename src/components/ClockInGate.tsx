@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Clock, Loader2, LogOut } from 'lucide-react';
+import Link from 'next/link';
+import { Clock, Loader2, LogOut, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useClock } from '@/contexts/ClockContext';
@@ -72,13 +73,21 @@ export default function ClockInGate() {
           )}
           Clock in
         </Button>
-        <button
-          type='button'
-          onClick={handleLogout}
-          className='inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
-        >
-          <LogOut size={12} /> Log out
-        </button>
+        <div className='flex items-center justify-center gap-4'>
+          <Link
+            href='/security'
+            className='inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
+          >
+            <Lock size={12} /> Security
+          </Link>
+          <button
+            type='button'
+            onClick={handleLogout}
+            className='inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
+          >
+            <LogOut size={12} /> Log out
+          </button>
+        </div>
       </motion.div>
     </div>
   );

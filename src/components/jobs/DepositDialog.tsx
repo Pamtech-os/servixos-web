@@ -2,12 +2,10 @@
 
 import { useState } from 'react';
 import { format } from 'date-fns';
-import { CalendarIcon, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PriceInput } from '@/components/ui/price-input';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DatePicker } from '@/components/ui/date-picker';
 import {
   Dialog,
   DialogContent,
@@ -28,6 +26,7 @@ import {
 import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import { useCreatePayment } from '@/hooks/mutations/use-payments';
+import { useOpenInvoices } from '@/hooks/queries/use-invoices';
 import type { Job, PaymentMode } from '@/lib/api-client';
 import { useMoney } from '@/hooks/use-money';
 
@@ -43,10 +42,16 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
   const [depositMode, setDepositMode] = useState<PaymentMode>('bank_transfer');
   const [depositDate, setDepositDate] = useState<Date>(new Date());
   const [depositNotes, setDepositNotes] = useState('');
+  const [depositInvoiceId, setDepositInvoiceId] = useState('');
 
   const createPayment = useCreatePayment();
+  const { openInvoices, isLoading: invoicesLoading } = useOpenInvoices(
+    open ? job?.clientId : undefined
+  );
+  const jobInvoices = openInvoices.filter((inv) => inv.jobId === job?._id);
 
   const resetForm = () => {
+    setDepositInvoiceId('');
     setDepositAmount(0);
     setDepositMode('bank_transfer');
     setDepositDate(new Date());
@@ -55,13 +60,17 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
 
   const handleRecordDeposit = () => {
     if (!job) return;
+    if (!depositInvoiceId) {
+      toast.error('Missing invoice', { description: 'Select the invoice this deposit pays.' });
+      return;
+    }
     if (depositAmount < 0.01) {
       toast.error('Invalid amount', { description: 'Amount must be at least 0.01.' });
       return;
     }
     createPayment.mutate(
       {
-        jobId: job._id,
+        invoiceId: depositInvoiceId,
         clientId: job.clientId,
         paymentDate: format(depositDate, 'yyyy-MM-dd'),
         paymentMode: depositMode,
@@ -101,6 +110,38 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
         </DialogHeader>
         <div className='space-y-4 py-2'>
           <div className='space-y-1.5'>
+            <Label>Invoice</Label>
+            <Select
+              value={depositInvoiceId}
+              onValueChange={setDepositInvoiceId}
+              disabled={invoicesLoading || jobInvoices.length === 0}
+            >
+              <SelectTrigger>
+                <SelectValue
+                  placeholder={
+                    invoicesLoading
+                      ? 'Loading invoices...'
+                      : jobInvoices.length === 0
+                        ? 'No unpaid invoices for this job'
+                        : 'Select an invoice'
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {jobInvoices.map((inv) => (
+                  <SelectItem key={inv._id} value={inv._id}>
+                    {inv.invoiceNumber} — {money.format(inv.totalAmount - inv.amountPaid)} due
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {!invoicesLoading && jobInvoices.length === 0 && (
+              <p className='text-xs text-muted-foreground'>
+                Create an invoice for this job before recording a deposit.
+              </p>
+            )}
+          </div>
+          <div className='space-y-1.5'>
             <Label>Amount ($)</Label>
             <PriceInput value={depositAmount} onChange={setDepositAmount} placeholder='0' />
           </div>
@@ -121,23 +162,7 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
           </div>
           <div className='space-y-1.5'>
             <Label>Date</Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant='outline' className='w-full justify-start gap-2 font-normal'>
-                  <CalendarIcon size={14} />
-                  {format(depositDate, 'PPP')}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className='w-auto p-0' align='start'>
-                <Calendar
-                  mode='single'
-                  selected={depositDate}
-                  onSelect={(d) => d && setDepositDate(d)}
-                  initialFocus
-                  className={cn('p-3 pointer-events-auto')}
-                />
-              </PopoverContent>
-            </Popover>
+            <DatePicker value={depositDate} onChange={(d) => d && setDepositDate(d)} />
           </div>
           <div className='space-y-1.5'>
             <Label>Notes</Label>
@@ -152,7 +177,10 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
           <Button variant='outline' onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleRecordDeposit} disabled={createPayment.isPending}>
+          <Button
+            onClick={handleRecordDeposit}
+            disabled={createPayment.isPending || !depositInvoiceId}
+          >
             {createPayment.isPending && <Loader2 size={14} className='mr-2 animate-spin' />}
             Record Deposit
           </Button>

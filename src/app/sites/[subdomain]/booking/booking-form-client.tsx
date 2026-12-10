@@ -4,7 +4,8 @@ import { useState } from 'react';
 import type { WebsitePublicData, BookingField, BookingFieldKey } from '../types';
 import { DEFAULT_BOOKING_FIELDS } from '../types';
 import { fetchJson } from '@/common/network/http-client';
-import BookingDatePicker from './booking-date-picker';
+import { DateValuePicker, formatDateValue } from '@/components/ui/date-picker';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'https://api-dev.servixos.com/api';
 
@@ -21,9 +22,11 @@ const INPUT_TYPE: Record<BookingFieldKey, string> = {
 interface Props {
   data: WebsitePublicData;
   subdomain: string;
+  /** Preview mode keeps test bookings out of the owner's inbox. */
+  isPreview?: boolean;
 }
 
-export default function BookingFormClient({ data, subdomain }: Props) {
+export default function BookingFormClient({ data, subdomain, isPreview = false }: Props) {
   const { business, website } = data;
   const { colorPrimary } = website;
 
@@ -53,6 +56,7 @@ export default function BookingFormClient({ data, subdomain }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPreview) return;
     // The date picker is a button, so the browser's `required` check doesn't cover it.
     const missingDate = fields.find(
       (f) => f.required && INPUT_TYPE[f.key] === 'date' && !values[f.key],
@@ -149,33 +153,50 @@ export default function BookingFormClient({ data, subdomain }: Props) {
                     style={{ '--tw-ring-color': colorPrimary } as React.CSSProperties}
                   />
                 ) : inputType === 'select' ? (
-                  <select
-                    id={field.key}
+                  // Radix renders a hidden native select inside the form, so `required` still validates.
+                  <Select
                     name={field.key}
                     required={field.required}
                     value={value}
-                    onChange={(e) => handleChange(field.key, e.target.value)}
-                    className='w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-colors focus:ring-2'
-                    style={{ '--tw-ring-color': colorPrimary } as React.CSSProperties}
+                    onValueChange={(next) => handleChange(field.key, next)}
                   >
-                    <option value='' disabled>
-                      {field.placeholder ?? 'Select an option'}
-                    </option>
-                    {business.services.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger
+                      id={field.key}
+                      className='h-auto rounded-xl border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 ring-offset-white focus:ring-2 data-[placeholder]:text-gray-400'
+                      style={{ '--tw-ring-color': colorPrimary } as React.CSSProperties}
+                    >
+                      <SelectValue placeholder={field.placeholder ?? 'Select an option'} />
+                    </SelectTrigger>
+                    {/* The site is always light, so the app theme's popover colours are overridden. */}
+                    <SelectContent
+                      className='rounded-xl border-gray-200 bg-white text-gray-900 shadow-lg'
+                      style={{ '--site-brand': colorPrimary } as React.CSSProperties}
+                    >
+                      {business.services.map((opt) => (
+                        <SelectItem
+                          key={opt}
+                          value={opt}
+                          className='cursor-pointer rounded-lg py-2.5 text-gray-900 focus:bg-gray-100 focus:text-gray-900 data-[highlighted]:bg-gray-100 data-[highlighted]:text-gray-900 data-[state=checked]:font-medium data-[state=checked]:text-[var(--site-brand)]'
+                        >
+                          {opt}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 ) : inputType === 'date' ? (
-                  <BookingDatePicker
+                  <DateValuePicker
                     id={field.key}
                     value={value}
                     onChange={(next) => handleChange(field.key, next)}
                     placeholder={field.placeholder}
-                    colorPrimary={colorPrimary}
-                    // An end date can't come before the chosen start date.
-                    min={field.key === 'requestedEndDate' ? values.requestedDate : undefined}
+                    theme='site'
+                    size='lg'
+                    brandColor={colorPrimary}
+                    // An end date can't come before the chosen start date; nothing before today.
+                    min={
+                      (field.key === 'requestedEndDate' && values.requestedDate) ||
+                      formatDateValue(new Date())
+                    }
                   />
                 ) : (
                   <input
@@ -198,9 +219,15 @@ export default function BookingFormClient({ data, subdomain }: Props) {
             <p className='rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600'>{error}</p>
           )}
 
+          {isPreview && (
+            <p className='rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800'>
+              Bookings are turned off in preview. Publish your site to start taking them.
+            </p>
+          )}
+
           <button
             type='submit'
-            disabled={submitting}
+            disabled={submitting || isPreview}
             className='w-full rounded-xl py-3.5 text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60'
             style={{ backgroundColor: colorPrimary }}
           >

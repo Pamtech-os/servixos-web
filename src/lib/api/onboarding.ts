@@ -112,10 +112,15 @@ export type OnboardingProfile = { [K in ProfileSectionKey]?: StoredSection<K> };
 
 export const REQUIRED_SECTIONS = ['concept', 'brand', 'services'] as const satisfies readonly ProfileSectionKey[];
 
+/** `action`: a record of a side-panel choice the user made, not typed text. */
+export type ChatTurnKind = 'message' | 'action';
+
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   createdAt: string;
+  /** Absent on turns stored before side-panel actions existed; read as `message`. */
+  kind?: ChatTurnKind;
 }
 
 // ─── Website import ───────────────────────────────────────────────────────────
@@ -219,6 +224,20 @@ export type ChatStreamEvent =
   | { type: 'done' }
   | { type: 'error'; message: string };
 
+/**
+ * A saved side-panel change for the assistant to react to. The server describes it from the
+ * saved session, so send it only after the save's response comes back.
+ */
+export type ChatAction =
+  | { type: 'starting_point' }
+  | { type: 'section_updated' | 'section_approved'; section: ProfileSectionKey }
+  | { type: 'website_import' }
+  | { type: 'registration' }
+  | { type: 'website_preview' };
+
+/** Either typed text or an action, never both (the server rejects both with 400). */
+export type ChatRequest = { message: string } | { action: ChatAction };
+
 const CHAT_PATH = '/onboarding/chat';
 
 function toStreamEvent(eventType: string, raw: string): ChatStreamEvent | null {
@@ -247,17 +266,16 @@ function toStreamEvent(eventType: string, raw: string): ChatStreamEvent | null {
 }
 
 /**
- * POSTs a chat message and yields Server-Sent Events as they arrive.
+ * POSTs a chat message or action and yields Server-Sent Events as they arrive.
  * EventSource can't send a body or the HMAC headers, so this reads the fetch body stream.
  * Aborting `signal` closes the connection, which cancels the reply server-side.
  */
 export async function* streamOnboardingChat(
-  message: string,
+  body: ChatRequest,
   signal: AbortSignal
 ): AsyncGenerator<ChatStreamEvent> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) throw new NetworkOfflineError();
 
-  const body = { message };
   const response = await withSessionRefresh(async () => {
     const res = await fetch(`${BASE_URL}${CHAT_PATH}`, {
       method: 'POST',

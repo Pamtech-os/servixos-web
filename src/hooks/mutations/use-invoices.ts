@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { invoices, type CreateInvoiceInput, type UpdateInvoiceInput } from '@/lib/api-client';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
+import { trackedSuggestionsKey } from '@/hooks/queries/use-ai-suggestions';
 
 export function useCreateInvoice() {
   const { businessId } = useBusinessAuth();
@@ -12,6 +13,7 @@ export function useCreateInvoice() {
     mutationFn: (input: CreateInvoiceInput) => invoices.create(businessId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['invoices', businessId] });
+      void queryClient.invalidateQueries({ queryKey: trackedSuggestionsKey(businessId) });
     },
   });
 }
@@ -25,6 +27,7 @@ export function useUpdateInvoice() {
       invoices.update(businessId, id, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['invoices', businessId] });
+      void queryClient.invalidateQueries({ queryKey: trackedSuggestionsKey(businessId) });
     },
   });
 }
@@ -37,6 +40,7 @@ export function useDeleteInvoice() {
     mutationFn: (id: string) => invoices.delete(businessId, id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['invoices', businessId] });
+      void queryClient.invalidateQueries({ queryKey: trackedSuggestionsKey(businessId) });
       // The server deletes the invoice's payments too and recalculates the client balance.
       void queryClient.invalidateQueries({ queryKey: ['payments', businessId] });
       void queryClient.invalidateQueries({ queryKey: ['clients', businessId] });
@@ -52,6 +56,7 @@ export function useSendInvoice() {
     mutationFn: (id: string) => invoices.send(businessId, id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['invoices', businessId] });
+      void queryClient.invalidateQueries({ queryKey: trackedSuggestionsKey(businessId) });
     },
   });
 }

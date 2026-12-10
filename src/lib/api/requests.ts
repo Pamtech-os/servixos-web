@@ -5,6 +5,9 @@ import type { PaginationMeta } from '@/lib/pagination';
 
 export type RequestStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled';
 
+/** Missing on requests from before email confirmation existed. */
+export type RequestEmailStatus = 'pending' | 'confirmed';
+
 export interface AiPriceEstimate {
   suggestedPrice: number;
   lowPrice: number;
@@ -21,6 +24,9 @@ export interface ServiceRequest {
   clientName: string;
   clientEmail: string;
   clientPhone?: string;
+  emailStatus?: RequestEmailStatus;
+  /** Set when the booker clicked the confirmation link. */
+  emailVerifiedAt?: string | null;
   service: string;
   requestedDate: string;
   requestedEndDate?: string;
@@ -142,4 +148,14 @@ export const serviceRequests = {
 
   delete: (businessId: string, id: string): Promise<null> =>
     protectedRequest<null>('DELETE', `/requests/${id}`, businessId),
+
+  /** Emails a fresh confirmation link; the old one stops working. 429 within a minute of the last send. */
+  resendConfirmation: (businessId: string, id: string): Promise<null> =>
+    protectedRequest<null>('POST', `/requests/${id}/resend-confirmation`, businessId),
+
+  /** Only for unconfirmed bookings with no linked client; shares the resend cooldown. */
+  updateEmail: (businessId: string, id: string, clientEmail: string): Promise<ServiceRequest> =>
+    protectedRequest<ServiceRequest>('PATCH', `/requests/${id}/email`, businessId, {
+      clientEmail,
+    }),
 };

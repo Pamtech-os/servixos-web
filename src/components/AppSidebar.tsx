@@ -24,6 +24,7 @@ import {
   Globe,
   Star,
   LifeBuoy,
+  Lock,
   ChevronDown,
   Wrench,
   TrendingUp,
@@ -106,6 +107,8 @@ const navEntries: NavEntry[] = [
     items: [
       { label: 'Activity Logs', href: '/activity-logs', icon: Activity, accessKey: 'canViewActivityLogs' },
       { label: 'Settings', href: '/settings', icon: Settings, accessKey: 'canViewSettings' },
+      // No accessKey: every owner and staff member manages their own 2FA.
+      { label: 'Security', href: '/security', icon: Lock },
       { label: 'Support', href: '/support', icon: LifeBuoy },
     ],
   },

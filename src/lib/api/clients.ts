@@ -26,10 +26,17 @@ export interface CreateClientInput {
   phone?: string;
 }
 
+/** Email is changed only through `clients.updateEmail`, which moves the portal login. */
 export interface UpdateClientInput {
   name?: string;
-  email?: string;
   phone?: string;
+}
+
+export type ClientPortalAccess = 'credentials_sent' | 'existing_account';
+
+export interface UpdateClientEmailResult {
+  client: Client;
+  portalAccess: ClientPortalAccess;
 }
 
 export interface ClientExportResult {
@@ -67,6 +74,12 @@ export const clients = {
 
   delete: (businessId: string, id: string): Promise<null> =>
     protectedRequest<null>('DELETE', `/clients/${id}`, businessId),
+
+  /** Moves the client's portal login to `email` and signs out the old address. */
+  updateEmail: (businessId: string, id: string, email: string): Promise<UpdateClientEmailResult> =>
+    protectedRequest<UpdateClientEmailResult>('PATCH', `/clients/${id}/email`, businessId, {
+      email,
+    }),
 
   export: async (businessId: string, id: string): Promise<ClientExportResult> => {
     const envelope = await protectedGet<ClientExportResult>(`/clients/${id}/export`, businessId);

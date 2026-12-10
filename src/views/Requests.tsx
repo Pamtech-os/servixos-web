@@ -9,7 +9,6 @@ import {
   XCircle,
   Eye,
   Search,
-  CalendarIcon,
   MessageCircle,
   Sparkles,
   Banknote,
@@ -24,8 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
+import { DatePicker } from '@/components/ui/date-picker';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { format, isValid } from 'date-fns';
 import { toast } from '@/components/ui/sonner';
@@ -37,9 +35,11 @@ import {
   useServiceRequest,
   useRequestPriceEstimate,
   useRequestConversation,
-  isClientProvisioningPendingError,
 } from '@/hooks/queries/use-requests';
 import { useUpdateRequest, useDeleteRequest } from '@/hooks/mutations/use-requests';
+import EmailStatusBadge from '@/components/requests/EmailStatusBadge';
+import RequestEmailPanel from '@/components/requests/RequestEmailPanel';
+import { useCooldowns } from '@/hooks/use-cooldowns';
 import { useClientChatSocket } from '@/hooks/use-client-chat-socket';
 import { buildPaginationMeta } from '@/lib/pagination';
 import { formatMoney } from '@/lib/money';
@@ -47,6 +47,8 @@ import { OPEN_REQUEST_EVENT } from '@/lib/open-request';
 import type { ServiceRequest, RequestStatus } from '@/lib/api-client';
 
 const ITEMS_PER_PAGE = 10;
+// Resend confirmation and fix booking email share a one-minute server cooldown per request.
+const EMAIL_COOLDOWN_MS = 60_000;
 
 const safeFormat = (value: string | undefined | null, fmt: string, fallback = '—') => {
   if (!value) return fallback;
@@ -86,14 +88,11 @@ function RequestChatSheet({
   const requestId = request?._id ?? '';
   const requestClientName = request?.clientName ?? 'Client';
 
-  const conversationQuery = useRequestConversation(
-    requestId,
-    open && !!request,
-    { retryOnClientProvisioning: true, pollingInterval: 3000 }
-  );
+  const conversationQuery = useRequestConversation(requestId, open && !!request, {
+    pollingInterval: 3000,
+  });
   const conversation = conversationQuery.data;
   const clientId = conversation?.clientId ?? '';
-  const isClientProvisioningPending = isClientProvisioningPendingError(conversationQuery.error);
 
   const { chatMessages, isClientOnline, typingLabel, sendMessage, emitTypingStart, emitTypingStop } =
     useClientChatSocket({
@@ -106,8 +105,7 @@ function RequestChatSheet({
 
   const isLoadingConversation =
     conversationQuery.isLoading || (conversationQuery.isFetching && !conversationQuery.data);
-  const hasBlockingConversationError =
-    !!conversationQuery.error && !isClientProvisioningPending && !conversationQuery.data;
+  const hasBlockingConversationError = !!conversationQuery.error && !conversationQuery.data;
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -126,17 +124,6 @@ function RequestChatSheet({
               <div className='flex flex-col items-center gap-2 text-center'>
                 <Loader2 className='h-5 w-5 animate-spin text-muted-foreground' />
                 <p className='text-xs text-muted-foreground'>Loading conversation...</p>
-              </div>
-            </div>
-          ) : isClientProvisioningPending ? (
-            <div className='flex h-full items-center justify-center px-4'>
-              <div className='max-w-[260px] text-center space-y-2'>
-                <Loader2 className='mx-auto h-5 w-5 animate-spin text-muted-foreground' />
-                <p className='text-sm font-medium'>Client chat is being provisioned</p>
-                <p className='text-xs text-muted-foreground'>
-                  We are retrying automatically. You can keep reviewing this request while setup
-                  completes.
-                </p>
               </div>
             </div>
           ) : hasBlockingConversationError ? (
@@ -269,6 +256,11 @@ const Requests = () => {
 
   const updateRequest = useUpdateRequest();
   const deleteRequest = useDeleteRequest();
+  const emailCooldowns = useCooldowns(EMAIL_COOLDOWN_MS);
+
+  // The open request's live copy, so email changes and refetches show without reopening.
+  const liveDetailQuery = useServiceRequest(detailOpen ? selectedRequest?._id ?? '' : '');
+  const detailRequest = liveDetailQuery.data ?? selectedRequest;
 
   // Deep link /requests?id=<id> (from the priorities card) opens that request once.
   const [linkedId, setLinkedId] = useState(() =>
@@ -515,6 +507,7 @@ const Requests = () => {
                           >
                             {req.status}
                           </Badge>
+                          <EmailStatusBadge status={req.emailStatus} />
                         </div>
                         <p className='text-sm text-muted-foreground mt-0.5'>{req.service}</p>
                         <p className='text-xs text-muted-foreground mt-0.5'>
@@ -545,27 +538,14 @@ const Requests = () => {
                           </Button>
                         )}
                         {req.status === 'pending' && (
-                          <>
-                            <Button
-                              size='sm'
-                              className='flex-1 gap-1.5 bg-emerald-600 text-primary-foreground hover:bg-emerald-700 lg:flex-none'
-                              onClick={() => {
-                                setSelectedRequest(req);
-                                setPricingValue(req.quotedPrice ?? 0);
-                                setConfirmAction({ type: 'accept', request: req });
-                              }}
-                            >
-                              <CheckCircle2 size={14} /> Accept
-                            </Button>
-                            <Button
-                              variant='destructive'
-                              size='sm'
-                              className='flex-1 gap-1.5 lg:flex-none'
-                              onClick={() => setConfirmAction({ type: 'reject', request: req })}
-                            >
-                              <Ban size={14} /> Reject
-                            </Button>
-                          </>
+                          <Button
+                            variant='destructive'
+                            size='sm'
+                            className='flex-1 gap-1.5 lg:flex-none'
+                            onClick={() => setConfirmAction({ type: 'reject', request: req })}
+                          >
+                            <Ban size={14} /> Reject
+                          </Button>
                         )}
                       </div>
                     </motion.div>
@@ -595,100 +575,68 @@ const Requests = () => {
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
         <DialogContent className='max-h-[90vh] overflow-y-auto backdrop-blur-xl sm:max-w-lg'>
-          <DialogHeader>
+          <DialogHeader className='flex-row flex-wrap items-center gap-2 space-y-0 pr-6'>
             <DialogTitle>Request Details</DialogTitle>
+            <EmailStatusBadge status={detailRequest?.emailStatus} />
           </DialogHeader>
-          {selectedRequest && (
+          {detailRequest && (
             <div className='space-y-4'>
               <div className='grid gap-4 sm:grid-cols-2'>
                 <div>
                   <p className='text-xs font-medium text-muted-foreground'>Client</p>
-                  <p className='text-sm font-semibold'>{selectedRequest.clientName}</p>
-                  <p className='text-xs text-muted-foreground'>{selectedRequest.clientEmail}</p>
-                  {selectedRequest.clientPhone && (
-                    <p className='text-xs text-muted-foreground'>{selectedRequest.clientPhone}</p>
+                  <p className='text-sm font-semibold'>{detailRequest.clientName}</p>
+                  {detailRequest.clientPhone && (
+                    <p className='text-xs text-muted-foreground'>{detailRequest.clientPhone}</p>
                   )}
                 </div>
                 <div className='flex flex-wrap gap-4'>
                   <div>
                     <p className='text-xs font-medium text-muted-foreground'>Service</p>
-                    <p className='text-sm font-semibold'>{selectedRequest.service}</p>
+                    <p className='text-sm font-semibold'>{detailRequest.service}</p>
                   </div>
                   <div>
                     <p className='text-xs font-medium text-muted-foreground'>Status</p>
                     <Badge
                       variant='outline'
-                      className={`mt-0.5 ${statusStyles[selectedRequest.status]}`}
+                      className={`mt-0.5 ${statusStyles[detailRequest.status]}`}
                     >
-                      {selectedRequest.status}
+                      {detailRequest.status}
                     </Badge>
                   </div>
                 </div>
               </div>
 
+              <RequestEmailPanel
+                key={detailRequest._id}
+                request={detailRequest}
+                cooldownSeconds={emailCooldowns.remaining(detailRequest._id)}
+                onCooldownStart={() => emailCooldowns.start(detailRequest._id)}
+                onStale={() => void liveDetailQuery.refetch()}
+              />
+
               {/* Date pickers */}
               <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
                 <div>
                   <p className='text-xs font-medium text-muted-foreground mb-1'>Start Date</p>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant='outline'
-                        size='sm'
-                        className='w-full justify-start gap-1.5 text-left font-normal text-xs'
-                        disabled={selectedRequest.status !== 'pending'}
-                      >
-                        <CalendarIcon size={12} />
-                        {adjustedDate && isValid(adjustedDate)
-                          ? format(adjustedDate, 'MMM d, yyyy')
-                          : 'Pick'}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className='w-auto p-0 backdrop-blur-xl' align='start'>
-                      <Calendar
-                        mode='single'
-                        startMonth={today}
-                        defaultMonth={adjustedDate && adjustedDate > today ? adjustedDate : today}
-                        selected={adjustedDate}
-                        onSelect={handleStartDateSelect}
-                        disabled={{ before: today }}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
+                  <DatePicker
+                    value={adjustedDate}
+                    onChange={handleStartDateSelect}
+                    min={today}
+                    size='sm'
+                    displayFormat='MMM d, yyyy'
+                    disabled={detailRequest.status !== 'pending'}
+                  />
                 </div>
                 <div>
                   <p className='text-xs font-medium text-muted-foreground mb-1'>End Date</p>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant='outline'
-                        size='sm'
-                        className='w-full justify-start gap-1.5 text-left font-normal text-xs'
-                        disabled={selectedRequest.status !== 'pending'}
-                      >
-                        <CalendarIcon size={12} />
-                        {adjustedEndDate && isValid(adjustedEndDate)
-                          ? format(adjustedEndDate, 'MMM d, yyyy')
-                          : 'Pick'}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className='w-auto p-0 backdrop-blur-xl' align='start'>
-                      <Calendar
-                        mode='single'
-                        startMonth={minEndDate}
-                        defaultMonth={
-                          adjustedEndDate && adjustedEndDate > minEndDate
-                            ? adjustedEndDate
-                            : minEndDate
-                        }
-                        selected={adjustedEndDate}
-                        onSelect={setAdjustedEndDate}
-                        disabled={{ before: minEndDate }}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
+                  <DatePicker
+                    value={adjustedEndDate}
+                    onChange={setAdjustedEndDate}
+                    min={minEndDate}
+                    size='sm'
+                    displayFormat='MMM d, yyyy'
+                    disabled={detailRequest.status !== 'pending'}
+                  />
                 </div>
               </div>
 
@@ -697,14 +645,14 @@ const Requests = () => {
                 <div className='flex flex-wrap items-center justify-between gap-2'>
                   <p className='flex items-center gap-1.5 text-xs font-semibold'>
                     <Banknote size={14} className='text-primary' /> Pricing
-                    {selectedRequest.status === 'pending' && (
+                    {detailRequest.status === 'pending' && (
                       <span className='text-destructive'>*</span>
                     )}
                   </p>
-                  {selectedRequest.status === 'pending' && (
+                  {detailRequest.status === 'pending' && (
                     <AiPriceButton
-                      requestId={selectedRequest._id}
-                      hasEstimate={selectedRequest.hasAiPriceEstimate}
+                      requestId={detailRequest._id}
+                      hasEstimate={detailRequest.hasAiPriceEstimate}
                       onEstimate={(price) => setPricingValue(price)}
                     />
                   )}
@@ -714,11 +662,11 @@ const Requests = () => {
                     value={pricingValue}
                     onChange={setPricingValue}
                     placeholder='Enter price'
-                    disabled={selectedRequest.status !== 'pending'}
+                    disabled={detailRequest.status !== 'pending'}
                     className='h-8 text-sm'
                   />
                 </div>
-                {selectedRequest.status === 'pending' && !pricingValue && (
+                {detailRequest.status === 'pending' && !pricingValue && (
                   <p className='text-[10px] text-destructive'>
                     Price is required before accepting.
                   </p>
@@ -726,42 +674,42 @@ const Requests = () => {
               </div>
 
               {/* Client message */}
-              {selectedRequest.message && (
+              {detailRequest.message && (
                 <div>
                   <p className='text-xs font-medium text-muted-foreground mb-1'>Message</p>
                   <div className='rounded-lg bg-muted/50 p-2.5 text-sm'>
-                    {selectedRequest.message}
+                    {detailRequest.message}
                   </div>
                 </div>
               )}
 
               {/* Actions */}
               <div className='flex flex-col gap-2 sm:flex-row'>
-                {canShowRequestChat(selectedRequest.status) && (
+                {canShowRequestChat(detailRequest.status) && (
                   <Button
                     variant='outline'
                     className='w-full gap-1.5 sm:flex-1'
                     onClick={() => {
                       setDetailOpen(false);
-                      setChatRequest(selectedRequest);
+                      setChatRequest(detailRequest);
                       setChatOpen(true);
                     }}
                   >
                     <MessageCircle size={14} /> Chat with Client
                   </Button>
                 )}
-                {selectedRequest.status === 'pending' && (
+                {detailRequest.status === 'pending' && (
                   <>
                     <Button
                       className='w-full gap-1.5 bg-emerald-600 text-primary-foreground hover:bg-emerald-700 sm:flex-1'
-                      onClick={() => setConfirmAction({ type: 'accept', request: selectedRequest })}
+                      onClick={() => setConfirmAction({ type: 'accept', request: detailRequest })}
                     >
                       <CheckCircle2 size={14} /> Accept
                     </Button>
                     <Button
                       variant='destructive'
                       className='w-full gap-1.5 sm:flex-1'
-                      onClick={() => setConfirmAction({ type: 'reject', request: selectedRequest })}
+                      onClick={() => setConfirmAction({ type: 'reject', request: detailRequest })}
                     >
                       <Ban size={14} /> Reject
                     </Button>

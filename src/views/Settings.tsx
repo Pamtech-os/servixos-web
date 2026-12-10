@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import ConfirmModal from '@/components/ConfirmModal';
 import SubscriptionTab from '@/components/settings/SubscriptionTab';
 import AiLearningTab from '@/components/settings/AiLearningTab';
+import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/components/ui/sonner';
 import { HttpError } from '@/common/network/http-client';
@@ -377,6 +378,8 @@ const AccountTab = () => {
             </form>
           </CardContent>
         </Card>
+
+        <TwoFactorCard />
 
         <Card className='border-destructive/30'>
           <CardHeader>

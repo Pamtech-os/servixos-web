@@ -9,13 +9,11 @@ import {
   Plus,
   Search,
   CheckCircle2,
-  CalendarIcon,
   Trash2,
+  Info,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PriceInput } from '@/components/ui/price-input';
@@ -38,6 +36,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   Select,
   SelectContent,
@@ -51,7 +50,7 @@ import ConfirmModal from '@/components/ConfirmModal';
 import { toast } from '@/components/ui/sonner';
 import { usePayments } from '@/hooks/queries/use-payments';
 import { useClients } from '@/hooks/queries/use-clients';
-import { useInvoices } from '@/hooks/queries/use-invoices';
+import { useInvoices, useOpenInvoices } from '@/hooks/queries/use-invoices';
 import { useCreatePayment, useDeletePayment } from '@/hooks/mutations/use-payments';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import type { Payment, PaymentMode } from '@/lib/api-client';
@@ -100,6 +99,9 @@ const Payments = () => {
   const [formMode, setFormMode] = useState<PaymentMode>('bank_transfer');
   const [formAmount, setFormAmount] = useState(0);
   const [formNotes, setFormNotes] = useState('');
+  const { openInvoices, isLoading: openInvoicesLoading } = useOpenInvoices(
+    formClientId || undefined
+  );
 
   const resetForm = () => {
     setFormClientId('');
@@ -110,9 +112,16 @@ const Payments = () => {
     setFormNotes('');
   };
 
+  const handleClientChange = (clientId: string) => {
+    setFormClientId(clientId);
+    setFormInvoiceId('');
+  };
+
   const handleRecord = () => {
-    if (!formDate || !formAmount) {
-      toast.error('Missing fields', { description: 'Please fill in date and amount.' });
+    if (!formClientId || !formInvoiceId || !formDate || !formAmount) {
+      toast.error('Missing fields', {
+        description: 'Please select a client and invoice, and fill in date and amount.',
+      });
       return;
     }
     const amount = formAmount;
@@ -123,8 +132,8 @@ const Payments = () => {
 
     createPayment.mutate(
       {
-        clientId: formClientId || undefined,
-        invoiceId: formInvoiceId || undefined,
+        clientId: formClientId,
+        invoiceId: formInvoiceId,
         paymentDate: format(formDate, 'yyyy-MM-dd'),
         paymentMode: formMode,
         amount,
@@ -167,6 +176,9 @@ const Payments = () => {
       color: 'text-green-600 dark:text-green-400',
       bg: 'bg-green-500/10',
       currency: true,
+      subline: `Excl. tax · Tax: ${money.format(statistics?.totalTax ?? 0)}`,
+      tooltip:
+        'Invoiced amount before tax. Received includes tax, so it can be higher than Total Income.',
     },
     {
       label: 'Received',
@@ -245,6 +257,17 @@ const Payments = () => {
                         ? money.format(card.value)
                         : card.value.toLocaleString()}
                     </p>
+                  )}
+                  {'subline' in card && !isLoading && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <p className='flex cursor-help items-center gap-1 text-xs text-muted-foreground'>
+                          <Info size={11} />
+                          {card.subline}
+                        </p>
+                      </TooltipTrigger>
+                      <TooltipContent className='max-w-64 text-xs'>{card.tooltip}</TooltipContent>
+                    </Tooltip>
                   )}
                 </div>
               </CardContent>
@@ -380,10 +403,8 @@ const Payments = () => {
 
           <div className='space-y-4 py-2'>
             <div className='space-y-2'>
-              <Label>
-                Client <span className='text-muted-foreground'>(optional)</span>
-              </Label>
-              <Select value={formClientId} onValueChange={setFormClientId}>
+              <Label>Client</Label>
+              <Select value={formClientId} onValueChange={handleClientChange}>
                 <SelectTrigger>
                   <SelectValue placeholder='Select a client' />
                 </SelectTrigger>
@@ -398,17 +419,30 @@ const Payments = () => {
             </div>
 
             <div className='space-y-2'>
-              <Label>
-                Invoice <span className='text-muted-foreground'>(optional)</span>
-              </Label>
-              <Select value={formInvoiceId} onValueChange={setFormInvoiceId}>
+              <Label>Invoice</Label>
+              <Select
+                value={formInvoiceId}
+                onValueChange={setFormInvoiceId}
+                disabled={!formClientId || openInvoicesLoading || openInvoices.length === 0}
+              >
                 <SelectTrigger>
-                  <SelectValue placeholder='Link to invoice' />
+                  <SelectValue
+                    placeholder={
+                      !formClientId
+                        ? 'Select a client first'
+                        : openInvoicesLoading
+                          ? 'Loading invoices...'
+                          : openInvoices.length === 0
+                            ? 'No unpaid invoices for this client'
+                            : 'Select an invoice'
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                  {invoiceList.map((inv) => (
+                  {openInvoices.map((inv) => (
                     <SelectItem key={inv._id} value={inv._id}>
-                      {inv.invoiceNumber} — {money.format(inv.totalAmount)}
+                      {inv.invoiceNumber} — {money.format(inv.totalAmount - inv.amountPaid)} due
+                      {inv.amountPaid > 0 && ` (${money.format(inv.amountPaid)} paid)`}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -418,29 +452,7 @@ const Payments = () => {
             <div className='grid grid-cols-2 gap-4'>
               <div className='space-y-2'>
                 <Label>Payment Date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant='outline'
-                      className={cn(
-                        'w-full justify-start text-left font-normal',
-                        !formDate && 'text-muted-foreground'
-                      )}
-                    >
-                      <CalendarIcon className='mr-2 h-4 w-4' />
-                      {formDate ? format(formDate, 'PPP') : <span>Pick a date</span>}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className='w-auto p-0' align='start'>
-                    <Calendar
-                      mode='single'
-                      selected={formDate}
-                      onSelect={setFormDate}
-                      initialFocus
-                      className={cn('p-3 pointer-events-auto')}
-                    />
-                  </PopoverContent>
-                </Popover>
+                <DatePicker value={formDate} onChange={setFormDate} />
               </div>
               <div className='space-y-2'>
                 <Label htmlFor='pay-amount'>Amount ($)</Label>
@@ -490,7 +502,7 @@ const Payments = () => {
             </Button>
             <Button
               onClick={handleRecord}
-              disabled={createPayment.isPending}
+              disabled={createPayment.isPending || !formClientId || !formInvoiceId}
               className='gradient-bg text-primary-foreground'
             >
               {createPayment.isPending ? 'Recording...' : 'Record Payment'}

@@ -23,6 +23,7 @@ import {
   Upload,
   ImageIcon,
   Images,
+  ChevronDown,
 } from 'lucide-react';
 import {
   Card,
@@ -50,6 +51,7 @@ import {
   useSaveContentMutation,
   usePublishWebsiteMutation,
   useUploadLogoMutation,
+  useCreatePreviewLinkMutation,
 } from '@/hooks/mutations/use-website';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import type { WebsiteBookingFieldKey, WebsiteAiContent } from '@/lib/api-client';
@@ -178,6 +180,7 @@ const MyWebsite = () => {
   const saveContent = useSaveContentMutation();
   const publishWebsite = usePublishWebsiteMutation();
   const uploadLogo = useUploadLogoMutation();
+  const createPreviewLink = useCreatePreviewLinkMutation();
 
   const websiteUrl = websiteData?.subdomain
     ? `${websiteData.subdomain}.${ROOT_DOMAIN}`
@@ -261,6 +264,30 @@ const MyWebsite = () => {
       toast.success('Section saved');
     } catch (err) {
       toast.error('Save failed', { description: getApiErrorMessage(err) });
+    }
+  };
+
+  // Drafts 404 on the bare subdomain (the owner's cookie isn't sent there), so open a signed link.
+  const handlePreview = async () => {
+    if (!websiteUrl) {
+      toast.error('No website URL found. Complete onboarding first.');
+      return;
+    }
+    // Open the tab inside the click; one opened after the await would be pop-up blocked.
+    const tab = window.open('', '_blank');
+    if (!tab) {
+      toast.error('Your browser blocked the preview tab. Allow pop-ups for this site and try again.');
+      return;
+    }
+    tab.opener = null;
+    try {
+      const { url } = await createPreviewLink.mutateAsync();
+      tab.location.href = url;
+    } catch (err) {
+      tab.close();
+      toast.error('Could not open the preview. Please try again.', {
+        description: getApiErrorMessage(err),
+      });
     }
   };
 
@@ -383,15 +410,13 @@ const MyWebsite = () => {
             variant='outline'
             size='sm'
             className='gap-1.5'
-            disabled={!websiteUrl}
-            onClick={() => {
-              if (websiteUrl) window.open(`https://${websiteUrl}`, '_blank');
-              else toast.error('No website URL found. Complete onboarding first.');
-            }}
+            disabled={!websiteUrl || createPreviewLink.isPending}
+            onClick={handlePreview}
           >
-            <Eye size={14} /> Preview
+            {createPreviewLink.isPending ? <Loader2 size={14} className='animate-spin' /> : <Eye size={14} />}{' '}
+            Preview
           </Button>
-          {!isPublished && (
+          {!isLoading && !isPublished && (
             <Button
               size='sm'
               className='gradient-bg gap-1.5 text-primary-foreground'
@@ -664,13 +689,10 @@ const MyWebsite = () => {
                           disabled
                         />
                       ) : field.type === 'select' ? (
-                        <select
-                          className='w-full rounded-md border border-input bg-background px-3 py-2 text-xs'
-                          disabled
-                        >
-                          <option>{field.placeholder}</option>
-                          {field.options?.map((o) => <option key={o}>{o}</option>)}
-                        </select>
+                        <div className='flex w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-xs text-muted-foreground opacity-70'>
+                          {field.placeholder || 'Select an option'}
+                          <ChevronDown size={12} />
+                        </div>
                       ) : field.type === 'date' ? (
                         // Mirrors the site's calendar picker rather than the browser's date box.
                         <div className='flex w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-xs text-muted-foreground opacity-70'>

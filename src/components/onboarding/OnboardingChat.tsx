@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowUp, Loader2, Mic, Square, Volume2, VolumeX } from 'lucide-react';
+import { ArrowUp, Check, Loader2, Mic, Square, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import type { ChatMessage } from '@/lib/api-client';
@@ -42,6 +42,16 @@ const Bubble = ({
       {children}
     </div>
     {action}
+  </div>
+);
+
+/** A side-panel choice the user made (not typed), shown as a quiet note rather than a bubble. */
+const ActionNote = ({ children }: { children: string }) => (
+  <div className='flex justify-center'>
+    <p className='flex max-w-[85%] items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1 text-xs text-muted-foreground'>
+      <Check className='h-3 w-3 shrink-0 text-emerald-500' />
+      {children.replace(/\.$/, '')}
+    </p>
   </div>
 );
 
@@ -127,6 +137,7 @@ const OnboardingChat = ({
           <>
             {messages.map((m, i) => {
               const id = messageId(m, i);
+              if (m.kind === 'action') return <ActionNote key={id}>{m.content}</ActionNote>;
               const isSpeaking = tts.speakingId === id;
               return (
                 <Bubble

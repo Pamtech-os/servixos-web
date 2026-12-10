@@ -4,7 +4,7 @@ import { useState, useEffect, type KeyboardEvent as ReactKeyboardEvent } from 'r
 import { motion } from 'framer-motion';
 import { KeyRound, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getApiErrorMessage } from '@/common/network/http-client';
+import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
 
 interface OtpVerifyProps {
   email: string;
@@ -19,8 +19,18 @@ interface OtpVerifyProps {
    * If omitted, the OTP is accepted locally without a server round-trip.
    */
   onVerify?: (otp: string) => Promise<void>;
-  /** If provided, called when the user clicks "Resend Code". */
+  /**
+   * If provided, called when the user clicks "Resend Code". A 400 from `onVerify` unlocks it
+   * at once and repeats it beside the error: the reset-password API cancels a code after 5 wrong
+   * tries and then refuses even the right one, so waiting out the countdown would strand the user.
+   */
   onResend?: () => Promise<void>;
+  /**
+   * If provided, a 400 from `onVerify` also offers a "Start over" link. Signup uses it because
+   * an unverified signup is dropped after 24 hours, and the API then answers with the same
+   * "Invalid or expired" 400 as a mistyped code.
+   */
+  onStartOver?: () => void;
 }
 
 const OtpVerify = ({
@@ -31,9 +41,11 @@ const OtpVerify = ({
   description,
   onVerify,
   onResend,
+  onStartOver,
 }: OtpVerifyProps) => {
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [otpError, setOtpError] = useState('');
+  const [mayBeExpired, setMayBeExpired] = useState(false);
   const [loading, setLoading] = useState(false);
   const [countdown, setCountdown] = useState(120);
   const [canResend, setCanResend] = useState(false);
@@ -63,6 +75,7 @@ const OtpVerify = ({
       setCanResend(false);
       setOtp(['', '', '', '', '', '']);
       setOtpError('');
+      setMayBeExpired(false);
     } catch (err) {
       setOtpError(getApiErrorMessage(err));
     } finally {
@@ -81,8 +94,12 @@ const OtpVerify = ({
       if (onVerify) await onVerify(code);
       onVerified(code);
     } catch (err) {
-      const msg = getApiErrorMessage(err);
-      setOtpError(msg);
+      const status = err instanceof HttpError ? err.status : null;
+      setOtpError(
+        status === 429 ? 'Too many attempts, please wait a minute.' : getApiErrorMessage(err)
+      );
+      setMayBeExpired(status === 400);
+      if (status === 400) setCanResend(true);
       setOtp(['', '', '', '', '', '']);
       document.getElementById('otp-field-0')?.focus();
     } finally {
@@ -148,7 +165,36 @@ const OtpVerify = ({
             />
           ))}
         </div>
-        {otpError && <p className='text-center text-xs text-destructive'>{otpError}</p>}
+        {otpError && (
+          <p className='text-center text-xs text-destructive'>
+            {otpError}
+            {mayBeExpired && onResend && (
+              <>
+                {' '}
+                <button
+                  type='button'
+                  onClick={handleResend}
+                  disabled={loading}
+                  className='font-medium text-primary hover:underline'
+                >
+                  Resend code
+                </button>
+              </>
+            )}
+          </p>
+        )}
+        {mayBeExpired && onStartOver && (
+          <p className='text-center text-xs text-muted-foreground'>
+            Signed up more than 24 hours ago? That signup has expired.{' '}
+            <button
+              type='button'
+              onClick={onStartOver}
+              className='font-medium text-primary hover:underline'
+            >
+              Start over
+            </button>
+          </p>
+        )}
 
         <div className='flex items-center justify-between text-sm'>
           <span className='text-muted-foreground'>

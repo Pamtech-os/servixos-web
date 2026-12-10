@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
@@ -15,7 +16,10 @@ import {
   ExternalLink,
   Trash2,
   Upload,
+  UserRoundPen,
 } from 'lucide-react';
+import CorrectClientEmailDialog from '@/components/clients/CorrectClientEmailDialog';
+import { useAccess } from '@/hooks/permissions/use-access';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -94,7 +98,24 @@ const ClientDetail = () => {
   const id = typeof params?.id === 'string' ? params.id : '';
   const router = useRouter();
 
-  const { data: client, isLoading: clientLoading } = useClient(id);
+  const { data: client, isLoading: clientLoading, refetch: refetchClient } = useClient(id);
+  const { canEditClients } = useAccess();
+  const [correctEmailOpen, setCorrectEmailOpen] = useState(false);
+  // Bumped on each open so the dialog starts fresh.
+  const [correctEmailKey, setCorrectEmailKey] = useState(0);
+  const openCorrectEmail = () => {
+    setCorrectEmailKey((k) => k + 1);
+    setCorrectEmailOpen(true);
+  };
+
+  // `?correctEmail=1` (from a request's "Correct email on client") opens the dialog once.
+  useEffect(() => {
+    if (!client || !canEditClients) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('correctEmail') !== '1') return;
+    openCorrectEmail();
+    window.history.replaceState(null, '', window.location.pathname);
+  }, [client, canEditClients]);
   const { data: jobsData, isLoading: jobsLoading } = useJobs({ clientId: id, limit: 50 });
   const { data: clientFiles = [], isLoading: filesLoading } = useClientFiles(id);
   const { data: contractsData, isLoading: contractsLoading } = useContracts({ clientId: id });
@@ -187,7 +208,17 @@ const ClientDetail = () => {
         >
           <ArrowLeft size={16} /> Back to Clients
         </button>
-        <div className='flex items-center gap-2'>
+        <div className='flex flex-wrap items-center justify-end gap-2'>
+          {canEditClients && client && (
+            <Button
+              size='sm'
+              variant='outline'
+              className='gap-1.5'
+              onClick={openCorrectEmail}
+            >
+              <UserRoundPen size={14} /> Correct email
+            </Button>
+          )}
           <Button
             size='sm'
             variant='outline'
@@ -540,6 +571,16 @@ const ClientDetail = () => {
           </TabsContent>
         </Tabs>
       </motion.div>
+
+      {client && (
+        <CorrectClientEmailDialog
+          key={`${client._id}-${correctEmailKey}`}
+          client={client}
+          open={correctEmailOpen}
+          onOpenChange={setCorrectEmailOpen}
+          onStale={() => void refetchClient()}
+        />
+      )}
     </div>
   );
 };

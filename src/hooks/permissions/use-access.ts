@@ -42,6 +42,8 @@ export function useAccess() {
 
     // ── Write operations (for conditionally hiding action buttons) ────────────
     canCreateClients: can('clients.create'),
+    canEditClients: can('clients.edit'),
+    canEditRequests: can('requests.edit'),
     canCreateJobs: can('jobs.create'),
     canCreateInvoices: can('invoices.create'),
     canCreatePayments: can('payments.create'),

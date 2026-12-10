@@ -123,7 +123,10 @@ export type JobWorkflowStepKey =
   | 'deposit_paid'
   | 'job_started'
   | 'client_notified'
-  | 'job_completed';
+  | 'job_completed'
+  | 'completion_notified'
+  | 'balance_invoice_sent'
+  | 'paid_in_full';
 
 export interface JobWorkflowStep {
   key: JobWorkflowStepKey;
