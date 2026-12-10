@@ -2,7 +2,6 @@ import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import type { WebsitePublicData } from './types';
 import { PREVIEW_COOKIE, PREVIEW_HEADER } from '@/lib/website/site-preview';
-import { SITE_REVALIDATE_SECONDS, siteCacheTag } from '@/lib/website/site-cache';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'https://api-dev.servixos.com/api';
 
@@ -24,7 +23,7 @@ async function fetchSiteData(url: string, init: RequestInit): Promise<WebsitePub
 }
 
 /**
- * Cached per request: the layout and the page both call this, and the preview fetch is
+ * Cached per request: the layout and the page both call this, and both fetches are
  * `no-store`, so without it the API would be hit twice per render.
  */
 export const getWebsiteData = cache(async (subdomain: string): Promise<SiteData | null> => {
@@ -33,7 +32,7 @@ export const getWebsiteData = cache(async (subdomain: string): Promise<SiteData 
 
   if (token) {
     // The API rejects a token issued for a different subdomain, so one site's draft can't be shown
-    // under another's address. no-store: the public fetch's revalidate would cache the draft.
+    // under another's address.
     const data = await fetchSiteData(
       `${API_BASE}/website/preview/${encodeURIComponent(subdomain)}?token=${encodeURIComponent(token)}`,
       { cache: 'no-store' }
@@ -41,9 +40,9 @@ export const getWebsiteData = cache(async (subdomain: string): Promise<SiteData 
     if (data) return { data, isPreview: true };
   }
 
+  // no-store: an owner's change must show on the very next visit, with no cache to clear.
   const data = await fetchSiteData(`${API_BASE}/website/public/${encodeURIComponent(subdomain)}`, {
-    // Tagged so the API can clear it the moment the owner saves; the timer is only a fallback.
-    next: { revalidate: SITE_REVALIDATE_SECONDS, tags: [siteCacheTag(subdomain)] },
+    cache: 'no-store',
   });
   return data ? { data, isPreview: false } : null;
 });
