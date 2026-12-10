@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import type { WebsitePublicData } from './types';
 import { PREVIEW_COOKIE, PREVIEW_HEADER } from '@/lib/website/site-preview';
+import { SITE_REVALIDATE_SECONDS, siteCacheTag } from '@/lib/website/site-cache';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'https://api-dev.servixos.com/api';
 
@@ -41,7 +42,8 @@ export const getWebsiteData = cache(async (subdomain: string): Promise<SiteData 
   }
 
   const data = await fetchSiteData(`${API_BASE}/website/public/${encodeURIComponent(subdomain)}`, {
-    next: { revalidate: 300 },
+    // Tagged so the API can clear it the moment the owner saves; the timer is only a fallback.
+    next: { revalidate: SITE_REVALIDATE_SECONDS, tags: [siteCacheTag(subdomain)] },
   });
   return data ? { data, isPreview: false } : null;
 });
