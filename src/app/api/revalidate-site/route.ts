@@ -20,10 +20,11 @@ function secretMatches(given: string, expected: string): boolean {
 /**
  * Called by the API after a business changes its website, so the public site
  * shows the change on the next visit instead of after the cache timer.
- * Body: `{ "subdomain": "acme" }`, authenticated by the shared secret header.
+ * Body: `{ "subdomain": "acme" }`, authenticated by the shared secret header
+ * (NEXT_SITE_REVALIDATE_SECRET, the same value as the API's SITE_REVALIDATE_SECRET).
  */
 export async function POST(req: Request) {
-  const secret = process.env.SITE_REVALIDATE_SECRET;
+  const secret = process.env.NEXT_SITE_REVALIDATE_SECRET;
   // Not configured: behave as if the route doesn't exist.
   if (!secret) return NextResponse.json({ ok: false }, { status: 404 });
 
