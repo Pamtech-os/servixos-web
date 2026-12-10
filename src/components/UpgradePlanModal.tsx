@@ -18,6 +18,8 @@ export interface UpgradePlanModalProps {
   currentPlan?: string;
   requiredPlan?: string;
   benefits?: string[];
+  /** False for staff, who can't change the plan: the modal asks them to contact the owner. */
+  canUpgrade?: boolean;
   onUpgrade?: () => void;
   onLater?: () => void;
 }
@@ -36,6 +38,7 @@ const UpgradePlanModal = ({
   currentPlan = 'Free',
   requiredPlan = 'Pro',
   benefits = DEFAULT_BENEFITS,
+  canUpgrade = true,
   onUpgrade,
   onLater,
 }: UpgradePlanModalProps) => {
@@ -263,7 +266,10 @@ const UpgradePlanModal = ({
                 >
                   This feature is part of the{' '}
                   <strong className='text-foreground'>{requiredPlan}</strong>{' '}
-                  plan. Upgrade now to unlock its full power — and a lot more.
+                  plan.{' '}
+                  {canUpgrade
+                    ? 'Upgrade now to unlock its full power — and a lot more.'
+                    : `Ask the business owner to upgrade to ${requiredPlan}.`}
                 </motion.p>
 
                 <motion.ul
@@ -308,41 +314,43 @@ const UpgradePlanModal = ({
                     }}
                     className='sm:flex-1'
                   >
-                    Cancel
+                    {canUpgrade ? 'Cancel' : 'Got it'}
                   </Button>
 
-                  <Button
-                    onClick={() => onUpgrade?.()}
-                    className='sm:flex-1 relative overflow-hidden group gradient-bg text-white border-0 hover:opacity-100 hover:scale-[1.02] transition-all duration-300 shadow-lg hover:shadow-xl glow-shadow'
-                  >
-                    <span className='relative z-10 flex items-center justify-center gap-2 font-semibold'>
-                      Upgrade to {requiredPlan}
+                  {canUpgrade && (
+                    <Button
+                      onClick={() => onUpgrade?.()}
+                      className='sm:flex-1 relative overflow-hidden group gradient-bg text-white border-0 hover:opacity-100 hover:scale-[1.02] transition-all duration-300 shadow-lg hover:shadow-xl glow-shadow'
+                    >
+                      <span className='relative z-10 flex items-center justify-center gap-2 font-semibold'>
+                        Upgrade to {requiredPlan}
+                        <motion.span
+                          animate={{ x: [0, 4, 0] }}
+                          transition={{
+                            duration: 1.4,
+                            repeat: Infinity,
+                            ease: 'easeInOut',
+                          }}
+                        >
+                          <ArrowRight className='w-4 h-4' />
+                        </motion.span>
+                      </span>
                       <motion.span
-                        animate={{ x: [0, 4, 0] }}
+                        className='absolute inset-0 pointer-events-none'
+                        style={{
+                          background:
+                            'linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.4) 50%, transparent 70%)',
+                        }}
+                        animate={{ x: ['-100%', '100%'] }}
                         transition={{
-                          duration: 1.4,
+                          duration: 2.2,
                           repeat: Infinity,
                           ease: 'easeInOut',
+                          repeatDelay: 0.8,
                         }}
-                      >
-                        <ArrowRight className='w-4 h-4' />
-                      </motion.span>
-                    </span>
-                    <motion.span
-                      className='absolute inset-0 pointer-events-none'
-                      style={{
-                        background:
-                          'linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.4) 50%, transparent 70%)',
-                      }}
-                      animate={{ x: ['-100%', '100%'] }}
-                      transition={{
-                        duration: 2.2,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                        repeatDelay: 0.8,
-                      }}
-                    />
-                  </Button>
+                      />
+                    </Button>
+                  )}
                 </motion.div>
               </div>
             </motion.div>

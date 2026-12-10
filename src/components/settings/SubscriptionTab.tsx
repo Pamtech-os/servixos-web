@@ -88,6 +88,7 @@ interface PlanCardProps {
   currentPlanSlug: string | null;
   currentStatus: string | null;
   onAction: (plan: SubscriptionPlan, interval: BillingInterval) => void;
+  canChangePlan: boolean;
   isActing: boolean;
   actingSlug: string | null;
   index: number;
@@ -99,6 +100,7 @@ const PlanCard = ({
   currentPlanSlug,
   currentStatus,
   onAction,
+  canChangePlan,
   isActing,
   actingSlug,
   index,
@@ -208,7 +210,7 @@ const PlanCard = ({
               <Button
                 className={`w-full gap-1.5 ${plan.isPopular ? 'gradient-bg text-primary-foreground' : ''}`}
                 variant={plan.isPopular ? 'default' : 'outline'}
-                disabled={isActing}
+                disabled={isActing || !canChangePlan}
                 onClick={() => onAction(plan, interval)}
               >
                 {isPending ? (
@@ -348,6 +350,7 @@ const SubscriptionTab = () => {
   };
 
   const handleAction = async (plan: SubscriptionPlan, interval: BillingInterval) => {
+    if (!isOwner) return;
     setActingSlug(plan.slug);
     try {
       const hasActiveSub =
@@ -501,6 +504,12 @@ const SubscriptionTab = () => {
         )}
       </div>
 
+      {!isOwner && (
+        <p className='text-center text-sm text-muted-foreground'>
+          Only the business owner can change the subscription plan.
+        </p>
+      )}
+
       {/* Plans grid */}
       {plansLoading ? (
         <div className='flex h-48 items-center justify-center'>
@@ -516,6 +525,7 @@ const SubscriptionTab = () => {
               currentPlanSlug={sub?.plan ?? null}
               currentStatus={sub?.status ?? null}
               onAction={(p, interval) => setPendingAction({ plan: p, interval })}
+              canChangePlan={isOwner}
               isActing={isActing}
               actingSlug={actingSlug}
               index={i}
@@ -527,7 +537,13 @@ const SubscriptionTab = () => {
       {/* Billing history */}
       <div className='space-y-4'>
         <h3 className='text-base font-semibold'>Billing History</h3>
-        <TransactionHistory />
+        {isOwner ? (
+          <TransactionHistory />
+        ) : (
+          <p className='text-sm text-muted-foreground'>
+            Only the business owner can view billing history.
+          </p>
+        )}
       </div>
 
       {/* Upgrade / subscribe confirmation */}

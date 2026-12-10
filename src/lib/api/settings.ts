@@ -2,6 +2,20 @@ import { protectedGet, protectedRequest } from './core';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
+export type RegistrationStatus = 'pending' | 'verified' | 'not_found' | 'unavailable';
+
+/** Registry details of the business; null when no registration number was given. */
+export interface BusinessRegistration {
+  number: string;
+  country: string;
+  status: RegistrationStatus;
+  /** Legal name from the registry; null until a lookup finds one. */
+  registeredName: string | null;
+  checkedAt: string | null;
+  /** True only when the registry confirmed the number and returned a legal name. */
+  verified: boolean;
+}
+
 export interface BusinessProfileSettings {
   name: string;
   categoryName: string;
@@ -9,6 +23,7 @@ export interface BusinessProfileSettings {
   phone: string | null;
   address: string | null;
   description: string | null;
+  registration?: BusinessRegistration | null;
 }
 
 export interface UpdateBusinessProfileInput {

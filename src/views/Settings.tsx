@@ -19,7 +19,7 @@ import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/components/ui/sonner';
 import { HttpError } from '@/common/network/http-client';
-import { Building2, Bell, Shield, CreditCard, Loader2, Volume2, Sparkles } from 'lucide-react';
+import { Building2, Bell, Shield, CreditCard, Loader2, Volume2, Sparkles, BadgeCheck } from 'lucide-react';
 import { useSoundAlerts } from '@/hooks/use-sound-alerts';
 import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
 import { useBusinessProfileSettings, useNotificationPreferences } from '@/hooks/queries/use-settings';
@@ -34,33 +34,32 @@ import type { NotificationPreferences } from '@/lib/api-client';
 // ─── Business tab ─────────────────────────────────────────────────────────────
 
 interface BusinessForm {
-  name: string;
   description: string;
 }
 
 const BusinessTab = () => {
   const { data: profileData, isLoading } = useBusinessProfileSettings();
   const mutation = useUpdateBusinessProfileMutation();
+  const { auth } = useAuth();
+  const isOwner = auth.userRole === 'owner';
 
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isDirty },
+    formState: { isDirty },
   } = useForm<BusinessForm>({
-    defaultValues: { name: '', description: '' },
+    defaultValues: { description: '' },
   });
 
   useEffect(() => {
     if (profileData) {
-      reset({
-        name: profileData.name ?? '',
-        description: profileData.description ?? '',
-      });
+      reset({ description: profileData.description ?? '' });
     }
   }, [profileData, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
+    if (!isOwner) return;
     try {
       await mutation.mutateAsync(values);
       toast.success('Profile updated');
@@ -99,16 +98,22 @@ const BusinessTab = () => {
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className='space-y-4'>
+          {profileData?.registration?.verified && (
+            <div className='flex w-fit items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600'>
+              <BadgeCheck size={14} />
+              Verified business — registered as {profileData.registration.registeredName}
+            </div>
+          )}
           <div className='grid gap-4 sm:grid-cols-2'>
             <div className='space-y-2'>
               <Label htmlFor='biz-name'>Business Name</Label>
               <Input
                 id='biz-name'
-                {...register('name', { required: 'Business name is required' })}
+                value={profileData?.name ?? ''}
+                readOnly
+                disabled
+                className='cursor-not-allowed opacity-60'
               />
-              {errors.name && (
-                <p className='text-xs text-destructive'>{errors.name.message}</p>
-              )}
             </div>
             <div className='space-y-2'>
               <Label htmlFor='biz-type'>Business Type</Label>
@@ -123,18 +128,31 @@ const BusinessTab = () => {
           </div>
           <div className='space-y-2'>
             <Label htmlFor='biz-desc'>Description</Label>
-            <Textarea id='biz-desc' rows={3} {...register('description')} />
+            <Textarea
+              id='biz-desc'
+              rows={3}
+              disabled={!isOwner}
+              className={isOwner ? undefined : 'cursor-not-allowed opacity-60'}
+              {...register('description')}
+            />
+            {!isOwner && (
+              <p className='text-xs text-muted-foreground'>
+                Only the business owner can change the description.
+              </p>
+            )}
           </div>
-          <div className='flex justify-end'>
-            <Button
-              type='submit'
-              className='w-full sm:w-auto'
-              disabled={mutation.isPending || !isDirty}
-            >
-              {mutation.isPending && <Loader2 size={14} className='mr-2 animate-spin' />}
-              Save Changes
-            </Button>
-          </div>
+          {isOwner && (
+            <div className='flex justify-end'>
+              <Button
+                type='submit'
+                className='w-full sm:w-auto'
+                disabled={mutation.isPending || !isDirty}
+              >
+                {mutation.isPending && <Loader2 size={14} className='mr-2 animate-spin' />}
+                Save Changes
+              </Button>
+            </div>
+          )}
         </form>
       </CardContent>
     </Card>
