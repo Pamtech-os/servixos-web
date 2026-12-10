@@ -52,6 +52,10 @@ export interface BusinessSubscription {
   hasPaymentMethod: boolean;
   trialEndsAt: string | null;
   currentPeriodEnd: string | null;
+  /** True while a cancellation is scheduled; status stays unchanged until it takes effect. */
+  cancelAtPeriodEnd: boolean;
+  /** When access ends (ISO). Null when nothing is scheduled. */
+  cancelAt: string | null;
   gracePeriodEndsAt: string | null;
   pendingAmountDue: number | null;
   pendingCurrency: string | null;
@@ -111,6 +115,10 @@ export interface UpgradePlanInput {
   billingInterval: BillingInterval;
 }
 
+export interface CancelSubscriptionResult {
+  cancelAt: string | null;
+}
+
 export interface SetupIntentData {
   clientSecret: string;
 }
@@ -129,6 +137,7 @@ export type SubscriptionTransactionType =
   | 'payment_failed'
   | 'plan_upgraded'
   | 'canceled'
+  | 'cancellation_reversed'
   | 'account_locked'
   | 'account_restored';
 
@@ -177,8 +186,12 @@ export const subscription = {
   upgrade: (businessId: string, input: UpgradePlanInput): Promise<null> =>
     protectedRequest<null>('POST', '/subscription/upgrade', businessId, input),
 
-  cancel: (businessId: string): Promise<null> =>
-    protectedRequest<null>('POST', '/subscription/cancel', businessId),
+  cancel: (businessId: string): Promise<CancelSubscriptionResult> =>
+    protectedRequest<CancelSubscriptionResult>('POST', '/subscription/cancel', businessId),
+
+  /** Undoes a scheduled cancellation before it takes effect. */
+  resume: (businessId: string): Promise<null> =>
+    protectedRequest<null>('POST', '/subscription/resume', businessId),
 
   payNow: (businessId: string): Promise<PayNowData> =>
     protectedRequest<PayNowData>('POST', '/subscription/pay-now', businessId),

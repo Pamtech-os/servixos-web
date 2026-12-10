@@ -538,27 +538,14 @@ const Requests = () => {
                           </Button>
                         )}
                         {req.status === 'pending' && (
-                          <>
-                            <Button
-                              size='sm'
-                              className='flex-1 gap-1.5 bg-emerald-600 text-primary-foreground hover:bg-emerald-700 lg:flex-none'
-                              onClick={() => {
-                                setSelectedRequest(req);
-                                setPricingValue(req.quotedPrice ?? 0);
-                                setConfirmAction({ type: 'accept', request: req });
-                              }}
-                            >
-                              <CheckCircle2 size={14} /> Accept
-                            </Button>
-                            <Button
-                              variant='destructive'
-                              size='sm'
-                              className='flex-1 gap-1.5 lg:flex-none'
-                              onClick={() => setConfirmAction({ type: 'reject', request: req })}
-                            >
-                              <Ban size={14} /> Reject
-                            </Button>
-                          </>
+                          <Button
+                            variant='destructive'
+                            size='sm'
+                            className='flex-1 gap-1.5 lg:flex-none'
+                            onClick={() => setConfirmAction({ type: 'reject', request: req })}
+                          >
+                            <Ban size={14} /> Reject
+                          </Button>
                         )}
                       </div>
                     </motion.div>

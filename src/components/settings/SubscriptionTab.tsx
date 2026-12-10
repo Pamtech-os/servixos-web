@@ -11,9 +11,10 @@ import {
   CheckCircle2,
   XCircle,
   Receipt,
+  AlertTriangle,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/sonner';
@@ -28,13 +29,33 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useSubscriptionPlans, useSubscriptionTransactions } from '@/hooks/queries/use-subscription';
-import { useUpgradePlanMutation } from '@/hooks/mutations/use-subscription';
+import {
+  useUpgradePlanMutation,
+  useCancelSubscriptionMutation,
+  useResumeSubscriptionMutation,
+} from '@/hooks/mutations/use-subscription';
 import { useSubscription } from '@/contexts/SubscriptionContext';
-import { type SubscriptionPlan, type BillingInterval, planOrder } from '@/lib/api-client';
-import { getApiErrorMessage } from '@/common/network/http-client';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  type SubscriptionPlan,
+  type SubscriptionTransaction,
+  type BillingInterval,
+  planOrder,
+} from '@/lib/api-client';
+import { getApiErrorMessage, HttpError } from '@/common/network/http-client';
 import { formatMoney, fromMinorUnits } from '@/lib/money';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+const MANAGEABLE_STATUSES = new Set(['trialing', 'active', 'grace_period']);
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
 
 function centsToDisplay(cents: number): string {
   return `$${(cents / 100).toFixed(0)}`;
@@ -216,7 +237,14 @@ const TX_TYPE_LABELS: Record<string, string> = {
   canceled:             'Subscription cancelled',
   account_locked:       'Account locked',
   account_restored:     'Account restored',
+  cancellation_reversed: 'Cancellation undone',
 };
+
+// A pending `canceled` row is a scheduled cancellation, not a completed one.
+const txLabel = (tx: SubscriptionTransaction) =>
+  tx.type === 'canceled' && tx.status === 'pending'
+    ? 'Cancellation scheduled'
+    : TX_TYPE_LABELS[tx.type] ?? tx.type;
 
 const TransactionHistory = () => {
   const { data, isLoading } = useSubscriptionTransactions({ page: 1, limit: 10 });
@@ -249,14 +277,8 @@ const TransactionHistory = () => {
           <div className='flex items-center gap-2.5'>
             {txStatusIcon(tx.status)}
             <div>
-              <p className='text-sm font-medium'>{TX_TYPE_LABELS[tx.type] ?? tx.type}</p>
-              <p className='text-xs text-muted-foreground'>
-                {new Date(tx.createdAt).toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                })}
-              </p>
+              <p className='text-sm font-medium'>{txLabel(tx)}</p>
+              <p className='text-xs text-muted-foreground'>{formatDate(tx.createdAt)}</p>
             </div>
           </div>
           <div className='text-right'>
@@ -287,6 +309,43 @@ const SubscriptionTab = () => {
   const { sub, pollUntilPlanUpdated } = useSubscription();
 
   const upgradeMutation = useUpgradePlanMutation();
+  const cancelMutation = useCancelSubscriptionMutation();
+  const resumeMutation = useResumeSubscriptionMutation();
+  const [confirmCancel, setConfirmCancel] = useState(false);
+
+  const { auth } = useAuth();
+  const isOwner = auth.userRole === 'owner';
+  const canManage = !!sub && MANAGEABLE_STATUSES.has(sub.status);
+  const isEnding = canManage && !!sub?.cancelAtPeriodEnd;
+  // cancelAt can be null in a rare Stripe case; fall back to the period/trial end.
+  const endDate = sub?.cancelAt ?? sub?.currentPeriodEnd ?? sub?.trialEndsAt ?? null;
+  const isChangingCancellation = cancelMutation.isPending || resumeMutation.isPending;
+
+  const handleCancel = async () => {
+    try {
+      const { cancelAt } = await cancelMutation.mutateAsync();
+      toast.success(
+        cancelAt
+          ? `Your plan will end on ${formatDate(cancelAt)}.`
+          : 'Your plan will end at the end of this billing period.'
+      );
+      setConfirmCancel(false);
+    } catch (err) {
+      // Dialog stays open so the owner can retry.
+      toast.error(getApiErrorMessage(err));
+    }
+  };
+
+  const handleResume = async () => {
+    try {
+      await resumeMutation.mutateAsync();
+      toast.success('Your plan will renew as normal.');
+    } catch (err) {
+      // 400 = already undone elsewhere; the onSettled refetch corrects the screen.
+      if (err instanceof HttpError && err.status === 400) return;
+      toast.error(getApiErrorMessage(err));
+    }
+  };
 
   const handleAction = async (plan: SubscriptionPlan, interval: BillingInterval) => {
     setActingSlug(plan.slug);
@@ -323,44 +382,90 @@ const SubscriptionTab = () => {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className='flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/30 px-5 py-4'
+          className='space-y-3 rounded-2xl border border-border bg-muted/30 px-5 py-4'
         >
-          <div className='flex items-center gap-3'>
-            <div className='flex h-9 w-9 items-center justify-center rounded-xl gradient-bg'>
-              <Crown className='h-4 w-4 text-white' />
+          <div className='flex flex-wrap items-center justify-between gap-3'>
+            <div className='flex items-center gap-3'>
+              <div className='flex h-9 w-9 items-center justify-center rounded-xl gradient-bg'>
+                <Crown className='h-4 w-4 text-white' />
+              </div>
+              <div>
+                <p className='text-sm font-semibold capitalize'>
+                  {sub.plan} Plan
+                </p>
+                <p className='text-xs text-muted-foreground capitalize'>{sub.billingInterval} billing</p>
+              </div>
             </div>
-            <div>
-              <p className='text-sm font-semibold capitalize'>
-                {sub.plan} Plan
-              </p>
-              <p className='text-xs text-muted-foreground capitalize'>{sub.billingInterval} billing</p>
+            <div className='flex flex-wrap items-center gap-2'>
+              {statusBadge(sub.status)}
+              {isEnding ? (
+                endDate && (
+                  <span className='flex items-center gap-1 text-xs text-amber-600'>
+                    <Clock className='h-3 w-3' />
+                    Ends {formatDate(endDate)}
+                  </span>
+                )
+              ) : (
+                <>
+                  {sub.currentPeriodEnd && (
+                    <span className='flex items-center gap-1 text-xs text-muted-foreground'>
+                      <Receipt className='h-3 w-3' />
+                      Renews {formatDate(sub.currentPeriodEnd)}
+                    </span>
+                  )}
+                  {sub.trialEndsAt && sub.status === 'trialing' && (
+                    <span className='flex items-center gap-1 text-xs text-blue-600'>
+                      <Clock className='h-3 w-3' />
+                      Trial ends {formatDate(sub.trialEndsAt)}
+                    </span>
+                  )}
+                </>
+              )}
+              {canManage && isOwner && !isEnding && (
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  className='text-muted-foreground'
+                  disabled={isChangingCancellation}
+                  onClick={() => setConfirmCancel(true)}
+                >
+                  Cancel subscription
+                </Button>
+              )}
             </div>
           </div>
-          <div className='flex items-center gap-2'>
-            {statusBadge(sub.status)}
-            {sub.currentPeriodEnd && (
-              <span className='flex items-center gap-1 text-xs text-muted-foreground'>
-                <Receipt className='h-3 w-3' />
-                Renews{' '}
-                {new Date(sub.currentPeriodEnd).toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                })}
-              </span>
-            )}
-            {sub.trialEndsAt && sub.status === 'trialing' && (
-              <span className='flex items-center gap-1 text-xs text-blue-600'>
-                <Clock className='h-3 w-3' />
-                Trial ends{' '}
-                {new Date(sub.trialEndsAt).toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                })}
-              </span>
-            )}
-          </div>
+
+          {isEnding && (
+            <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3'>
+              <div className='flex items-start gap-2'>
+                <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-600' />
+                <div className='text-sm'>
+                  <p className='font-medium text-foreground'>
+                    {endDate
+                      ? `Your plan ends on ${formatDate(endDate)}.`
+                      : 'Your plan ends at the end of your billing period.'}{' '}
+                    You keep full access until then.
+                  </p>
+                  {!isOwner && (
+                    <p className='mt-0.5 text-xs text-muted-foreground'>
+                      Only the owner can change this.
+                    </p>
+                  )}
+                </div>
+              </div>
+              {isOwner && (
+                <Button
+                  size='sm'
+                  className='gradient-bg border-0 text-white'
+                  disabled={isChangingCancellation}
+                  onClick={() => void handleResume()}
+                >
+                  {resumeMutation.isPending && <Loader2 className='animate-spin' />}
+                  Keep subscription
+                </Button>
+              )}
+            </div>
+          )}
         </motion.div>
       )}
 
@@ -445,6 +550,13 @@ const SubscriptionTab = () => {
                   <strong className='text-foreground'>{pendingAction?.plan.name}</strong> (
                   {pendingAction?.interval === 'yearly' ? 'billed yearly' : 'billed monthly'}).
                   Your plan updates immediately and any difference is prorated.
+                  {isEnding && endDate && (
+                    <>
+                      {' '}Your plan is still set to end on {formatDate(endDate)}. Choose{' '}
+                      <strong className='text-foreground'>Keep subscription</strong> to continue
+                      past it.
+                    </>
+                  )}
                 </>
               ) : (
                 <>
@@ -473,6 +585,56 @@ const SubscriptionTab = () => {
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Cancel confirmation */}
+      <AlertDialog
+        open={confirmCancel}
+        onOpenChange={(open) => {
+          if (!open && !cancelMutation.isPending) setConfirmCancel(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className='capitalize'>Cancel your {sub?.plan} plan?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {sub?.status === 'trialing' ? (
+                <>
+                  Your free trial continues until{' '}
+                  <strong className='text-foreground'>
+                    {sub.trialEndsAt ? formatDate(sub.trialEndsAt) : 'the end of your trial'}
+                  </strong>{' '}
+                  and you won&apos;t be charged. After that date your team loses access to ServixOS.
+                </>
+              ) : (
+                <>
+                  Your plan stays active until{' '}
+                  <strong className='text-foreground'>
+                    {sub?.currentPeriodEnd
+                      ? formatDate(sub.currentPeriodEnd)
+                      : 'the end of your billing period'}
+                  </strong>
+                  . You won&apos;t be charged again, and you can undo this any time before then.
+                  After that date your team loses access to ServixOS.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancelMutation.isPending}>Keep plan</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: 'destructive' })}
+              disabled={cancelMutation.isPending}
+              onClick={(e) => {
+                // Keep the dialog open until the request settles; handleCancel closes it on success.
+                e.preventDefault();
+                void handleCancel();
+              }}
+            >
+              {cancelMutation.isPending && <Loader2 className='animate-spin' />}
+              Cancel plan
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
