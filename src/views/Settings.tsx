@@ -19,7 +19,7 @@ import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/components/ui/sonner';
 import { HttpError } from '@/common/network/http-client';
-import { Building2, Bell, Shield, CreditCard, Loader2, Volume2, Sparkles } from 'lucide-react';
+import { Building2, Bell, Shield, CreditCard, Loader2, Volume2, Sparkles, BadgeCheck } from 'lucide-react';
 import { useSoundAlerts } from '@/hooks/use-sound-alerts';
 import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
 import { useBusinessProfileSettings, useNotificationPreferences } from '@/hooks/queries/use-settings';
@@ -98,6 +98,12 @@ const BusinessTab = () => {
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className='space-y-4'>
+          {profileData?.registration?.verified && (
+            <div className='flex w-fit items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600'>
+              <BadgeCheck size={14} />
+              Verified business — registered as {profileData.registration.registeredName}
+            </div>
+          )}
           <div className='grid gap-4 sm:grid-cols-2'>
             <div className='space-y-2'>
               <Label htmlFor='biz-name'>Business Name</Label>

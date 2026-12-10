@@ -59,6 +59,7 @@ const SubscriptionModals = () => {
   const pathname = usePathname();
 
   const businessId = auth.user?.businessId ?? '';
+  const isOwner = auth.userRole === 'owner';
 
   const [gracePeriodDismissed, setGracePeriodDismissed] = useState(false);
   const [setupSecret, setSetupSecret] = useState<string | null>(null);
@@ -67,6 +68,7 @@ const SubscriptionModals = () => {
   const prevPinVerifiedRef = useRef(auth.isPinVerified);
 
   const handleLockedPayNow = async () => {
+    if (!isOwner) return;
     if (!sub?.hasPaymentMethod) {
       setIsSetupPending(true);
       try {
@@ -122,6 +124,7 @@ const SubscriptionModals = () => {
         daysRemaining={daysRemaining(sub?.gracePeriodEndsAt ?? null)}
         dueDate={formatDate(sub?.gracePeriodEndsAt ?? null)}
         isPending={isSetupPending}
+        canPay={isOwner}
         onPayNow={() => { setGracePeriodDismissed(false); void handleLockedPayNow(); }}
         onCancel={() => setGracePeriodDismissed(true)}
       />
@@ -136,6 +139,7 @@ const SubscriptionModals = () => {
         lockedSince={formatDate(sub?.currentPeriodEnd ?? null)}
         fromTrial={sub?.gracePeriodEndsAt === null}
         isPending={isSetupPending}
+        canPay={isOwner}
         onPayNow={() => void handleLockedPayNow()}
       />
 

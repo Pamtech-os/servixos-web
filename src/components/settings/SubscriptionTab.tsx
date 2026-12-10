@@ -537,7 +537,13 @@ const SubscriptionTab = () => {
       {/* Billing history */}
       <div className='space-y-4'>
         <h3 className='text-base font-semibold'>Billing History</h3>
-        <TransactionHistory />
+        {isOwner ? (
+          <TransactionHistory />
+        ) : (
+          <p className='text-sm text-muted-foreground'>
+            Only the business owner can view billing history.
+          </p>
+        )}
       </div>
 
       {/* Upgrade / subscribe confirmation */}

@@ -9,8 +9,9 @@ import {
   type PropsWithChildren,
 } from 'react';
 import UpgradePlanModal, { type UpgradePlanModalProps } from '@/components/UpgradePlanModal';
+import { useAuth } from '@/contexts/AuthContext';
 
-type UpgradeModalOptions = Omit<UpgradePlanModalProps, 'open' | 'onOpenChange'>;
+type UpgradeModalOptions = Omit<UpgradePlanModalProps, 'open' | 'onOpenChange' | 'canUpgrade'>;
 
 type UpgradePlanContextType = {
   showUpgradeModal: (options?: UpgradeModalOptions) => void;
@@ -22,6 +23,8 @@ const UpgradePlanContext = createContext<UpgradePlanContextType | null>(null);
 export function UpgradePlanProvider({ children }: PropsWithChildren) {
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<UpgradeModalOptions>({});
+  const { auth } = useAuth();
+  const isOwner = auth.userRole === 'owner';
 
   const showUpgradeModal = useCallback((opts: UpgradeModalOptions = {}) => {
     setOptions(opts);
@@ -42,8 +45,9 @@ export function UpgradePlanProvider({ children }: PropsWithChildren) {
         open={open}
         onOpenChange={setOpen}
         {...options}
+        canUpgrade={isOwner}
         onUpgrade={() => {
-          options.onUpgrade?.();
+          if (isOwner) options.onUpgrade?.();
         }}
         onLater={() => {
           options.onLater?.();
