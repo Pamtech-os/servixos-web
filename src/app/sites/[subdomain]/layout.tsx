@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { getWebsiteData } from './get-website-data';
+import NavLinks from './nav-links';
 import { resolveTemplate, type SiteTemplate } from '@/lib/website/site-templates';
 
 interface NavTheme {
@@ -79,22 +80,7 @@ function SiteNav({
             <span className={theme.name}>{businessName}</span>
           )}
         </a>
-        <nav className='hidden items-center gap-7 sm:flex'>
-          {[
-            { label: 'Services', href: '#services' },
-            ...(hasAbout ? [{ label: 'About', href: '#about' }] : []),
-            ...(hasGallery ? [{ label: 'Gallery', href: '#gallery' }] : []),
-            { label: 'Contact', href: '#contact' },
-          ].map(({ label, href }) => (
-            <a
-              key={href}
-              href={href}
-              className={theme.link}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
+        <NavLinks hasAbout={hasAbout} hasGallery={hasGallery} linkClassName={theme.link} />
         <a
           href='booking'
           className={theme.cta}
