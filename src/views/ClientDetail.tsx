@@ -11,7 +11,6 @@ import {
   FileText,
   Briefcase,
   ScrollText,
-  Send,
   Loader2,
   ExternalLink,
   Trash2,
@@ -52,25 +51,34 @@ const statusColors: Record<string, string> = {
 
 const jobStatusLabel = (s: JobStatus) => {
   switch (s) {
-    case 'pending': return 'Pending';
-    case 'in_progress': return 'In Progress';
-    case 'completed': return 'Completed';
-    case 'cancelled': return 'Cancelled';
+    case 'pending':
+      return 'Pending';
+    case 'in_progress':
+      return 'In Progress';
+    case 'completed':
+      return 'Completed';
+    case 'cancelled':
+      return 'Cancelled';
   }
 };
 
-const formatStatus = (s: string) =>
-  s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+const formatStatus = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 // Mounted only while the Messages tab is active (Radix unmounts inactive TabsContent),
 // so the chat socket connects/disconnects along with tab visibility.
 function ClientMessagesPanel({ clientId, clientName }: { clientId: string; clientName: string }) {
-  const { chatMessages, isClientOnline, typingLabel, sendMessage, emitTypingStart, emitTypingStop } =
-    useClientChatSocket({
-      clientId,
-      peerName: clientName,
-      enabled: !!clientId,
-    });
+  const {
+    chatMessages,
+    isClientOnline,
+    typingLabel,
+    sendMessage,
+    emitTypingStart,
+    emitTypingStop,
+  } = useClientChatSocket({
+    clientId,
+    peerName: clientName,
+    enabled: !!clientId,
+  });
 
   return (
     <ChatUI
@@ -129,7 +137,7 @@ const ClientDetail = () => {
   // 50 is the API's page cap; the stat card shows the full total from meta.
   const { data: invoicesData, isLoading: invoicesLoading } = useInvoices(
     { clientId: id, limit: 50 },
-    { enabled: !!id },
+    { enabled: !!id }
   );
   const invoiceList = invoicesData?.data ?? [];
 
@@ -215,12 +223,7 @@ const ClientDetail = () => {
         </button>
         <div className='flex flex-wrap items-center justify-end gap-2'>
           {canEditClients && client && (
-            <Button
-              size='sm'
-              variant='outline'
-              className='gap-1.5'
-              onClick={openCorrectEmail}
-            >
+            <Button size='sm' variant='outline' className='gap-1.5' onClick={openCorrectEmail}>
               <UserRoundPen size={14} /> Correct email
             </Button>
           )}
@@ -238,13 +241,13 @@ const ClientDetail = () => {
             )}{' '}
             Export Data
           </Button>
-          <Button
+          {/* <Button
             size='sm'
             className='gap-1.5'
             onClick={() => toast.info('Send invoice feature coming soon!')}
           >
             <Send size={14} /> Send Invoice
-          </Button>
+          </Button> */}
         </div>
       </div>
 
@@ -368,7 +371,9 @@ const ClientDetail = () => {
                           </p>
                         </div>
                         <span
-                          className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColors[job.status]}`}
+                          className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            statusColors[job.status]
+                          }`}
                         >
                           {jobStatusLabel(job.status)}
                         </span>
@@ -415,7 +420,9 @@ const ClientDetail = () => {
                             {money.format(inv.totalAmount)}
                           </span>
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColors[inv.status]}`}
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                              statusColors[inv.status]
+                            }`}
                           >
                             {formatStatus(inv.status)}
                           </span>
@@ -478,8 +485,7 @@ const ClientDetail = () => {
                         <div>
                           <p className='font-medium'>{file.filename}</p>
                           <p className='text-sm text-muted-foreground'>
-                            {formatFileSize(file.filesizeBytes)} ·{' '}
-                            {formatDate(file.createdAt)}
+                            {formatFileSize(file.filesizeBytes)} · {formatDate(file.createdAt)}
                           </p>
                         </div>
                         <div className='flex items-center gap-2'>
@@ -549,7 +555,9 @@ const ClientDetail = () => {
                             {money.format(contract.amount)}
                           </span>
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColors[contract.status]}`}
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                              statusColors[contract.status]
+                            }`}
                           >
                             {formatStatus(contract.status)}
                           </span>
