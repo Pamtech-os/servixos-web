@@ -128,6 +128,8 @@ interface PlanCardProps {
   canChangePlan: boolean;
   isActing: boolean;
   actingSlug: string | null;
+  /** True while this card's upgrade waits for payment confirmation. */
+  isProcessing: boolean;
   index: number;
 }
 
@@ -144,12 +146,13 @@ const PlanCard = ({
   canChangePlan,
   isActing,
   actingSlug,
+  isProcessing,
   index,
 }: PlanCardProps) => {
   const isCurrent = plan.slug === currentPlanSlug;
   const isDowngrade = currentPlanSlug ? planOrder(plan.slug) < planOrder(currentPlanSlug) : false;
   const interval = isYearly ? 'yearly' : 'monthly';
-  const isPending = isActing && actingSlug === plan.slug;
+  const isPending = (isActing && actingSlug === plan.slug) || isProcessing;
 
   const displayPrice = isYearly
     ? centsToDisplay(Math.round(plan.yearlyPriceUsd / 12))
@@ -264,7 +267,7 @@ const PlanCard = ({
                 ) : (
                   <Sparkles size={14} />
                 )}
-                {hasActiveSubscription ? 'Upgrade' : 'Reactivate'}
+                {isProcessing ? 'Processing…' : hasActiveSubscription ? 'Upgrade' : 'Reactivate'}
               </Button>
             )}
           </div>
@@ -359,7 +362,7 @@ const SubscriptionTab = () => {
   const [pendingDowngrade, setPendingDowngrade] = useState<SubscriptionPlan | null>(null);
 
   const { data: plans, isLoading: plansLoading } = useSubscriptionPlans();
-  const { profile, sub, pollUntilPlanUpdated } = useSubscription();
+  const { profile, sub, pollUntilPlanUpdated, pendingPlan } = useSubscription();
   const fmt = (iso: string) => formatDate(iso, profile?.timezone);
 
   const upgradeMutation = useUpgradePlanMutation();
@@ -422,8 +425,8 @@ const SubscriptionTab = () => {
     setActingSlug(plan.slug);
     try {
       await upgradeMutation.mutateAsync({ plan: plan.slug, billingInterval: interval });
-      toast.success(`Upgrading to ${plan.name}… features will update shortly.`);
-      pollUntilPlanUpdated(plan.slug);
+      // The API answers before Stripe confirms; the plan changes when the webhook lands.
+      pollUntilPlanUpdated({ slug: plan.slug, name: plan.name });
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     } finally {
@@ -458,7 +461,8 @@ const SubscriptionTab = () => {
     }
   };
 
-  const isActing = upgradeMutation.isPending || downgradeMutation.isPending;
+  // Plan buttons stay locked until the webhook confirms an upgrade, so a second change can't race it.
+  const isActing = upgradeMutation.isPending || downgradeMutation.isPending || !!pendingPlan;
 
   const sortedPlans = [...(plans ?? [])].sort((a, b) => a.displayOrder - b.displayOrder);
   const planBySlug = new Map(sortedPlans.map((p) => [p.slug, p]));
@@ -562,6 +566,24 @@ const SubscriptionTab = () => {
               )}
             </div>
           </div>
+
+          {pendingPlan && (
+            <div
+              role='status'
+              className='flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3'
+            >
+              <Loader2 className='mt-0.5 h-4 w-4 shrink-0 animate-spin text-primary' />
+              <div className='text-sm'>
+                <p className='font-medium text-foreground'>
+                  Processing your upgrade to {pendingPlan.name}…
+                </p>
+                <p className='mt-0.5 text-muted-foreground'>
+                  We&apos;re confirming your payment. This usually takes a few seconds and the page
+                  will update on its own.
+                </p>
+              </div>
+            </div>
+          )}
 
           {isEnding && (
             <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3'>
@@ -695,6 +717,7 @@ const SubscriptionTab = () => {
               canChangePlan={isOwner}
               isActing={isActing}
               actingSlug={actingSlug}
+              isProcessing={pendingPlan?.slug === plan.slug}
               index={i}
             />
           ))}
