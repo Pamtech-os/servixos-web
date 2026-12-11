@@ -332,6 +332,19 @@ export async function protectedRequest<T>(
   return envelope.data;
 }
 
+/** Like `protectedRequest`, but keeps the envelope's `message` for endpoints whose message is user-facing. */
+export async function protectedRequestWithMessage<T>(
+  method: 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  businessId: string,
+  body?: unknown
+): Promise<{ data: T; message: string }> {
+  const envelope = await withSessionRefresh(() =>
+    requestEnvelope<T>({ method, path, body, headers: { 'x-business-id': businessId } })
+  );
+  return { data: envelope.data, message: envelope.message };
+}
+
 // Onboarding sessions have no business yet, so these omit x-business-id.
 
 export async function sessionGet<T>(path: string): Promise<T> {

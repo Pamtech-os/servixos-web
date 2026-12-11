@@ -1,4 +1,4 @@
-import { protectedGet, protectedRequest, publicGet } from './core';
+import { protectedGet, protectedRequest, protectedRequestWithMessage, publicGet } from './core';
 import type { PaginationMeta } from '@/lib/pagination';
 import type { BusinessRegistration } from './settings';
 
@@ -61,6 +61,9 @@ export interface BusinessSubscription {
   pendingAmountDue: number | null;
   pendingCurrency: string | null;
   pendingStripeInvoiceId: string | null;
+  /** Lower plan a downgrade will switch to at `scheduledChangeAt`. Null when nothing is scheduled. */
+  scheduledPlan?: string | null;
+  scheduledChangeAt?: string | null;
 }
 
 export interface BusinessProfile {
@@ -117,6 +120,16 @@ export interface UpgradePlanInput {
   billingInterval: BillingInterval;
 }
 
+export interface DowngradePlanResult {
+  plan: string;
+  previousPlan: string;
+  billingInterval: BillingInterval;
+  /** True during a trial: the plan already changed. False: scheduled for `effectiveAt`. */
+  immediate: boolean;
+  effectiveAt: string;
+  lostFeatures: string[];
+}
+
 export interface CancelSubscriptionResult {
   cancelAt: string | null;
 }
@@ -138,6 +151,8 @@ export type SubscriptionTransactionType =
   | 'payment_succeeded'
   | 'payment_failed'
   | 'plan_upgraded'
+  | 'plan_downgraded'
+  | 'downgrade_reversed'
   | 'canceled'
   | 'cancellation_reversed'
   | 'account_locked'
@@ -187,6 +202,16 @@ export const subscription = {
 
   upgrade: (businessId: string, input: UpgradePlanInput): Promise<null> =>
     protectedRequest<null>('POST', '/subscription/upgrade', businessId, input),
+
+  /** Moves to a lower plan: at period end on a paid plan, immediately during a trial. */
+  downgrade: (businessId: string, plan: string) =>
+    protectedRequestWithMessage<DowngradePlanResult>('POST', '/subscription/downgrade', businessId, {
+      plan,
+    }),
+
+  /** Cancels a scheduled downgrade so the current plan renews at its own price. */
+  undoDowngrade: (businessId: string) =>
+    protectedRequestWithMessage<null>('POST', '/subscription/downgrade/undo', businessId),
 
   cancel: (businessId: string): Promise<CancelSubscriptionResult> =>
     protectedRequest<CancelSubscriptionResult>('POST', '/subscription/cancel', businessId),

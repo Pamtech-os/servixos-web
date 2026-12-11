@@ -34,6 +34,40 @@ const PLAN_HIGHLIGHTS: Record<string, string[]> = {
   ],
 };
 
+/** Owner-facing names for the API's feature gate keys (servixos-api FEATURE_PLAN_MAP). */
+const FEATURE_LABELS: Record<string, string> = {
+  'jobs.manage': 'Jobs',
+  'invoices.manage': 'Invoices',
+  'clients.manage': 'Clients',
+  'ai.business-setup': 'AI business setup',
+  'ai.insights': 'AI insights',
+  'ai.suggestions': 'AI suggestions',
+  'ai.guidance': 'AI guidance',
+  'ai.priorities': 'AI priorities',
+  'ai.learning': 'AI learning tips',
+  'support.center': 'Support center',
+  'clients.export': 'Client export',
+  'clients.messaging': 'Client messaging',
+  'jobs.contracts': 'Job contracts',
+  'invoices.pdf': 'Invoice PDFs',
+  'invoices.send': 'Sending invoices',
+  'employees.manage': 'Team members',
+  'time-tracking.all': 'Time tracking',
+  'schedules.all': 'Schedules',
+  'tasks.all': 'Tasks',
+  'team.messaging': 'Team messaging',
+  'ai.pricing-assistant': 'AI pricing assistant',
+  'ai.contract-generator': 'AI contract generator',
+  'analytics.revenue': 'Revenue analytics',
+  'analytics.traffic': 'Website traffic analytics',
+  'files.all': 'Files',
+  'contracts.all': 'Contracts',
+  'activity-logs.view': 'Activity logs',
+  'roles.custom': 'Custom roles',
+  'website.custom-domain': 'Custom website domain',
+  'ai.advisor': 'AI advisor',
+};
+
 /** "ai.business-setup" → "AI Business Setup". */
 const humanizeFeatureKey = (key: string) =>
   key
@@ -51,4 +85,44 @@ export function getPlanHighlights(plan: SubscriptionPlan): string[] {
     ...plan.features.map(humanizeFeatureKey),
     maxClients === -1 ? 'Unlimited clients' : `Up to ${maxClients} clients`,
   ];
+}
+
+export const featureLabel = (key: string) => FEATURE_LABELS[key] ?? humanizeFeatureKey(key);
+
+/** Features in `currentFeatures` that `target` doesn't include, as labels. O(n + m) via a Set. */
+export function getLostFeatures(currentFeatures: string[], target: SubscriptionPlan): string[] {
+  const kept = new Set(target.features);
+  return [...new Set(currentFeatures.filter((key) => !kept.has(key)).map(featureLabel))];
+}
+
+export type LimitKey = keyof SubscriptionPlan['limits'];
+
+const LIMIT_LABELS: [LimitKey, string][] = [
+  ['maxClients', 'Clients'],
+  ['maxJobsPerMonth', 'Jobs per month'],
+  ['maxInvoicesPerMonth', 'Invoices per month'],
+  ['maxEmployees', 'Team members'],
+  ['maxAiSuggestions', 'AI suggestions'],
+];
+
+export interface ReducedLimit {
+  key: LimitKey;
+  label: string;
+  /** -1 means unlimited. */
+  from: number;
+  to: number;
+}
+
+// The API stores "unlimited" as -1.
+const isUnlimited = (limit: number) => limit < 0;
+export const limitText = (limit: number) => (isUnlimited(limit) ? 'unlimited' : String(limit));
+
+/** Limits that get lower moving from `current` to `target`. */
+export function getReducedLimits(current: SubscriptionPlan, target: SubscriptionPlan): ReducedLimit[] {
+  return LIMIT_LABELS.flatMap(([key, label]) => {
+    const from = current.limits[key];
+    const to = target.limits[key];
+    const reduced = !isUnlimited(to) && (isUnlimited(from) || to < from);
+    return reduced ? [{ key, label, from, to }] : [];
+  });
 }
