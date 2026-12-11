@@ -142,7 +142,7 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
             )}
           </div>
           <div className='space-y-1.5'>
-            <Label>Amount ($)</Label>
+            <Label>Amount ({money.symbol})</Label>
             <PriceInput value={depositAmount} onChange={setDepositAmount} placeholder='0' />
           </div>
           <div className='space-y-1.5'>

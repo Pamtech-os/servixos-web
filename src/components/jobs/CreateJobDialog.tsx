@@ -26,6 +26,7 @@ import {
 import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import { useCreateJob } from '@/hooks/mutations/use-jobs';
+import { useMoney } from '@/hooks/use-money';
 import type { Client } from '@/lib/api-client';
 
 interface CreateJobDialogProps {
@@ -35,6 +36,7 @@ interface CreateJobDialogProps {
 }
 
 export default function CreateJobDialog({ open, onOpenChange, clientList }: CreateJobDialogProps) {
+  const money = useMoney();
   const [formTitle, setFormTitle] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formClientId, setFormClientId] = useState('');
@@ -134,7 +136,7 @@ export default function CreateJobDialog({ open, onOpenChange, clientList }: Crea
               <DatePicker value={formDate} onChange={(d) => d && setFormDate(d)} />
             </div>
             <div className='space-y-1.5'>
-              <Label>Price ($)</Label>
+              <Label>Price ({money.symbol})</Label>
               <PriceInput value={formPrice} onChange={setFormPrice} placeholder='0' />
             </div>
           </div>

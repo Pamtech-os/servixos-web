@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   Sparkles,
-  DollarSign,
   Users,
   BarChart3,
   TrendingUp,
@@ -18,14 +17,15 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAiInsights } from '@/hooks/queries/use-ai-insights';
 import type { InsightCategory, InsightSeverity } from '@/lib/api-client';
+import { CurrencyIcon, type IconComponent } from '@/components/CurrencyIcon';
 
 const categoryConfig: Record<
   InsightCategory,
-  { label: string; icon: typeof DollarSign; color: string; bg: string }
+  { label: string; icon: IconComponent; color: string; bg: string }
 > = {
   revenue: {
     label: 'Revenue',
-    icon: DollarSign,
+    icon: CurrencyIcon,
     color: 'text-emerald-600',
     bg: 'bg-emerald-500/10',
   },

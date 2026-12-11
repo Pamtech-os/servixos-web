@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { format } from 'date-fns';
 import { motion } from 'framer-motion';
 import {
-  DollarSign,
   AlertTriangle,
   Plus,
   Search,
@@ -55,6 +54,7 @@ import { useCreatePayment, useDeletePayment } from '@/hooks/mutations/use-paymen
 import { getApiErrorMessage } from '@/common/network/http-client';
 import type { Payment, PaymentMode } from '@/lib/api-client';
 import { useMoney } from '@/hooks/use-money';
+import { CurrencyIcon } from '@/components/CurrencyIcon';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -172,7 +172,7 @@ const Payments = () => {
     {
       label: 'Total Income',
       value: statistics?.totalIncome ?? 0,
-      icon: DollarSign,
+      icon: CurrencyIcon,
       color: 'text-green-600 dark:text-green-400',
       bg: 'bg-green-500/10',
       currency: true,
@@ -455,7 +455,7 @@ const Payments = () => {
                 <DatePicker value={formDate} onChange={setFormDate} />
               </div>
               <div className='space-y-2'>
-                <Label htmlFor='pay-amount'>Amount ($)</Label>
+                <Label htmlFor='pay-amount'>Amount ({money.symbol})</Label>
                 <PriceInput
                   id='pay-amount'
                   value={formAmount}
