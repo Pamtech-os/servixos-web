@@ -29,10 +29,10 @@ import { useClient } from '@/hooks/queries/use-clients';
 import { useJobs } from '@/hooks/queries/use-jobs';
 import { useClientFiles } from '@/hooks/queries/use-client-files';
 import { useContracts } from '@/hooks/queries/use-contracts';
+import { useInvoices } from '@/hooks/queries/use-invoices';
 import { useExportClient } from '@/hooks/mutations/use-clients';
 import { useUploadClientFile, useDeleteClientFile } from '@/hooks/mutations/use-files';
 import { useClientChatSocket } from '@/hooks/use-client-chat-socket';
-import { mockInvoices } from '@/lib/mock-data';
 import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import ChatUI from '@/components/ChatUI';
@@ -126,7 +126,12 @@ const ClientDetail = () => {
 
   const jobList = jobsData?.data ?? [];
 
-  const invoices = mockInvoices.filter((inv) => inv.clientId === id);
+  // 50 is the API's page cap; the stat card shows the full total from meta.
+  const { data: invoicesData, isLoading: invoicesLoading } = useInvoices(
+    { clientId: id, limit: 50 },
+    { enabled: !!id },
+  );
+  const invoiceList = invoicesData?.data ?? [];
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -187,7 +192,7 @@ const ClientDetail = () => {
     },
     {
       title: 'Invoices',
-      value: String(invoices.length),
+      value: invoicesLoading ? '...' : String(invoicesData?.meta.total ?? invoiceList.length),
       icon: FileText,
       iconGradient: 'linear-gradient(135deg, rgb(16 185 129), rgb(5 150 105))',
     },
@@ -382,24 +387,32 @@ const ClientDetail = () => {
                 <CardTitle className='text-base'>Invoices</CardTitle>
               </CardHeader>
               <CardContent>
-                {invoices.length === 0 ? (
+                {invoicesLoading ? (
+                  <div className='space-y-3'>
+                    {[...Array(3)].map((_, i) => (
+                      <Skeleton key={i} className='h-12 w-full' />
+                    ))}
+                  </div>
+                ) : invoiceList.length === 0 ? (
                   <p className='py-4 text-center text-sm text-muted-foreground'>
                     No invoices found.
                   </p>
                 ) : (
                   <div className='space-y-3'>
-                    {invoices.map((inv) => (
+                    {invoiceList.map((inv) => (
                       <div
-                        key={inv.id}
+                        key={inv._id}
                         className='flex flex-col gap-2 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between'
                       >
                         <div>
                           <p className='font-medium'>{inv.invoiceNumber}</p>
-                          <p className='text-sm text-muted-foreground'>{inv.date}</p>
+                          <p className='text-sm text-muted-foreground'>
+                            {formatDate(inv.invoiceDate)}
+                          </p>
                         </div>
                         <div className='flex items-center gap-3'>
                           <span className='font-display font-semibold'>
-                            {money.format(inv.price)}
+                            {money.format(inv.totalAmount)}
                           </span>
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColors[inv.status]}`}

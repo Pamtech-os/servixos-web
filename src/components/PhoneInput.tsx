@@ -103,6 +103,44 @@ export const phoneError = (phone: PhoneValue): string | null => {
   }
 };
 
+/** Like `phoneError`, but an empty number is fine (for optional phone fields). */
+export const optionalPhoneError = (phone: PhoneValue): string | null =>
+  phone.nationalNumber.replace(/\D/g, '') ? phoneError(phone) : null;
+
+/**
+ * Builds a PhoneValue from a stored number so it can be edited.
+ * E.164 values open on their own country; anything else falls back to `fallback`
+ * with letters dropped.
+ */
+export const phoneFromString = (
+  value: string | null | undefined,
+  fallback: CountryCode
+): PhoneValue => {
+  if (!value) return emptyPhone(fallback);
+  try {
+    const parsed = parsePhoneNumberWithError(value, fallback);
+    if (parsed.country) {
+      return {
+        country: parsed.country,
+        nationalNumber: formatDigits(parsed.nationalNumber, parsed.country),
+        isValid: parsed.isValid(),
+        e164: parsed.number,
+      };
+    }
+  } catch {
+    // Not parseable — fall through and keep whatever digits it has
+  }
+  const digits = value.replace(/\D/g, '');
+  if (!digits) return emptyPhone(fallback);
+  const nationalNumber = formatDigits(digits, fallback);
+  return {
+    country: fallback,
+    nationalNumber,
+    isValid: checkValid(nationalNumber, fallback),
+    e164: tryE164(nationalNumber, fallback),
+  };
+};
+
 // ─── Internal utilities ───────────────────────────────────────────────────────
 
 const formatDigits = (digits: string, country: CountryCode): string => {
