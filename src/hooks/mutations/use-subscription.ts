@@ -51,6 +51,27 @@ function useRefreshSubscription() {
   };
 }
 
+export function useDowngradePlanMutation() {
+  const { businessId } = useBusinessAuth();
+  const refresh = useRefreshSubscription();
+
+  return useMutation({
+    mutationFn: (plan: string) => subscription.downgrade(businessId, plan),
+    // Refresh on errors too: a 400 usually means this screen is stale.
+    onSettled: refresh,
+  });
+}
+
+export function useUndoDowngradeMutation() {
+  const { businessId } = useBusinessAuth();
+  const refresh = useRefreshSubscription();
+
+  return useMutation({
+    mutationFn: () => subscription.undoDowngrade(businessId),
+    onSettled: refresh,
+  });
+}
+
 export function useCancelSubscriptionMutation() {
   const { businessId } = useBusinessAuth();
   const refresh = useRefreshSubscription();
