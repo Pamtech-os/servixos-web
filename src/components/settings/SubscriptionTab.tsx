@@ -88,6 +88,7 @@ interface PlanCardProps {
   isYearly: boolean;
   currentPlanSlug: string | null;
   currentStatus: string | null;
+  hasActiveSubscription: boolean;
   onAction: (plan: SubscriptionPlan, interval: BillingInterval) => void;
   canChangePlan: boolean;
   isActing: boolean;
@@ -100,6 +101,7 @@ const PlanCard = ({
   isYearly,
   currentPlanSlug,
   currentStatus,
+  hasActiveSubscription,
   onAction,
   canChangePlan,
   isActing,
@@ -108,7 +110,6 @@ const PlanCard = ({
 }: PlanCardProps) => {
   const isCurrent = plan.slug === currentPlanSlug;
   const isDowngrade = currentPlanSlug ? planOrder(plan.slug) < planOrder(currentPlanSlug) : false;
-  const hasActiveSubscription = currentStatus && !['canceled', null].includes(currentStatus);
   const interval = isYearly ? 'yearly' : 'monthly';
   const isPending = isActing && actingSlug === plan.slug;
 
@@ -206,7 +207,7 @@ const PlanCard = ({
                 ) : (
                   <Sparkles size={14} />
                 )}
-                {hasActiveSubscription ? 'Upgrade' : `Start Free Trial`}
+                {hasActiveSubscription ? 'Upgrade' : 'Reactivate'}
               </Button>
             )}
           </div>
@@ -307,6 +308,8 @@ const SubscriptionTab = () => {
   const isOwner = auth.userRole === 'owner';
   const canManage = !!sub && MANAGEABLE_STATUSES.has(sub.status);
   const isEnding = canManage && !!sub?.cancelAtPeriodEnd;
+  // Only a live subscription can be upgraded; canceled (or missing) ones are restarted by support.
+  const hasActiveSubscription = !!sub?.plan && sub.status !== 'canceled';
   // cancelAt can be null in a rare Stripe case; fall back to the period/trial end.
   const endDate = sub?.cancelAt ?? sub?.currentPeriodEnd ?? sub?.trialEndsAt ?? null;
   const isChangingCancellation = cancelMutation.isPending || resumeMutation.isPending;
@@ -337,24 +340,25 @@ const SubscriptionTab = () => {
     }
   };
 
-  const handleAction = async (plan: SubscriptionPlan, interval: BillingInterval) => {
+  const showRestartViaSupport = () => {
+    // A canceled account can't restart billing yet (backend decision pending).
+    toast.info('Contact support to restart your subscription.', {
+      description: 'Reach us from the Support page and we will reactivate your account.',
+    });
+  };
+
+  const handlePlanAction = (plan: SubscriptionPlan, interval: BillingInterval) => {
+    if (hasActiveSubscription) setPendingAction({ plan, interval });
+    else showRestartViaSupport();
+  };
+
+  const handleUpgrade = async (plan: SubscriptionPlan, interval: BillingInterval) => {
     if (!isOwner) return;
     setActingSlug(plan.slug);
     try {
-      const hasActiveSub =
-        sub?.status && !['canceled'].includes(sub.status) && sub.plan;
-
-      if (hasActiveSub) {
-        // Upgrade flow
-        await upgradeMutation.mutateAsync({ plan: plan.slug, billingInterval: interval });
-        toast.success(`Upgrading to ${plan.name}… features will update shortly.`);
-        pollUntilPlanUpdated(plan.slug);
-      } else {
-        // A canceled account can't restart billing yet (backend decision pending).
-        toast.info('Contact support to restart your subscription.', {
-          description: 'Reach us from the Support page and we will reactivate your account.',
-        });
-      }
+      await upgradeMutation.mutateAsync({ plan: plan.slug, billingInterval: interval });
+      toast.success(`Upgrading to ${plan.name}… features will update shortly.`);
+      pollUntilPlanUpdated(plan.slug);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     } finally {
@@ -512,7 +516,8 @@ const SubscriptionTab = () => {
               isYearly={isYearly}
               currentPlanSlug={sub?.plan ?? null}
               currentStatus={sub?.status ?? null}
-              onAction={(p, interval) => setPendingAction({ plan: p, interval })}
+              hasActiveSubscription={hasActiveSubscription}
+              onAction={handlePlanAction}
               canChangePlan={isOwner}
               isActing={isActing}
               actingSlug={actingSlug}
@@ -541,33 +546,24 @@ const SubscriptionTab = () => {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {sub?.plan
-                ? `Upgrade to ${pendingAction?.plan.name ?? ''}?`
-                : `Start ${pendingAction?.plan.name ?? ''} free trial?`}
-            </AlertDialogTitle>
+            <AlertDialogTitle>Upgrade to {pendingAction?.plan.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              {sub?.plan ? (
+              You&apos;re switching from your current{' '}
+              <strong className='text-foreground capitalize'>{sub?.plan}</strong> plan to{' '}
+              <strong className='text-foreground'>{pendingAction?.plan.name}</strong> for{' '}
+              <strong className='text-foreground'>
+                {pendingAction &&
+                  (pendingAction.interval === 'yearly'
+                    ? `${centsToDisplay(pendingAction.plan.yearlyPriceUsd)}/year`
+                    : `${centsToDisplay(pendingAction.plan.monthlyPriceUsd)}/month`)}
+              </strong>
+              . Your plan updates immediately and you&apos;re charged only the prorated difference
+              for the rest of this billing period.
+              {isEnding && endDate && (
                 <>
-                  You&apos;re switching from your current{' '}
-                  <strong className='text-foreground capitalize'>{sub.plan}</strong> plan to{' '}
-                  <strong className='text-foreground'>{pendingAction?.plan.name}</strong> (
-                  {pendingAction?.interval === 'yearly' ? 'billed yearly' : 'billed monthly'}).
-                  Your plan updates immediately and any difference is prorated.
-                  {isEnding && endDate && (
-                    <>
-                      {' '}Your plan is still set to end on {formatDate(endDate)}. Choose{' '}
-                      <strong className='text-foreground'>Keep subscription</strong> to continue
-                      past it.
-                    </>
-                  )}
-                </>
-              ) : (
-                <>
-                  You&apos;ll start a free trial on the{' '}
-                  <strong className='text-foreground'>{pendingAction?.plan.name}</strong> plan (
-                  {pendingAction?.interval === 'yearly' ? 'billed yearly' : 'billed monthly'}).
-                  No charge until your trial ends.
+                  {' '}Your plan is still set to end on {formatDate(endDate)}. Choose{' '}
+                  <strong className='text-foreground'>Keep subscription</strong> to continue past
+                  it.
                 </>
               )}
             </AlertDialogDescription>
@@ -578,12 +574,12 @@ const SubscriptionTab = () => {
               className='gradient-bg border-0 text-white'
               onClick={() => {
                 if (pendingAction) {
-                  void handleAction(pendingAction.plan, pendingAction.interval);
+                  void handleUpgrade(pendingAction.plan, pendingAction.interval);
                   setPendingAction(null);
                 }
               }}
             >
-              {sub?.plan ? 'Confirm upgrade' : 'Start trial'}
+              Confirm upgrade
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
