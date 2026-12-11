@@ -632,7 +632,7 @@ const EmployeesTab = () => {
                   variant='outline'
                   onClick={() => {
                     setShowDetail(null);
-                    router.push(`/teams/clock-history/${showDetail._id}`);
+                    router.push(`/teams/clock-history/${showDetail._id}?from=employees`);
                   }}
                 >
                   View Clock History

@@ -103,7 +103,7 @@ function EmployeeTimeCard({
                 variant='ghost'
                 size='sm'
                 className='gap-1 text-xs'
-                onClick={() => router.push(`/teams/clock-history/${employee._id}`)}
+                onClick={() => router.push(`/teams/clock-history/${employee._id}?from=time-tracking`)}
               >
                 Full History <ExternalLink size={12} />
               </Button>

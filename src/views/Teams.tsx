@@ -52,6 +52,15 @@ const Teams = () => {
     });
   }, [access.isResolving]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Keep the open tab in the URL so Back from a sub-page (or a reload) lands on it again.
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tab);
+    url.searchParams.delete('task');
+    window.history.replaceState(null, '', url);
+  };
+
   const handleConferenceCall = () => {
     toast.success('Conference call started', {
       description: 'All team members have been notified to join the video call.',
@@ -86,7 +95,7 @@ const Teams = () => {
             <Skeleton className='h-64 w-full rounded-xl' />
           </div>
         ) : (
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <Tabs value={activeTab} onValueChange={handleTabChange}>
             <TabsList className='w-full justify-start overflow-x-auto whitespace-nowrap [&::-webkit-scrollbar]:hidden [scrollbar-width:none]'>
               {visibleTabs.map((tab) => (
                 <TabsTrigger key={tab.value} value={tab.value} className='shrink-0'>
