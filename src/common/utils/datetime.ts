@@ -49,6 +49,9 @@ export const formatBusinessTime = (value?: string | null, timeZone?: string) =>
 export const formatBusinessDate = (value?: string | null, timeZone?: string) =>
   formatInTimeZone('date', value, timeZone);
 
+// A UTC instant shown on the viewer's own clock, e.g. when a team chat message was sent.
+export const formatLocalTime = (value?: string | null) => formatInTimeZone('time', value);
+
 interface WorkedTimeSource {
   clockInAt: string;
   clockOutAt?: string | null;
