@@ -6,14 +6,24 @@ import {
   type ChangeEvent,
 } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Smile, Paperclip, X, ImageIcon, FileIcon, Check, CheckCheck } from 'lucide-react';
+import {
+  Send,
+  Smile,
+  Paperclip,
+  X,
+  ImageIcon,
+  FileIcon,
+  Check,
+  CheckCheck,
+  AlertCircle,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toast } from '@/components/ui/sonner';
 
-export type ChatMessageStatus = 'sent' | 'delivered' | 'read';
+export type ChatMessageStatus = 'sent' | 'delivered' | 'read' | 'failed';
 
 export interface ChatMessageAttachment {
   name: string;
@@ -24,6 +34,8 @@ export interface ChatMessageAttachment {
 
 export interface ChatMessage {
   id: string;
+  /** Stable render key; defaults to `id`. Lets an optimistic message keep its bubble when the server id arrives. */
+  key?: string;
   sender: 'business' | 'client';
   senderName: string;
   content?: string;
@@ -84,6 +96,13 @@ const EMOJI_LIST = [
 ];
 
 const MessageStatusIcon = ({ status }: { status: ChatMessageStatus }) => {
+  if (status === 'failed') {
+    return (
+      <span className='inline-flex items-center gap-0.5 text-destructive'>
+        <AlertCircle size={12} className='shrink-0' /> Not sent
+      </span>
+    );
+  }
   if (status === 'sent') {
     return <Check size={12} className='inline shrink-0 opacity-60' />;
   }
@@ -221,7 +240,7 @@ const ChatUI = ({
 
             return (
               <motion.div
-                key={msg.id}
+                key={msg.key ?? msg.id}
                 initial={{ opacity: 0, y: 10, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0 }}
