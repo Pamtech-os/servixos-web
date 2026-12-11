@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useSubscription } from '@/contexts/SubscriptionContext';
-import { DEFAULT_CURRENCY, formatMoney, type MoneyFormatOptions } from '@/lib/money';
+import { DEFAULT_CURRENCY, formatMoney, getCurrencySymbol, type MoneyFormatOptions } from '@/lib/money';
 
 /** Formats amounts in the current business's own currency (from `/me`). */
 export function useMoney() {
@@ -14,5 +14,7 @@ export function useMoney() {
     [currency]
   );
 
-  return { currency, format };
+  const symbol = useMemo(() => getCurrencySymbol(currency), [currency]);
+
+  return { currency, symbol, format };
 }

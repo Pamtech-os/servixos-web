@@ -61,7 +61,7 @@ const stripMeta = <K extends ProfileSectionKey>(section: StoredSection<K>): Prof
 
 const formatPrice = (amount: number, currency: string) => {
   try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(amount);
   } catch {
     return `${currency} ${amount}`;
   }

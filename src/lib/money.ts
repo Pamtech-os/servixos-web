@@ -27,9 +27,11 @@ export function formatMoney(
   currency: string = DEFAULT_CURRENCY,
   { maximumFractionDigits, minimumFractionDigits, compact }: MoneyFormatOptions = {}
 ): string {
+  // narrowSymbol: each currency shows its local sign ("₦25,000", "€25", "£25"), not its code ("NGN 25,000").
   const options: Intl.NumberFormatOptions = compact
-    ? { notation: 'compact', maximumFractionDigits: maximumFractionDigits ?? 1 }
+    ? { currencyDisplay: 'narrowSymbol', notation: 'compact', maximumFractionDigits: maximumFractionDigits ?? 1 }
     : {
+        currencyDisplay: 'narrowSymbol',
         minimumFractionDigits: minimumFractionDigits ?? (Number.isInteger(amount) ? 0 : 2),
         maximumFractionDigits: maximumFractionDigits ?? (Number.isInteger(amount) ? 0 : 2),
       };
@@ -41,6 +43,16 @@ export function formatMoney(
   } catch {
     // Unknown currency code: still show the amount with its code.
     return `${currency} ${amount.toLocaleString()}`;
+  }
+}
+
+/** The currency's display symbol, e.g. "NGN" → "₦"; falls back to the code if unknown. */
+export function getCurrencySymbol(currency: string = DEFAULT_CURRENCY): string {
+  try {
+    const parts = getFormatter(currency, { currencyDisplay: 'narrowSymbol' }).formatToParts(0);
+    return parts.find((p) => p.type === 'currency')?.value ?? currency;
+  } catch {
+    return currency;
   }
 }
 

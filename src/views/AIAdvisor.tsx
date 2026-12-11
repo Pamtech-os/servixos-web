@@ -7,7 +7,6 @@ import {
   Send,
   Bot,
   User,
-  DollarSign,
   Megaphone,
   Settings2,
   Sparkles,
@@ -24,6 +23,7 @@ import { useUpgradePlan } from '@/common/state/upgrade-plan-context';
 import { useUiActions } from '@/common/state/ui-context';
 import LearningModeSwitch from '@/components/learning/LearningModeSwitch';
 import type { AdvisorTopic, ConceptRef } from '@/lib/api-client';
+import { CurrencyIcon, type IconComponent } from '@/components/CurrencyIcon';
 
 interface Message {
   id: string;
@@ -37,7 +37,7 @@ interface Message {
 const quickTopics: {
   label: string;
   topic: AdvisorTopic;
-  icon: typeof DollarSign;
+  icon: IconComponent;
   prompt: string;
   iconGradient: string;
   bg: string;
@@ -46,7 +46,7 @@ const quickTopics: {
   {
     label: 'Pricing Strategy',
     topic: 'pricing',
-    icon: DollarSign,
+    icon: CurrencyIcon,
     prompt:
       'Analyze my current pricing strategy and suggest improvements based on my business data.',
     iconGradient: 'linear-gradient(135deg, rgb(16 185 129), rgb(5 150 105))',
