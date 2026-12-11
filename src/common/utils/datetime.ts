@@ -49,6 +49,57 @@ export const formatBusinessTime = (value?: string | null, timeZone?: string) =>
 export const formatBusinessDate = (value?: string | null, timeZone?: string) =>
   formatInTimeZone('date', value, timeZone);
 
+// One formatter per timezone that splits an instant into that zone's wall-clock fields.
+const partsFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+// How far `timeZone` is ahead of UTC at `instant`, in ms (Lagos → +3_600_000).
+function timeZoneOffsetMs(instant: number, timeZone: string): number {
+  let formatter = partsFormatterCache.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+    });
+    partsFormatterCache.set(timeZone, formatter);
+  }
+  const fields: Record<string, number> = {};
+  for (const part of formatter.formatToParts(instant)) fields[part.type] = Number(part.value);
+  const wallAsUtc = Date.UTC(
+    fields.year,
+    fields.month - 1,
+    fields.day,
+    fields.hour,
+    fields.minute,
+    fields.second
+  );
+  return wallAsUtc - (instant - (instant % 1000));
+}
+
+/**
+ * The real instant behind a business wall-clock timestamp (business time stored with a fake
+ * "Z", e.g. task comments). The offset is read twice so a value near a DST switch still lands
+ * on the right side of it. Without a timezone it falls back to the viewer's own clock.
+ */
+export function businessWallClockToDate(value?: string | null, timeZone?: string): Date | null {
+  if (!value) return null;
+  const wall = new Date(value).getTime();
+  if (Number.isNaN(wall)) return null;
+  if (!timeZone) return parseBusinessLocalDateTime(value);
+  try {
+    const firstGuess = wall - timeZoneOffsetMs(wall, timeZone);
+    return new Date(wall - timeZoneOffsetMs(firstGuess, timeZone));
+  } catch {
+    // Unknown IANA name.
+    return parseBusinessLocalDateTime(value);
+  }
+}
+
 // A UTC instant shown on the viewer's own clock, e.g. when a team chat message was sent.
 export const formatLocalTime = (value?: string | null) => formatInTimeZone('time', value);
 

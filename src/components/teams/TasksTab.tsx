@@ -44,6 +44,8 @@ import { toast } from '@/components/ui/sonner';
 import { type TaskStage, type TaskPriority, type CreateTaskInput } from '@/lib/api-client';
 import { useTasks, useTaskActivities } from '@/hooks/queries/use-tasks';
 import { useEmployees } from '@/hooks/queries/use-employees';
+import { useBusinessProfile } from '@/hooks/queries/use-subscription';
+import { businessWallClockToDate } from '@/common/utils/datetime';
 import {
   useCreateTask,
   useUpdateTask,
@@ -104,6 +106,17 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/**
+ * Activity times come back as business wall-clock time behind a fake "Z", so they're converted
+ * to the real instant and shown on the viewer's clock. Optimistic entries already hold real UTC.
+ */
+function formatActivityTime(id: string, createdAt: string, timeZone?: string): string {
+  const instant = id.startsWith('optimistic-')
+    ? new Date(createdAt)
+    : businessWallClockToDate(createdAt, timeZone);
+  return instant ? format(instant, 'MMM d, h:mm a') : '';
+}
+
 const priorityConfig: Record<TaskPriority, { label: string; class: string }> = {
   urgent: { label: 'Urgent', class: 'bg-destructive/10 text-destructive border-destructive/30' },
   high: { label: 'High', class: 'bg-amber-500/10 text-amber-600 border-amber-500/30' },
@@ -152,6 +165,7 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
 
   const { data: tasksData, isLoading: tasksLoading } = useTasks(serverQuery);
   const { data: employeesData } = useEmployees();
+  const businessTimeZone = useBusinessProfile().data?.timezone;
   const { data: activitiesData, isLoading: activitiesLoading } = useTaskActivities(
     selectedTaskId ?? ''
   );
@@ -920,7 +934,7 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
                                   {activity.actorName}
                                 </span>
                                 <span className='shrink-0 text-[10px] text-muted-foreground'>
-                                  {format(new Date(activity.createdAt), 'MMM d, h:mm a')}
+                                  {formatActivityTime(activity._id, activity.createdAt, businessTimeZone)}
                                 </span>
                               </div>
                               <p className='text-sm leading-snug text-muted-foreground'>

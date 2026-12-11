@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Clock, Coffee, LogOut } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -30,6 +30,9 @@ const ClockHistory = () => {
   const params = useParams<{ employeeId: string }>();
   const employeeId = typeof params?.employeeId === 'string' ? params.employeeId : '';
   const router = useRouter();
+  // The Teams tab that opened this page (e.g. ?from=time-tracking), so Back returns to it.
+  const fromTab = useSearchParams().get('from');
+  const teamsHref = fromTab ? `/teams?tab=${encodeURIComponent(fromTab)}` : '/teams';
   const [page, setPage] = useState(1);
 
   const employeeQuery = useEmployee(employeeId);
@@ -84,7 +87,7 @@ const ClockHistory = () => {
       <div className='flex flex-col items-center justify-center py-20'>
         <p className='text-muted-foreground'>Employee not found.</p>
         <button
-          onClick={() => router.push('/teams')}
+          onClick={() => router.push(teamsHref)}
           className='mt-4 text-sm text-primary hover:underline'
         >
           Back to Teams
@@ -97,7 +100,7 @@ const ClockHistory = () => {
     <div className='space-y-6'>
       <div className='flex items-center gap-3'>
         <button
-          onClick={() => router.push('/teams')}
+          onClick={() => router.push(teamsHref)}
           className='flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground'
         >
           <ArrowLeft size={16} /> Back to Teams

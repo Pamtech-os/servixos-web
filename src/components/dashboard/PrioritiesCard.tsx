@@ -7,9 +7,25 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { useUiActions } from '@/common/state/ui-context';
 import { useAiPriorities, AI_PRIORITIES_KEY } from '@/hooks/queries/use-ai-priorities';
-import type { PriorityItem, PriorityItemType, SuggestionPriority } from '@/lib/api-client';
+import { useTasks } from '@/hooks/queries/use-tasks';
+import { useUpdateTask } from '@/hooks/mutations/use-tasks';
+import { useAccess } from '@/hooks/permissions/use-access';
+import type {
+  PriorityItem,
+  PriorityItemType,
+  SuggestionPriority,
+  TaskStage,
+} from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 
 const TYPE_ICONS: Record<PriorityItemType, typeof Inbox> = {
@@ -24,14 +40,30 @@ const PRIORITY_STYLES: Record<SuggestionPriority, { label: string; className: st
   low: { label: 'Low', className: 'bg-muted text-muted-foreground' },
 };
 
+const STAGE_LABELS: Record<TaskStage, string> = {
+  todo: 'To Do',
+  in_progress: 'In Progress',
+  completed: 'Completed',
+};
+
+// Same query as the Teams board, so both read and update one cached list.
+const BOARD_TASKS_QUERY = { limit: 100 };
+
 const PriorityRow = ({
   item,
   index,
+  stage,
+  showAction,
   onAction,
+  onStageChange,
 }: {
   item: PriorityItem;
   index: number;
+  /** Set for task rows the viewer may update; shows the stage picker. */
+  stage?: TaskStage;
+  showAction: boolean;
   onAction: (item: PriorityItem) => void;
+  onStageChange: (item: PriorityItem, stage: TaskStage) => void;
 }) => {
   const Icon = TYPE_ICONS[item.type] ?? Target;
   const priority = PRIORITY_STYLES[item.priority];
@@ -65,9 +97,27 @@ const PriorityRow = ({
           </dl>
         )}
       </div>
-      <Button size='sm' variant='outline' className='h-8 shrink-0 gap-1.5 self-start' onClick={() => onAction(item)}>
-        {item.action.label} <ArrowRight size={14} />
-      </Button>
+      <div className='flex shrink-0 flex-wrap gap-2 self-start'>
+        {stage && (
+          <Select value={stage} onValueChange={(v) => onStageChange(item, v as TaskStage)}>
+            <SelectTrigger className='h-8 w-[130px] text-xs' aria-label='Task status'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(STAGE_LABELS) as TaskStage[]).map((key) => (
+                <SelectItem key={key} value={key} className='text-xs'>
+                  {STAGE_LABELS[key]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        {showAction && (
+          <Button size='sm' variant='outline' className='h-8 gap-1.5' onClick={() => onAction(item)}>
+            {item.action.label} <ArrowRight size={14} />
+          </Button>
+        )}
+      </div>
     </motion.li>
   );
 };
@@ -78,6 +128,15 @@ const PrioritiesCard = () => {
   const queryClient = useQueryClient();
   const { setReviewSuggestionId } = useUiActions();
   const { data, isLoading, isError } = useAiPriorities();
+  const { canViewTasks, canEditTasks } = useAccess();
+  const updateTask = useUpdateTask();
+
+  const hasTaskItems = !!data?.items.some((item) => item.type === 'task');
+  const { data: tasksData } = useTasks(BOARD_TASKS_QUERY, {
+    enabled: hasTaskItems && canViewTasks && canEditTasks,
+  });
+  // O(n) once per render, then O(1) stage lookups per row.
+  const stageById = new Map((tasksData?.data ?? []).map((t) => [t._id, t.stage]));
 
   if (isError) return null;
   if (isLoading || !data) return <Skeleton className='h-48 rounded-2xl' />;
@@ -89,6 +148,24 @@ const PrioritiesCard = () => {
     else if (action.type === 'open_task') router.push(`/teams?tab=tasks&task=${action.targetId}`);
     else router.push(`/requests?id=${action.targetId}`);
   };
+
+  const handleStageChange = ({ action }: PriorityItem, stage: TaskStage) => {
+    updateTask.mutate(
+      { id: action.targetId, input: { stage } },
+      {
+        onSuccess: () => {
+          toast.success(`Task moved to ${STAGE_LABELS[stage]}`);
+          // A completed task drops off the list.
+          void queryClient.invalidateQueries({ queryKey: [AI_PRIORITIES_KEY] });
+        },
+        onError: () => toast.error('Failed to update task.'),
+      }
+    );
+  };
+
+  // Tasks in the priorities list are never completed, so an unloaded stage is still to do.
+  const stageFor = (item: PriorityItem): TaskStage | undefined =>
+    item.type === 'task' && canEditTasks ? stageById.get(item.action.targetId) ?? 'todo' : undefined;
 
   const remaining = data.totalOpen - data.items.length;
 
@@ -109,7 +186,16 @@ const PrioritiesCard = () => {
         {data.items.length > 0 && (
           <ol className='space-y-3'>
             {data.items.map((item, i) => (
-              <PriorityRow key={item.id} item={item} index={i} onAction={handleAction} />
+              <PriorityRow
+                key={item.id}
+                item={item}
+                index={i}
+                stage={stageFor(item)}
+                // Opening a task needs the Teams → Tasks tab.
+                showAction={item.type !== 'task' || canViewTasks}
+                onAction={handleAction}
+                onStageChange={handleStageChange}
+              />
             ))}
           </ol>
         )}
