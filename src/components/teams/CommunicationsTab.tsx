@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { getPaginationRange } from '@/lib/pagination';
-import { formatBusinessDate, formatBusinessTime } from '@/common/utils/datetime';
+import { formatBusinessDate, formatLocalTime } from '@/common/utils/datetime';
 import { useBusinessProfile } from '@/hooks/queries/use-subscription';
 import { toast } from '@/components/ui/sonner';
 import { useAnnouncements } from '@/hooks/queries/use-announcements';
@@ -395,7 +395,7 @@ const CommunicationsTab = () => {
                           isOwn ? 'text-primary-foreground/75' : 'text-muted-foreground'
                         }`}
                       >
-                        {formatBusinessTime(msg.createdAt, businessTimeZone)}
+                        {formatLocalTime(msg.createdAt)}
                       </p>
                     </div>
                   </motion.div>
