@@ -586,24 +586,28 @@ const EmployeesTab = () => {
           {showDetail && (
             <div className='space-y-4'>
               <div className='flex items-center gap-4'>
-                <div className='gradient-bg flex h-14 w-14 items-center justify-center rounded-full text-lg font-bold text-primary-foreground'>
+                <div className='gradient-bg flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-lg font-bold text-primary-foreground'>
                   {getInitials(showDetail.fullName)}
                 </div>
-                <div>
-                  <h3 className='font-display text-lg font-bold'>{showDetail.fullName}</h3>
+                <div className='min-w-0'>
+                  <h3 className='font-display text-lg font-bold [overflow-wrap:anywhere]'>
+                    {showDetail.fullName}
+                  </h3>
                   <Badge variant='outline'>
                     {roleNameById[showDetail.roleId] ?? 'Unknown role'}
                   </Badge>
                 </div>
               </div>
               <div className='grid grid-cols-1 gap-3 rounded-lg border border-border p-4 sm:grid-cols-2'>
-                <div>
+                <div className='min-w-0'>
                   <p className='text-xs text-muted-foreground'>Email</p>
-                  <p className='text-sm font-medium'>{showDetail.email}</p>
+                  <p className='text-sm font-medium [overflow-wrap:anywhere]'>{showDetail.email}</p>
                 </div>
-                <div>
+                <div className='min-w-0'>
                   <p className='text-xs text-muted-foreground'>Phone</p>
-                  <p className='text-sm font-medium'>{showDetail.phone ?? '—'}</p>
+                  <p className='text-sm font-medium [overflow-wrap:anywhere]'>
+                    {showDetail.phone ?? '—'}
+                  </p>
                 </div>
                 <div>
                   <p className='text-xs text-muted-foreground'>Date Joined</p>
