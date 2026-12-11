@@ -17,6 +17,13 @@ import {
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import PhoneInput, {
+  emptyPhone,
+  getDefaultCountry,
+  optionalPhoneError,
+  phoneFromString,
+} from '@/components/PhoneInput';
+import type { PhoneValue } from '@/components/PhoneInput';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -53,20 +60,21 @@ const PAGE_SIZE = 5;
 type EmployeeForm = {
   fullName: string;
   email: string;
-  phone: string;
+  phone: PhoneValue;
   roleId: string;
   weeklyHoursTarget: string;
   dateJoined: string;
 };
 
-const EMPTY_FORM: EmployeeForm = {
+// Builds a fresh form each time so the phone country is read from the browser, not at SSR import
+const emptyForm = (): EmployeeForm => ({
   fullName: '',
   email: '',
-  phone: '',
+  phone: emptyPhone(getDefaultCountry()),
   roleId: '',
   weeklyHoursTarget: '40',
   dateJoined: '',
-};
+});
 
 function getInitials(fullName: string): string {
   return fullName
@@ -94,7 +102,8 @@ const EmployeesTab = () => {
   const [showEdit, setShowEdit] = useState<Employee | null>(null);
   const [showDetail, setShowDetail] = useState<Employee | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Employee | null>(null);
-  const [form, setForm] = useState<EmployeeForm>(EMPTY_FORM);
+  const [form, setForm] = useState<EmployeeForm>(emptyForm);
+  const [phoneErr, setPhoneErr] = useState<string | null>(null);
 
   const employeesQuery = useEmployees({
     search: search || undefined,
@@ -131,7 +140,10 @@ const EmployeesTab = () => {
 
   const isSubmitting = createEmployee.isPending || updateEmployee.isPending;
 
-  const resetForm = () => setForm(EMPTY_FORM);
+  const resetForm = () => {
+    setForm(emptyForm());
+    setPhoneErr(null);
+  };
 
   const openAddDialog = () => {
     resetForm();
@@ -142,11 +154,12 @@ const EmployeesTab = () => {
     setForm({
       fullName: employee.fullName,
       email: employee.email,
-      phone: employee.phone ?? '',
+      phone: phoneFromString(employee.phone, getDefaultCountry()),
       roleId: employee.roleId,
       weeklyHoursTarget: String(employee.weeklyHoursTarget),
       dateJoined: employee.dateJoined ? employee.dateJoined.split('T')[0] : '',
     });
+    setPhoneErr(null);
     setShowEdit(employee);
   };
 
@@ -162,6 +175,13 @@ const EmployeesTab = () => {
       return null;
     }
 
+    const phoneProblem = optionalPhoneError(form.phone);
+    setPhoneErr(phoneProblem);
+    if (phoneProblem) {
+      toast.error('Please enter a valid phone number.');
+      return null;
+    }
+
     return { weeklyHoursTarget };
   };
 
@@ -173,7 +193,7 @@ const EmployeesTab = () => {
       {
         fullName: form.fullName.trim(),
         email: form.email.trim().toLowerCase(),
-        phone: form.phone.trim() || undefined,
+        phone: form.phone.e164 || undefined,
         roleId: form.roleId,
         weeklyHoursTarget: parsed.weeklyHoursTarget,
         dateJoined: form.dateJoined || undefined,
@@ -205,7 +225,7 @@ const EmployeesTab = () => {
         input: {
           fullName: form.fullName.trim(),
           email: form.email.trim().toLowerCase(),
-          phone: form.phone.trim() || undefined,
+          phone: form.phone.e164 || undefined,
           roleId: form.roleId,
           weeklyHoursTarget: parsed.weeklyHoursTarget,
           dateJoined: form.dateJoined || undefined,
@@ -418,10 +438,14 @@ const EmployeesTab = () => {
             </div>
             <div>
               <Label>Phone</Label>
-              <Input
+              <PhoneInput
+                id='add-employee-phone'
                 value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder='+1 555-0000'
+                onChange={(phone) => {
+                  setForm((prev) => ({ ...prev, phone }));
+                  setPhoneErr(null);
+                }}
+                error={phoneErr ?? undefined}
               />
             </div>
             <div>
@@ -498,10 +522,14 @@ const EmployeesTab = () => {
             </div>
             <div>
               <Label>Phone</Label>
-              <Input
+              <PhoneInput
+                id='edit-employee-phone'
                 value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder='+1 555-0000'
+                onChange={(phone) => {
+                  setForm((prev) => ({ ...prev, phone }));
+                  setPhoneErr(null);
+                }}
+                error={phoneErr ?? undefined}
               />
             </div>
             <div>
