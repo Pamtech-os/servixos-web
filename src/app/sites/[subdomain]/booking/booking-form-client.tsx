@@ -19,6 +19,14 @@ const INPUT_TYPE: Record<BookingFieldKey, string> = {
   message: 'textarea',
 };
 
+/** Mirrors the API's PHONE_INPUT_PATTERN: digits, an optional leading +, and separators. */
+const PHONE_PATTERN = /^\+?[0-9\s().-]{6,24}$/;
+const PHONE_ERROR = 'Please enter a valid phone number using digits only, e.g. 0803 123 4567.';
+
+/** Drops anything that can't be part of a phone number, keeping a + only in first position. */
+const sanitizePhone = (raw: string): string =>
+  raw.replace(/[^\d\s().+-]/g, '').replace(/(?!^)\+/g, '');
+
 interface Props {
   data: WebsitePublicData;
   subdomain: string;
@@ -43,7 +51,8 @@ export default function BookingFormClient({ data, subdomain, isPreview = false }
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleChange = (key: string, value: string) => {
+  const handleChange = (key: string, raw: string) => {
+    const value = key === 'clientPhone' ? sanitizePhone(raw) : raw;
     setValues((prev) => {
       const next = { ...prev, [key]: value };
       // yyyy-MM-dd strings sort as dates: drop an end date the new start date has passed.
@@ -63,6 +72,11 @@ export default function BookingFormClient({ data, subdomain, isPreview = false }
     );
     if (missingDate) {
       setError(`Please choose a date for "${missingDate.label}".`);
+      return;
+    }
+    const phone = values.clientPhone?.trim();
+    if (phone && !PHONE_PATTERN.test(phone)) {
+      setError(PHONE_ERROR);
       return;
     }
     setSubmitting(true);
@@ -203,6 +217,7 @@ export default function BookingFormClient({ data, subdomain, isPreview = false }
                     id={field.key}
                     name={field.key}
                     type={inputType}
+                    {...(field.key === 'clientPhone' && { inputMode: 'tel' as const, autoComplete: 'tel' })}
                     placeholder={field.placeholder}
                     required={field.required}
                     value={value}
