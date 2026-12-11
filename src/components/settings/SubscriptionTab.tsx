@@ -44,6 +44,7 @@ import {
 } from '@/lib/api-client';
 import { getApiErrorMessage, HttpError } from '@/common/network/http-client';
 import { formatMoney, fromMinorUnits } from '@/lib/money';
+import { getPlanHighlights } from '@/lib/plan-features';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -112,8 +113,8 @@ const PlanCard = ({
   const isPending = isActing && actingSlug === plan.slug;
 
   const displayPrice = isYearly
-    ? `${centsToDisplay(Math.round(plan.yearlyPriceUsd / 12))}/mo`
-    : `${centsToDisplay(plan.monthlyPriceUsd)}/mo`;
+    ? centsToDisplay(Math.round(plan.yearlyPriceUsd / 12))
+    : centsToDisplay(plan.monthlyPriceUsd);
   const billingNote = isYearly
     ? `Billed ${centsToDisplay(plan.yearlyPriceUsd)}/year`
     : 'Billed monthly';
@@ -163,6 +164,7 @@ const PlanCard = ({
                 >
                   {displayPrice}
                 </span>
+                <span className='text-sm text-muted-foreground'>/month</span>
               </div>
               <p className='mt-0.5 text-xs text-muted-foreground'>{billingNote}</p>
               {isYearly && (
@@ -171,29 +173,15 @@ const PlanCard = ({
             </div>
 
             <div className='space-y-2 pt-2'>
-              {plan.features.slice(0, 6).map((f) => (
-                <div key={f} className='flex items-start gap-2'>
+              {getPlanHighlights(plan).map((highlight) => (
+                <div key={highlight} className='flex items-start gap-2'>
                   <Check
                     size={13}
                     className={`mt-0.5 shrink-0 ${plan.isPopular ? 'text-primary' : 'text-emerald-500'}`}
                   />
-                  <span className='text-xs leading-relaxed'>
-                    {f.replace(/\./g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
-                  </span>
+                  <span className='text-xs leading-relaxed'>{highlight}</span>
                 </div>
               ))}
-              {plan.limits.maxClients !== -1 && (
-                <div className='flex items-start gap-2'>
-                  <Check size={13} className={`mt-0.5 shrink-0 ${plan.isPopular ? 'text-primary' : 'text-emerald-500'}`} />
-                  <span className='text-xs leading-relaxed'>Up to {plan.limits.maxClients} clients</span>
-                </div>
-              )}
-              {plan.limits.maxClients === -1 && (
-                <div className='flex items-start gap-2'>
-                  <Check size={13} className={`mt-0.5 shrink-0 ${plan.isPopular ? 'text-primary' : 'text-emerald-500'}`} />
-                  <span className='text-xs leading-relaxed'>Unlimited clients</span>
-                </div>
-              )}
             </div>
           </div>
 
