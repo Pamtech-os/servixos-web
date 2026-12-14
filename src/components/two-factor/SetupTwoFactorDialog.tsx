@@ -21,8 +21,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { toast } from '@/components/ui/sonner';
 import TwoFactorCodeInput, { isCompleteCode } from './TwoFactorCodeInput';
 import RecoveryCodesPanel from './RecoveryCodesPanel';
@@ -197,9 +197,8 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
           <form onSubmit={handlePasswordSubmit} className='space-y-4'>
             <div className='space-y-2'>
               <Label htmlFor='two-factor-setup-password'>Current password</Label>
-              <Input
+              <PasswordInput
                 id='two-factor-setup-password'
-                type='password'
                 autoComplete='current-password'
                 value={password}
                 onChange={(e) => {

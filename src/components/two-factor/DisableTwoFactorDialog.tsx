@@ -10,8 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { toast } from '@/components/ui/sonner';
 import CodeField from './CodeField';
 import { isCompleteCode, type TwoFactorCodeMode } from './TwoFactorCodeInput';
@@ -78,9 +78,8 @@ const DisableTwoFactorDialog = ({ open, onOpenChange }: DisableTwoFactorDialogPr
         <form onSubmit={handleSubmit} className='space-y-4'>
           <div className='space-y-2'>
             <Label htmlFor='two-factor-disable-password'>Current password</Label>
-            <Input
+            <PasswordInput
               id='two-factor-disable-password'
-              type='password'
               autoComplete='current-password'
               value={password}
               onChange={(e) => {
