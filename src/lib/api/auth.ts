@@ -1,4 +1,11 @@
-import { publicCall, publicGet, requestEnvelope, sessionGet, sessionRequest } from './core';
+import {
+  protectedGet,
+  publicCall,
+  publicGet,
+  requestEnvelope,
+  sessionGet,
+  sessionRequest,
+} from './core';
 import type { LoginResult } from './two-factor';
 
 // ─── Shared types ─────────────────────────────────────────────────────────────
@@ -21,6 +28,19 @@ export interface SessionUser {
   mustChangePassword?: boolean;
   subdomain?: string;
   onboardingStage?: OnboardingStage;
+}
+
+/** GET /auth/me: the signed-in user's role and current permissions, read fresh from the server. */
+export interface Me {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  businessId: string;
+  userRole: 'owner' | 'employee' | 'staff';
+  isOwner: boolean;
+  role: { id: string; name: string } | null;
+  permissions: string[];
 }
 
 export interface SessionData {
@@ -165,6 +185,12 @@ export const auth = {
       body: input,
       // access_token cookie is sent automatically; proxy makes this same-origin
     });
+  },
+
+  /** 401 when the account was deactivated or removed from the business. */
+  me: async (businessId: string): Promise<Me> => {
+    const envelope = await protectedGet<Me>('/auth/me', businessId);
+    return envelope.data;
   },
 
   refresh: (): Promise<void> =>
