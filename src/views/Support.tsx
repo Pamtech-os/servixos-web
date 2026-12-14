@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { motion } from 'framer-motion';
 import { LifeBuoy, Plus } from 'lucide-react';
@@ -40,6 +40,7 @@ import { useSupportTickets, useSupportTicket } from '@/hooks/queries/use-support
 import { useCreateSupportTicket } from '@/hooks/mutations/use-support-tickets';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import { format } from 'date-fns';
+import { OPEN_TICKET_EVENT } from '@/lib/open-ticket';
 import type {
   SupportTicket,
   TicketPriority,
@@ -358,7 +359,21 @@ function TicketCard({
 const Support = () => {
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
-  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  // Deep link /support?ticket=<id> (from a "ticket resolved" notification) opens that ticket.
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(() =>
+    typeof window === 'undefined'
+      ? null
+      : new URLSearchParams(window.location.search).get('ticket')
+  );
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('ticket')) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    const onOpen = (e: Event) => setSelectedTicketId((e as CustomEvent<string>).detail);
+    window.addEventListener(OPEN_TICKET_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_TICKET_EVENT, onOpen);
+  }, []);
 
   const { data, isLoading } = useSupportTickets({ page, limit: ITEMS_PER_PAGE });
 

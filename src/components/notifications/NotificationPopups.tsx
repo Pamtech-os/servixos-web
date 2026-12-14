@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, CalendarDays, FileSignature, PartyPopper, Sparkles, Video, Volume2, X } from 'lucide-react';
+import { Bell, CalendarDays, FileSignature, LifeBuoy, PartyPopper, Sparkles, Video, Volume2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNotificationsSocket } from '@/hooks/use-notifications-socket';
 import { useMarkNotificationRead } from '@/hooks/mutations/use-notifications';
@@ -187,8 +187,15 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
   const { setPaused } = useAutoClose(notification.id, GENERIC_TIMEOUT_MS, onClose);
   const target = getNotificationTarget(notification);
   const isCall = notification.type === 'conference_call_started';
+  const isTicketResolved = notification.type === 'support_ticket_resolved';
   const Icon =
-    notification.type === 'contract_signed' ? FileSignature : isCall ? Video : Bell;
+    notification.type === 'contract_signed'
+      ? FileSignature
+      : isCall
+        ? Video
+        : isTicketResolved
+          ? LifeBuoy
+          : Bell;
 
   return (
     <div
@@ -199,7 +206,7 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
       <span
         className={cn(
           'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
-          notification.type === 'contract_signed' || isCall
+          notification.type === 'contract_signed' || isCall || isTicketResolved
             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
             : 'bg-primary/10 text-primary'
         )}
