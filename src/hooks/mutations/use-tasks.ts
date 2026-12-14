@@ -83,7 +83,17 @@ export function useDeleteTask() {
 
   return useMutation({
     mutationFn: (id: string) => tasks.delete(businessId, id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      // Drop the task from every cached list right away so its card disappears.
+      queryClient.setQueriesData<TaskListCache>({ queryKey: ['tasks', businessId] }, (old) => {
+        if (!old) return old;
+        const data = old.data.filter((t) => t._id !== id);
+        if (data.length === old.data.length) return old;
+        return { ...old, data, meta: { ...old.meta, total: Math.max(0, old.meta.total - 1) } };
+      });
+      queryClient.removeQueries({ queryKey: ['task-activities', businessId, id] });
+    },
+    onSettled: () => {
       invalidateTaskQueries(queryClient, businessId);
     },
   });

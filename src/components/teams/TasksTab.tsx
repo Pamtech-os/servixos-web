@@ -14,6 +14,7 @@ import {
   Loader2,
   Paperclip,
   X,
+  Trash2,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,6 +43,9 @@ import { DatePicker, DateValuePicker, formatDateValue } from '@/components/ui/da
 import { cn } from '@/lib/utils';
 import { toast } from '@/components/ui/sonner';
 import { type TaskStage, type TaskPriority, type CreateTaskInput } from '@/lib/api-client';
+import ConfirmModal from '@/components/ConfirmModal';
+import { getApiErrorMessage } from '@/common/network/http-client';
+import { useAccess } from '@/hooks/permissions/use-access';
 import { useTasks, useTaskActivities } from '@/hooks/queries/use-tasks';
 import { useEmployees } from '@/hooks/queries/use-employees';
 import { useBusinessProfile } from '@/hooks/queries/use-subscription';
@@ -52,6 +56,7 @@ import {
   useAddComment,
   useAddSubtask,
   useToggleSubtask,
+  useDeleteTask,
 } from '@/hooks/mutations/use-tasks';
 
 const stages = [
@@ -184,6 +189,9 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
   const addCommentMutation = useAddComment();
   const addSubtaskMutation = useAddSubtask();
   const toggleSubtaskMutation = useToggleSubtask();
+  const deleteTaskMutation = useDeleteTask();
+  const { canDeleteTasks } = useAccess();
+  const [taskToDelete, setTaskToDelete] = useState<{ id: string; title: string } | null>(null);
 
   const filteredTasks = allTasks.filter((t) => {
     if (filterDueDate !== 'all') {
@@ -308,6 +316,19 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
       const file = prev.find((f) => f.id === id);
       if (file) URL.revokeObjectURL(file.url);
       return prev.filter((f) => f.id !== id);
+    });
+  };
+
+  const confirmDeleteTask = () => {
+    if (!taskToDelete) return;
+    const { id, title } = taskToDelete;
+    setTaskToDelete(null);
+    deleteTaskMutation.mutate(id, {
+      onSuccess: () => {
+        setSelectedTaskId((current) => (current === id ? null : current));
+        toast.success(`Deleted "${title}".`);
+      },
+      onError: (error) => toast.error(getApiErrorMessage(error, 'Failed to delete task.')),
     });
   };
 
@@ -588,6 +609,24 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
                 <DialogTitle className='text-sm font-medium text-muted-foreground'>
                   Task Details
                 </DialogTitle>
+                {canDeleteTasks && (
+                  <Button
+                    variant='ghost'
+                    size='sm'
+                    className='ml-auto mr-8 h-8 gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive'
+                    disabled={deleteTaskMutation.isPending}
+                    onClick={() =>
+                      setTaskToDelete({ id: selectedTask._id, title: selectedTask.title })
+                    }
+                  >
+                    {deleteTaskMutation.isPending ? (
+                      <Loader2 size={14} className='animate-spin' />
+                    ) : (
+                      <Trash2 size={14} />
+                    )}
+                    Delete
+                  </Button>
+                )}
               </div>
 
               <div className='flex flex-1 flex-col overflow-hidden lg:flex-row'>
@@ -983,6 +1022,19 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
           )}
         </DialogContent>
       </Dialog>
+
+      <ConfirmModal
+        open={!!taskToDelete}
+        onOpenChange={(open) => !open && setTaskToDelete(null)}
+        title='Delete this task?'
+        description={
+          taskToDelete
+            ? `"${taskToDelete.title}" will be removed from the board along with its subtasks, comments and attachments. This cannot be undone.`
+            : undefined
+        }
+        confirmLabel='Delete task'
+        onConfirm={confirmDeleteTask}
+      />
     </div>
   );
 };
