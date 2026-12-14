@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   Loader2,
@@ -11,6 +11,7 @@ import {
   Users,
   Video,
   VideoOff,
+  Volume2,
   WifiOff,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from '@/components/ui/sonner';
 import { useConferenceCall, type RemotePeer } from '@/hooks/use-conference-call';
+import { useSpeaking } from '@/hooks/use-speaking';
 import { useActiveCall } from '@/hooks/queries/use-active-call';
 import { useEndCall } from '@/hooks/mutations/use-calls';
 import { usePermissions } from '@/hooks/permissions/use-permissions';
@@ -63,18 +65,43 @@ interface TileProps {
   isLocal?: boolean;
   mirrored?: boolean;
   status?: string | null;
+  /** Bumped after a click so tiles retry playback the browser blocked. */
+  playAttempt?: number;
+  onPlaybackBlocked?: () => void;
 }
 
-const VideoTile = ({ name, stream, showVideo, audioOn, isLocal, mirrored, status }: TileProps) => {
+const VideoTile = ({
+  name,
+  stream,
+  showVideo,
+  audioOn,
+  isLocal,
+  mirrored,
+  status,
+  playAttempt = 0,
+  onPlaybackBlocked,
+}: TileProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const speaking = useSpeaking(stream, audioOn && !status);
 
   useEffect(() => {
     const el = videoRef.current;
-    if (el && el.srcObject !== stream) el.srcObject = stream;
-  }, [stream]);
+    if (!el) return;
+    if (el.srcObject !== stream) el.srcObject = stream;
+    if (!stream) return;
+    // autoPlay alone fails silently when the browser wants a click before playing sound.
+    el.play().catch((err: unknown) => {
+      if (err instanceof DOMException && err.name === 'NotAllowedError') onPlaybackBlocked?.();
+    });
+  }, [stream, playAttempt, onPlaybackBlocked]);
 
   return (
-    <div className='relative aspect-video overflow-hidden rounded-xl border border-border bg-muted'>
+    <div
+      className={cn(
+        'relative aspect-video overflow-hidden rounded-xl border border-border bg-muted transition-shadow',
+        speaking && 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-background'
+      )}
+    >
       {/* Always mounted so remote audio keeps playing while the camera is off. */}
       <video
         ref={videoRef}
@@ -96,12 +123,13 @@ const VideoTile = ({ name, stream, showVideo, audioOn, isLocal, mirrored, status
       )}
       {status && (
         <div className='absolute inset-0 flex items-center justify-center gap-2 bg-background/60 text-sm font-medium backdrop-blur-sm'>
-          {status === 'Connection lost' ? <WifiOff size={16} /> : <Loader2 size={16} className='animate-spin' />}
+          {status === 'Connecting…' ? <Loader2 size={16} className='animate-spin' /> : <WifiOff size={16} />}
           {status}
         </div>
       )}
       <div className='absolute bottom-2 left-2 flex max-w-[80%] items-center gap-1.5 rounded-md bg-black/60 px-2 py-1 text-xs font-medium text-white'>
         {!audioOn && <MicOff size={12} className='shrink-0 text-rose-300' />}
+        {speaking && <Mic size={12} className='shrink-0 text-emerald-300' />}
         <span className='truncate'>{isLocal ? `${name} (you)` : name || 'Joining…'}</span>
       </div>
     </div>
@@ -109,8 +137,11 @@ const VideoTile = ({ name, stream, showVideo, audioOn, isLocal, mirrored, status
 };
 
 function peerStatus(peer: RemotePeer): string | null {
-  if (peer.connection === 'failed' || peer.connection === 'disconnected') return 'Connection lost';
   if (peer.connection === 'connected') return null;
+  if (peer.connection === 'failed' || peer.connection === 'closed') {
+    // Never connected at all: a firewall or strict NAT is blocking a direct link.
+    return peer.connectedOnce ? 'Connection lost' : 'Could not connect';
+  }
   return 'Connecting…';
 }
 
@@ -124,6 +155,13 @@ const CallRoom = () => {
   const endCall = useEndCall();
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [playbackBlocked, setPlaybackBlocked] = useState(false);
+  const [playAttempt, setPlayAttempt] = useState(0);
+  const handlePlaybackBlocked = useCallback(() => setPlaybackBlocked(true), []);
+  const enableSound = () => {
+    setPlaybackBlocked(false);
+    setPlayAttempt((n) => n + 1);
+  };
 
   const call = useConferenceCall(callId);
   const meta = activeCall?.id === callId ? activeCall : null;
@@ -214,6 +252,22 @@ const CallRoom = () => {
         </div>
       )}
 
+      {playbackBlocked && (
+        <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm'>
+          <span>Your browser paused the call sound until you click.</span>
+          <Button size='sm' className='gap-1.5' onClick={enableSound}>
+            <Volume2 size={14} /> Turn on sound
+          </Button>
+        </div>
+      )}
+
+      {call.peers.some((peer) => peerStatus(peer) === 'Could not connect') && (
+        <div className='rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground'>
+          Some people could not be reached. A firewall or a strict network is blocking the
+          connection: try another network (for example a phone hotspot), then rejoin.
+        </div>
+      )}
+
       <div className={cn('grid flex-1 content-start gap-3', gridClass(tileCount))}>
         <VideoTile
           name={myName}
@@ -231,6 +285,8 @@ const CallRoom = () => {
             showVideo={peer.video && peer.stream.getVideoTracks().length > 0}
             audioOn={peer.audio}
             status={peerStatus(peer)}
+            playAttempt={playAttempt}
+            onPlaybackBlocked={handlePlaybackBlocked}
           />
         ))}
       </div>

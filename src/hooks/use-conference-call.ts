@@ -19,6 +19,8 @@ export interface RemotePeer extends CallPeer {
   audio: boolean;
   video: boolean;
   connection: RTCPeerConnectionState;
+  /** False until media first flowed: tells "could not connect" apart from "connection lost". */
+  connectedOnce: boolean;
 }
 
 interface PeerLink {
@@ -28,6 +30,10 @@ interface PeerLink {
   /** Candidates that arrived before the remote description; applied right after it. */
   pendingCandidates: RTCIceCandidateInit[];
   stream: MediaStream;
+  /** Failed ICE attempts since the link last connected; capped so a blocked network cannot loop forever. */
+  restarts: number;
+  /** Pending restart after a `disconnected` blip that may still recover on its own. */
+  restartTimer: ReturnType<typeof setTimeout> | null;
 }
 
 interface SignalEvent {
@@ -43,6 +49,10 @@ interface MediaStateEvent {
 }
 
 const JOIN_TIMEOUT_MS = 10_000;
+/** ICE restarts tried before a peer is shown as unreachable. */
+const MAX_ICE_RESTARTS = 2;
+/** How long a `disconnected` link may recover by itself before the initiator restarts ICE. */
+const DISCONNECT_GRACE_MS = 4_000;
 
 /** Camera and mic if possible, else mic only, else nothing (listen-only). */
 async function acquireLocalMedia(): Promise<{ stream: MediaStream | null; warning: string | null }> {
@@ -114,7 +124,9 @@ export function useConferenceCall(callId: string) {
       socketRef.current?.emit('call:signal', { to, ...body });
 
     const closePeer = (peerId: string) => {
-      links.get(peerId)?.pc.close();
+      const link = links.get(peerId);
+      if (link?.restartTimer) clearTimeout(link.restartTimer);
+      link?.pc.close();
       links.delete(peerId);
       setPeers((prev) => {
         if (!prev[peerId]) return prev;
@@ -134,7 +146,14 @@ export function useConferenceCall(callId: string) {
 
       const pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
       const stream = new MediaStream();
-      const link: PeerLink = { pc, initiator, pendingCandidates: [], stream };
+      const link: PeerLink = {
+        pc,
+        initiator,
+        pendingCandidates: [],
+        stream,
+        restarts: 0,
+        restartTimer: null,
+      };
       links.set(peer.peerId, link);
 
       if (initiator) {
@@ -159,8 +178,33 @@ export function useConferenceCall(callId: string) {
         patchPeer(peer.peerId, { stream: new MediaStream(stream.getTracks()) });
       };
       pc.onconnectionstatechange = () => {
-        patchPeer(peer.peerId, { connection: pc.connectionState });
-        if (pc.connectionState === 'failed' && link.initiator) void restartIce(peer.peerId);
+        const state = pc.connectionState;
+        if (link.restartTimer) {
+          clearTimeout(link.restartTimer);
+          link.restartTimer = null;
+        }
+        if (state === 'connected') {
+          link.restarts = 0;
+          patchPeer(peer.peerId, { connection: state, connectedOnce: true });
+          return;
+        }
+        // Both sides count failures, so both give up together; only the initiator
+        // restarts, because two sides offering at once would collide.
+        if (state === 'failed') link.restarts += 1;
+        const retry = state === 'failed' || state === 'disconnected';
+        if (retry && link.restarts <= MAX_ICE_RESTARTS) {
+          patchPeer(peer.peerId, { connection: 'connecting' });
+          if (!link.initiator) return;
+          link.restartTimer = setTimeout(
+            () => {
+              link.restartTimer = null;
+              void restartIce(peer.peerId);
+            },
+            state === 'failed' ? 0 : DISCONNECT_GRACE_MS
+          );
+          return;
+        }
+        patchPeer(peer.peerId, { connection: state });
       };
 
       setPeers((prev) => ({
@@ -171,6 +215,7 @@ export function useConferenceCall(callId: string) {
           audio: true,
           video: true,
           connection: pc.connectionState,
+          connectedOnce: false,
         },
       }));
       return link;
@@ -188,7 +233,7 @@ export function useConferenceCall(callId: string) {
       try {
         await sendOffer(peerId, true);
       } catch {
-        // The tile already shows the failed state; the peer can rejoin.
+        patchPeer(peerId, { connection: 'failed' });
       }
     };
 
