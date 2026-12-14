@@ -145,9 +145,9 @@ function formatWeekRange(mondayStr: string): string {
 
 const SchedulingTab = () => {
   const {
+    isOwner,
     canViewSchedules,
     canCreateSchedules,
-    canEditSchedules,
     canDeleteSchedules,
     isResolvingPermissions,
   } = useScheduleAccess();
@@ -215,8 +215,8 @@ const SchedulingTab = () => {
   }
 
   async function handleSaveWorkingHours() {
-    if (!canEditSchedules) {
-      toast.error('You do not have permission to change working hours.');
+    if (!isOwner) {
+      toast.error('Only the business owner can change working hours.');
       return;
     }
     // A time input cannot show 24:00, so an end of 00:00 means "until midnight".
@@ -322,7 +322,7 @@ const SchedulingTab = () => {
           >
             <ChevronRight size={16} />
           </Button>
-          {canEditSchedules && (
+          {isOwner && (
             <Button
               variant='outline'
               size='sm'
@@ -508,7 +508,7 @@ const SchedulingTab = () => {
       )}
 
       {/* Working Hours Dialog */}
-      {canEditSchedules && (
+      {isOwner && (
         <Dialog open={showHours} onOpenChange={setShowHours}>
           <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-sm'>
             <DialogHeader>
