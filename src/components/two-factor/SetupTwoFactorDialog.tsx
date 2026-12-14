@@ -277,6 +277,12 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
             </div>
 
             <Hint>
+              Already have a Servix OS entry in your app from before? Delete it once you&apos;ve
+              added this one. The old entry stopped working when two-factor authentication was
+              turned off.
+            </Hint>
+
+            <Hint>
               This QR code is valid for {Math.round(setup.expiresIn / 60)} minutes. If it runs
               out, you&apos;ll just enter your password again.
             </Hint>

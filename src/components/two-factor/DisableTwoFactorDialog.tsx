@@ -47,7 +47,10 @@ const DisableTwoFactorDialog = ({ open, onOpenChange }: DisableTwoFactorDialogPr
     }
     try {
       await mutation.mutateAsync({ password, code });
-      toast.success('Two-factor authentication is off');
+      toast.success('Two-factor authentication is off', {
+        description:
+          'You can now delete the Servix OS entry from your authenticator app. Its codes no longer work.',
+      });
       close();
     } catch (err) {
       const action = handleError(err);
@@ -71,7 +74,8 @@ const DisableTwoFactorDialog = ({ open, onOpenChange }: DisableTwoFactorDialogPr
           <DialogTitle>Turn off two-factor authentication</DialogTitle>
           <DialogDescription>
             Your account will be protected by your password only. Lost your phone? Use one of
-            your recovery codes instead of an app code.
+            your recovery codes instead of an app code. Afterwards, delete the Servix OS entry
+            from your authenticator app: its codes will stop working.
           </DialogDescription>
         </DialogHeader>
 
