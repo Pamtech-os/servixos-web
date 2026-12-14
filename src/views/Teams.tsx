@@ -13,6 +13,10 @@ import TasksTab from '@/components/teams/TasksTab';
 import CommunicationsTab from '@/components/teams/CommunicationsTab';
 import { toast } from '@/components/ui/sonner';
 import { useAccess } from '@/hooks/permissions/use-access';
+import { useRouter } from 'next/navigation';
+import { useActiveCall } from '@/hooks/queries/use-active-call';
+import { useStartCall } from '@/hooks/mutations/use-calls';
+import { getApiErrorMessage } from '@/common/network/http-client';
 
 type TabDef = {
   value: string;
@@ -30,6 +34,9 @@ const TAB_DEFS: TabDef[] = [
 
 const Teams = () => {
   const access = useAccess();
+  const router = useRouter();
+  const { data: activeCall } = useActiveCall();
+  const startCall = useStartCall();
 
   // Only show tabs the user actually has access to — never show all while resolving
   const visibleTabs = TAB_DEFS.filter((t) => !!access[t.visibleKey]);
@@ -63,10 +70,18 @@ const Teams = () => {
     window.history.replaceState(null, '', url);
   };
 
-  const handleConferenceCall = () => {
-    toast.success('Conference call started', {
-      description: 'All team members have been notified to join the video call.',
-    });
+  const handleConferenceCall = async () => {
+    if (activeCall) {
+      router.push(`/calls/${activeCall.id}`);
+      return;
+    }
+    try {
+      const { call, message } = await startCall.mutateAsync();
+      toast.success(message);
+      router.push(`/calls/${call.id}`);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    }
   };
 
   return (
@@ -79,10 +94,16 @@ const Teams = () => {
           </p>
         </div>
         <Button
-          onClick={handleConferenceCall}
+          onClick={() => void handleConferenceCall()}
+          disabled={startCall.isPending}
           className='w-full gap-2 bg-gradient-to-r from-primary to-secondary text-primary-foreground hover:opacity-90 sm:w-auto'
         >
-          <Video size={16} /> Conference Call
+          <Video size={16} />
+          {startCall.isPending
+            ? 'Starting…'
+            : activeCall
+              ? `Join Call${activeCall.participants.length ? ` (${activeCall.participants.length})` : ''}`
+              : 'Conference Call'}
         </Button>
       </div>
 

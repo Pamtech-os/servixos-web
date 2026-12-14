@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, CalendarDays, FileSignature, PartyPopper, Sparkles, Volume2, X } from 'lucide-react';
+import { Bell, CalendarDays, FileSignature, PartyPopper, Sparkles, Video, Volume2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNotificationsSocket } from '@/hooks/use-notifications-socket';
 import { useMarkNotificationRead } from '@/hooks/mutations/use-notifications';
@@ -186,7 +186,9 @@ const BookingPopup = ({ notification, onView, onClose }: PopupProps) => {
 const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
   const { setPaused } = useAutoClose(notification.id, GENERIC_TIMEOUT_MS, onClose);
   const target = getNotificationTarget(notification);
-  const Icon = notification.type === 'contract_signed' ? FileSignature : Bell;
+  const isCall = notification.type === 'conference_call_started';
+  const Icon =
+    notification.type === 'contract_signed' ? FileSignature : isCall ? Video : Bell;
 
   return (
     <div
@@ -197,7 +199,7 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
       <span
         className={cn(
           'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
-          notification.type === 'contract_signed'
+          notification.type === 'contract_signed' || isCall
             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
             : 'bg-primary/10 text-primary'
         )}
@@ -207,7 +209,16 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
       <div className='min-w-0 flex-1 pr-5'>
         <p className='text-sm font-semibold'>{notification.title}</p>
         <p className='text-sm text-muted-foreground'>{notification.body}</p>
-        {target && (
+        {target && isCall && (
+          <Button
+            size='sm'
+            className='mt-2 h-8 gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700'
+            onClick={() => onView(notification)}
+          >
+            <Video size={14} /> {target.label}
+          </Button>
+        )}
+        {target && !isCall && (
           <button
             type='button'
             onClick={() => onView(notification)}

@@ -4,7 +4,11 @@ import { protectedGet, protectedRequest } from './core';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 /** Unknown future types render as a generic notification (title and body only). */
-export type NotificationType = 'new_booking' | 'contract_signed' | (string & {});
+export type NotificationType =
+  | 'new_booking'
+  | 'contract_signed'
+  | 'conference_call_started'
+  | (string & {});
 
 export interface NotificationView {
   id: string;
@@ -23,6 +27,8 @@ export interface NotificationView {
     contractId: string | null;
     /** Set on `contract_signed`; null for other types. */
     jobId: string | null;
+    /** Set on `conference_call_started`; null for other types. Older payloads omit it. */
+    callId?: string | null;
   };
   readAt: string | null;
   createdAt: string;

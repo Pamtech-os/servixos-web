@@ -33,4 +33,5 @@ export * from './api/ai-guidance';
 export * from './api/ai-priorities';
 export * from './api/learning';
 export * from './api/notifications';
+export * from './api/calls';
 export * from './api/onboarding';
