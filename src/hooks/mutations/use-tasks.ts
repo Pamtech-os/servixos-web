@@ -282,3 +282,43 @@ export function useToggleSubtask() {
     },
   });
 }
+
+/** Writes the task the API returned into every cached task list. */
+function replaceTaskInLists(
+  queryClient: ReturnType<typeof useQueryClient>,
+  businessId: string,
+  task: Task
+) {
+  queryClient.setQueriesData<TaskListCache>({ queryKey: ['tasks', businessId] }, (old) => {
+    if (!old) return old;
+    return { ...old, data: old.data.map((t) => (t._id === task._id ? { ...t, ...task } : t)) };
+  });
+}
+
+export function useAddTaskAttachment() {
+  const { businessId } = useBusinessAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, file }: { id: string; file: File }) =>
+      tasks.addAttachment(businessId, id, file),
+    onSuccess: (task) => replaceTaskInLists(queryClient, businessId, task),
+    onSettled: (_, __, { id }) => {
+      invalidateTaskQueries(queryClient, businessId, id);
+    },
+  });
+}
+
+export function useRemoveTaskAttachment() {
+  const { businessId } = useBusinessAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, attachmentId }: { id: string; attachmentId: string }) =>
+      tasks.removeAttachment(businessId, id, attachmentId),
+    onSuccess: (task) => replaceTaskInLists(queryClient, businessId, task),
+    onSettled: (_, __, { id }) => {
+      invalidateTaskQueries(queryClient, businessId, id);
+    },
+  });
+}

@@ -45,7 +45,7 @@ export interface UploadedMessageAttachment {
 
 // ─── Multipart upload helper ──────────────────────────────────────────────────
 
-async function protectedMultipartUpload<T>(
+export async function protectedMultipartUpload<T>(
   path: string,
   businessId: string,
   formData: FormData
