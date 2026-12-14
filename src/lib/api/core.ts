@@ -32,6 +32,8 @@ export interface ApiEnvelope<T> {
   meta?: PaginationMeta;
   statistics?: Record<string, number>;
   weekStartDate?: string;
+  workingHours?: { start: string; end: string };
+  visibleHours?: { start: string; end: string };
 }
 
 // ─── Shared types ─────────────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Clock, Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,11 +23,15 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/sonner';
 import { useSchedules } from '@/hooks/queries/use-schedules';
-import { useCreateShift, useDeleteShift } from '@/hooks/mutations/use-schedules';
+import {
+  useCreateShift,
+  useDeleteShift,
+  useUpdateWorkingHours,
+} from '@/hooks/mutations/use-schedules';
 import { useEmployees } from '@/hooks/queries/use-employees';
 import { useScheduleAccess } from '@/hooks/permissions/use-schedule-access';
 import { getApiErrorMessage } from '@/common/network/http-client';
-import type { Shift } from '@/lib/api-client';
+import { DEFAULT_WORKING_HOURS, type Shift, type WorkingHours } from '@/lib/api-client';
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -43,11 +47,50 @@ function resolveEmployeeName(s: Shift): string | undefined {
   return typeof s.employeeId === 'object' ? s.employeeId.fullName : undefined;
 }
 
-const TIME_SLOTS = Array.from({ length: 10 }, (_, i) => {
-  const hour = i + 8;
-  const label = hour < 12 ? `${hour}:00 AM` : hour === 12 ? '12:00 PM' : `${hour - 12}:00 PM`;
-  return { hour, label };
-});
+function formatHourLabel(hour: number): string {
+  const suffix = hour < 12 || hour === 24 ? 'AM' : 'PM';
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${h12}:00 ${suffix}`;
+}
+
+/** Minutes since midnight for an HH:mm string ('24:00' → 1440). */
+function toMinutes(time: string): number {
+  const [h, m] = time.split(':');
+  return parseInt(h, 10) * 60 + parseInt(m, 10);
+}
+
+/**
+ * The hour rows the grid draws: the API's visible window, widened here too so a
+ * shift is never cut off even if the response predates the window field.
+ */
+function buildTimeSlots(visible: WorkingHours, shifts: Shift[]) {
+  let startHour = Math.floor(toMinutes(visible.start) / 60);
+  let endHour = Math.ceil(toMinutes(visible.end) / 60);
+  for (const s of shifts) {
+    startHour = Math.min(startHour, Math.floor(toMinutes(s.startTime) / 60));
+    endHour = Math.max(endHour, Math.ceil(toMinutes(s.endTime) / 60));
+  }
+  return Array.from({ length: Math.max(endHour - startHour, 1) }, (_, i) => {
+    const hour = startHour + i;
+    return { hour, label: formatHourLabel(hour) };
+  });
+}
+
+function isWorkingHour(hour: number, working: WorkingHours): boolean {
+  const slotStart = hour * 60;
+  return slotStart + 60 > toMinutes(working.start) && slotStart < toMinutes(working.end);
+}
+
+function formatRange(range: WorkingHours): string {
+  const fmt = (t: string) => {
+    const mins = toMinutes(t);
+    const h = Math.floor(mins / 60);
+    const m = String(mins % 60).padStart(2, '0');
+    const suffix = h < 12 || h === 24 ? 'AM' : 'PM';
+    return `${h % 12 === 0 ? 12 : h % 12}:${m} ${suffix}`;
+  };
+  return `${fmt(range.start)} – ${fmt(range.end)}`;
+}
 
 const COLORS = [
   'bg-primary/15 text-primary border-primary/30',
@@ -104,6 +147,7 @@ const SchedulingTab = () => {
   const {
     canViewSchedules,
     canCreateSchedules,
+    canEditSchedules,
     canDeleteSchedules,
     isResolvingPermissions,
   } = useScheduleAccess();
@@ -111,6 +155,8 @@ const SchedulingTab = () => {
   const [weekMonday, setWeekMonday] = useState(getWeekMonday);
   const [showAdd, setShowAdd] = useState(false);
   const [showDetail, setShowDetail] = useState<Shift | null>(null);
+  const [showHours, setShowHours] = useState(false);
+  const [hoursForm, setHoursForm] = useState<WorkingHours>(DEFAULT_WORKING_HOURS);
   const [form, setForm] = useState({
     employeeId: '',
     dayOffset: '',
@@ -129,10 +175,30 @@ const SchedulingTab = () => {
   );
   const createShift = useCreateShift();
   const deleteShift = useDeleteShift();
+  const updateWorkingHours = useUpdateWorkingHours();
 
-  const shifts = scheduleData?.data ?? [];
+  const shifts = useMemo(() => scheduleData?.data ?? [], [scheduleData]);
   const employeeList = employeesData?.data ?? [];
   const weekDates = getWeekDates(weekMonday);
+  const workingHours = scheduleData?.workingHours ?? DEFAULT_WORKING_HOURS;
+  const visibleHours = scheduleData?.visibleHours ?? workingHours;
+  const timeSlots = useMemo(() => buildTimeSlots(visibleHours, shifts), [visibleHours, shifts]);
+
+  // Hash map keyed "column:startHour" — each shift is drawn once, in the row it
+  // starts in, so the grid renders in O(shifts + cells) instead of O(shifts × cells).
+  const shiftsByCell = useMemo(() => {
+    const map = new Map<string, Shift[]>();
+    for (const s of shifts) {
+      const key = `${shiftColumnIndex(s.shiftDate, weekMonday)}:${parseHour(s.startTime)}`;
+      const bucket = map.get(key);
+      if (bucket) bucket.push(s);
+      else map.set(key, [s]);
+    }
+    for (const bucket of map.values()) {
+      bucket.sort((a, b) => a.startTime.localeCompare(b.startTime));
+    }
+    return map;
+  }, [shifts, weekMonday]);
 
   const empColorMap: Record<string, string> = {};
   employeeList.forEach((e, i) => {
@@ -143,13 +209,33 @@ const SchedulingTab = () => {
     if (!empColorMap[id]) empColorMap[id] = COLORS[Object.keys(empColorMap).length % COLORS.length];
   });
 
-  function getShiftsForCell(colIndex: number, hour: number): Shift[] {
-    return shifts.filter((s) => {
-      const col = shiftColumnIndex(s.shiftDate, weekMonday);
-      const startHour = parseHour(s.startTime);
-      const endHour = parseHour(s.endTime);
-      return col === colIndex && hour >= startHour && hour < endHour;
-    });
+  function openWorkingHours() {
+    setHoursForm(workingHours);
+    setShowHours(true);
+  }
+
+  async function handleSaveWorkingHours() {
+    if (!canEditSchedules) {
+      toast.error('You do not have permission to change working hours.');
+      return;
+    }
+    // A time input cannot show 24:00, so an end of 00:00 means "until midnight".
+    const end = hoursForm.end === '00:00' ? '24:00' : hoursForm.end;
+    if (!hoursForm.start || !end) {
+      toast.error('Please set both a start and an end time.');
+      return;
+    }
+    if (hoursForm.start >= end) {
+      toast.error('Working hours must start before they end.');
+      return;
+    }
+    try {
+      await updateWorkingHours.mutateAsync({ start: hoursForm.start, end });
+      setShowHours(false);
+      toast.success('Working hours updated.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    }
   }
 
   async function handleAdd() {
@@ -236,13 +322,27 @@ const SchedulingTab = () => {
           >
             <ChevronRight size={16} />
           </Button>
+          {canEditSchedules && (
+            <Button
+              variant='outline'
+              size='sm'
+              className='ml-2 gap-1.5'
+              onClick={openWorkingHours}
+            >
+              <Clock size={14} /> Working Hours
+            </Button>
+          )}
           {canCreateSchedules && (
-            <Button size='sm' className='ml-2 gap-1.5' onClick={() => setShowAdd(true)}>
+            <Button size='sm' className='gap-1.5' onClick={() => setShowAdd(true)}>
               <Plus size={14} /> Add Shift
             </Button>
           )}
         </div>
       </div>
+
+      <p className='text-xs text-muted-foreground'>
+        Working hours: {formatRange(workingHours)}. Shaded rows fall outside them.
+      </p>
 
       <Card>
         <CardContent className='overflow-x-auto p-0'>
@@ -274,35 +374,42 @@ const SchedulingTab = () => {
                 Loading schedule&hellip;
               </div>
             ) : (
-              TIME_SLOTS.map(({ hour, label }) => (
-                <div key={hour} className='grid grid-cols-8 border-b border-border last:border-b-0'>
+              timeSlots.map(({ hour, label }) => (
+                <div
+                  key={hour}
+                  className={`grid grid-cols-8 border-b border-border last:border-b-0 ${
+                    isWorkingHour(hour, workingHours) ? '' : 'bg-muted/40'
+                  }`}
+                >
                   <div className='flex items-center border-r border-border px-3 py-2 text-xs text-muted-foreground'>
                     {label}
                   </div>
                   {DAY_NAMES.map((_, colIndex) => {
-                    const cellShifts = getShiftsForCell(colIndex, hour);
+                    const cellShifts = shiftsByCell.get(`${colIndex}:${hour}`) ?? [];
                     return (
                       <div
                         key={colIndex}
                         className='min-h-[48px] border-r border-border p-1 last:border-r-0'
                       >
-                        {cellShifts.map(
-                          (s) =>
-                            parseHour(s.startTime) === hour && (
-                              <button
-                                key={s._id}
-                                onClick={() => setShowDetail(s)}
-                                className={`w-full rounded-md border px-2 py-1 text-left text-[11px] font-medium transition-all hover:opacity-80 ${
-                                  empColorMap[resolveEmployeeId(s)] ?? COLORS[0]
-                                }`}
-                              >
-                                {(
-                                  resolveEmployeeName(s) ??
-                                  employeeList.find((e) => e._id === resolveEmployeeId(s))?.fullName
-                                )?.split(' ')[0] ?? '—'}
-                              </button>
-                            )
-                        )}
+                        {cellShifts.map((s) => (
+                          <button
+                            key={s._id}
+                            onClick={() => setShowDetail(s)}
+                            className={`mb-1 w-full rounded-md border px-2 py-1 text-left text-[11px] font-medium transition-all last:mb-0 hover:opacity-80 ${
+                              empColorMap[resolveEmployeeId(s)] ?? COLORS[0]
+                            }`}
+                          >
+                            <span className='block truncate'>
+                              {(
+                                resolveEmployeeName(s) ??
+                                employeeList.find((e) => e._id === resolveEmployeeId(s))?.fullName
+                              )?.split(' ')[0] ?? '—'}
+                            </span>
+                            <span className='block text-[10px] font-normal opacity-80'>
+                              {s.startTime}–{s.endTime}
+                            </span>
+                          </button>
+                        ))}
                       </div>
                     );
                   })}
@@ -394,6 +501,52 @@ const SchedulingTab = () => {
               </Button>
               <Button onClick={handleAdd} disabled={createShift.isPending}>
                 {createShift.isPending ? 'Saving…' : 'Add Shift'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Working Hours Dialog */}
+      {canEditSchedules && (
+        <Dialog open={showHours} onOpenChange={setShowHours}>
+          <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-sm'>
+            <DialogHeader>
+              <DialogTitle>Working Hours</DialogTitle>
+            </DialogHeader>
+            <div className='space-y-4'>
+              <p className='text-sm text-muted-foreground'>
+                The schedule opens on these hours. Shifts outside them are still allowed and
+                always shown.
+              </p>
+              <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+                <div>
+                  <Label>Opens *</Label>
+                  <Input
+                    type='time'
+                    value={hoursForm.start}
+                    onChange={(e) => setHoursForm({ ...hoursForm, start: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <Label>Closes *</Label>
+                  <Input
+                    type='time'
+                    value={hoursForm.end === '24:00' ? '00:00' : hoursForm.end}
+                    onChange={(e) => setHoursForm({ ...hoursForm, end: e.target.value })}
+                  />
+                </div>
+              </div>
+              <p className='text-xs text-muted-foreground'>
+                Set Closes to 12:00 AM if you are open until midnight.
+              </p>
+            </div>
+            <DialogFooter>
+              <Button variant='outline' onClick={() => setShowHours(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleSaveWorkingHours} disabled={updateWorkingHours.isPending}>
+                {updateWorkingHours.isPending ? 'Saving…' : 'Save'}
               </Button>
             </DialogFooter>
           </DialogContent>
