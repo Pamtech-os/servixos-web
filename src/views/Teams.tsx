@@ -43,6 +43,8 @@ const Teams = () => {
     return { tab: params.get('tab'), task: params.get('task') };
   });
 
+  // Permissions refetch on focus, so a revoked tab must hand over to one still visible.
+  const visibleKey = visibleTabs.map((t) => t.value).join(',');
   useEffect(() => {
     if (access.isResolving || visibleTabs.length === 0) return;
     setActiveTab((prev) => {
@@ -50,7 +52,7 @@ const Teams = () => {
       const stillVisible = visibleTabs.some((t) => t.value === wanted);
       return stillVisible && wanted ? wanted : visibleTabs[0].value;
     });
-  }, [access.isResolving]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [access.isResolving, visibleKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the open tab in the URL so Back from a sub-page (or a reload) lands on it again.
   const handleTabChange = (tab: string) => {

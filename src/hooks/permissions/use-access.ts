@@ -35,7 +35,8 @@ export function useAccess() {
     // ── Teams tabs ────────────────────────────────────────────────────────────
     canViewEmployees: can('employees.view'),
     canViewSchedules: can('schedules.view'),
-    canViewTimeTracking: can('time.view'),
+    // Time tracking reads /staff and clock history, both gated on employees.view.
+    canViewTimeTracking: can('employees.view'),
     canViewTasks: can('tasks.view'),
     // Communications is always accessible — no permission required
     canViewCommunications: true,

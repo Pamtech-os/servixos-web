@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { roles, type CreateRoleInput, type UpdateRoleInput } from '@/lib/api-client';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
+import { ME_KEY } from '@/hooks/queries/use-me';
 
 export function useCreateRole() {
   const { businessId } = useBusinessAuth();
@@ -25,6 +26,8 @@ export function useUpdateRole() {
       roles.update(businessId, id, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['roles', businessId] });
+      // The editor may have changed their own role.
+      void queryClient.invalidateQueries({ queryKey: [ME_KEY, businessId] });
     },
   });
 }
@@ -37,6 +40,8 @@ export function useDeleteRole() {
     mutationFn: (id: string) => roles.delete(businessId, id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['roles', businessId] });
+      // The editor may have changed their own role.
+      void queryClient.invalidateQueries({ queryKey: [ME_KEY, businessId] });
     },
   });
 }
