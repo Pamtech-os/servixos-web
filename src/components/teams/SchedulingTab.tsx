@@ -70,7 +70,10 @@ function buildTimeSlots(visible: WorkingHours, shifts: Shift[]) {
     startHour = Math.min(startHour, Math.floor(toMinutes(s.startTime) / 60));
     endHour = Math.max(endHour, Math.ceil(toMinutes(s.endTime) / 60));
   }
-  return Array.from({ length: Math.max(endHour - startHour, 1) }, (_, i) => {
+  // Rows are hour slots, so the closing hour gets a row too: hours 8–17 show 8 AM through
+  // 5 PM. Capped at 11 PM, because a 24:00 close would add a row for the next day.
+  const lastHour = Math.min(Math.max(endHour, startHour + 1), 23);
+  return Array.from({ length: lastHour - startHour + 1 }, (_, i) => {
     const hour = startHour + i;
     return { hour, label: formatHourLabel(hour) };
   });
