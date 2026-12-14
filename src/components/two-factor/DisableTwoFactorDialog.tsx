@@ -10,8 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { toast } from '@/components/ui/sonner';
 import CodeField from './CodeField';
 import { isCompleteCode, type TwoFactorCodeMode } from './TwoFactorCodeInput';
@@ -47,7 +47,10 @@ const DisableTwoFactorDialog = ({ open, onOpenChange }: DisableTwoFactorDialogPr
     }
     try {
       await mutation.mutateAsync({ password, code });
-      toast.success('Two-factor authentication is off');
+      toast.success('Two-factor authentication is off', {
+        description:
+          'You can now delete the Servix OS entry from your authenticator app. Its codes no longer work.',
+      });
       close();
     } catch (err) {
       const action = handleError(err);
@@ -71,16 +74,16 @@ const DisableTwoFactorDialog = ({ open, onOpenChange }: DisableTwoFactorDialogPr
           <DialogTitle>Turn off two-factor authentication</DialogTitle>
           <DialogDescription>
             Your account will be protected by your password only. Lost your phone? Use one of
-            your recovery codes instead of an app code.
+            your recovery codes instead of an app code. Afterwards, delete the Servix OS entry
+            from your authenticator app: its codes will stop working.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className='space-y-4'>
           <div className='space-y-2'>
             <Label htmlFor='two-factor-disable-password'>Current password</Label>
-            <Input
+            <PasswordInput
               id='two-factor-disable-password'
-              type='password'
               autoComplete='current-password'
               value={password}
               onChange={(e) => {

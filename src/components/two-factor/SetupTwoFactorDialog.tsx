@@ -21,8 +21,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { toast } from '@/components/ui/sonner';
 import TwoFactorCodeInput, { isCompleteCode } from './TwoFactorCodeInput';
 import RecoveryCodesPanel from './RecoveryCodesPanel';
@@ -197,9 +197,8 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
           <form onSubmit={handlePasswordSubmit} className='space-y-4'>
             <div className='space-y-2'>
               <Label htmlFor='two-factor-setup-password'>Current password</Label>
-              <Input
+              <PasswordInput
                 id='two-factor-setup-password'
-                type='password'
                 autoComplete='current-password'
                 value={password}
                 onChange={(e) => {
@@ -276,6 +275,12 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
                 <Smartphone size={12} /> On this phone? Open in authenticator app
               </a>
             </div>
+
+            <Hint>
+              Already have a Servix OS entry in your app from before? Delete it once you&apos;ve
+              added this one. The old entry stopped working when two-factor authentication was
+              turned off.
+            </Hint>
 
             <Hint>
               This QR code is valid for {Math.round(setup.expiresIn / 60)} minutes. If it runs
