@@ -56,5 +56,6 @@ export function useAccess() {
     canDeleteSchedules: can('schedules.delete'),
     canCreateTasks: can('tasks.create'),
     canEditTasks: can('tasks.edit'),
+    canDeleteTasks: can('tasks.delete'),
   };
 }
