@@ -8,9 +8,12 @@ import {
   getSocketAuthPayload,
   SOCKET_BASE_URL,
   socketAuth,
+  type CallParticipant,
+  type CallView,
   type NotificationsResult,
   type NotificationView,
 } from '@/lib/api-client';
+import { ACTIVE_CALL_KEY } from '@/hooks/queries/use-active-call';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
 import { NOTIFICATIONS_KEY, NOTIFICATIONS_UNREAD_KEY } from '@/hooks/queries/use-notifications';
 import { AI_PRIORITIES_KEY } from '@/hooks/queries/use-ai-priorities';
@@ -22,6 +25,11 @@ const SERVER_DISCONNECT_RETRY_MS = 5_000;
 interface AiSuggestionsChangedEvent {
   reason: 'job_created' | 'contract_signed' | (string & {});
   jobId?: string;
+}
+
+interface CallUpdatedEvent {
+  callId: string;
+  participants: CallParticipant[];
 }
 
 /**
@@ -45,6 +53,7 @@ export function useNotificationsSocket(onNotification: (notification: Notificati
     const listKey = [NOTIFICATIONS_KEY, businessId];
     const unreadKey = [NOTIFICATIONS_UNREAD_KEY, businessId];
     const suggestionsKey = [AI_SUGGESTIONS_KEY, businessId];
+    const activeCallKey = [ACTIVE_CALL_KEY, businessId];
 
     async function connect() {
       let authPayload;
@@ -94,6 +103,25 @@ export function useNotificationsSocket(onNotification: (notification: Notificati
         }
       });
 
+      // Team conference calls: keep the "Join call" banner and Teams button current.
+      socket.on('call_started', ({ call }: { call: CallView }) => {
+        if (call?.id) queryClient.setQueryData<CallView | null>(activeCallKey, call);
+      });
+      socket.on('call_updated', ({ callId, participants }: CallUpdatedEvent) => {
+        const current = queryClient.getQueryData<CallView | null>(activeCallKey);
+        if (current?.id === callId) {
+          queryClient.setQueryData<CallView | null>(activeCallKey, { ...current, participants });
+        } else {
+          // A call this tab has not heard of yet (e.g. it connected mid-call): fetch it.
+          void queryClient.invalidateQueries({ queryKey: activeCallKey });
+        }
+      });
+      socket.on('call_ended', ({ call }: { call: CallView }) => {
+        queryClient.setQueryData<CallView | null>(activeCallKey, (prev) =>
+          prev && prev.id !== call?.id ? prev : null
+        );
+      });
+
       // Events sent while disconnected are not replayed, so resync on every reconnect.
       let isInitialConnect = true;
       socket.on('connect', () => {
@@ -104,6 +132,7 @@ export function useNotificationsSocket(onNotification: (notification: Notificati
         void queryClient.invalidateQueries({ queryKey: unreadKey });
         void queryClient.invalidateQueries({ queryKey: listKey });
         void queryClient.invalidateQueries({ queryKey: suggestionsKey });
+        void queryClient.invalidateQueries({ queryKey: activeCallKey });
       });
 
       // A server-side disconnect (e.g. a rejected handshake) turns off socket.io's own

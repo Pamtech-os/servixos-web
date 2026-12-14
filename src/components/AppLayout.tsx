@@ -11,6 +11,7 @@ import LearnMoreDrawer from '@/components/learning/LearnMoreDrawer';
 import NotificationPopups from '@/components/notifications/NotificationPopups';
 import NewBusinessBanner from '@/components/NewBusinessBanner';
 import TwoFactorBanner from '@/components/two-factor/TwoFactorBanner';
+import ActiveCallBanner from '@/components/calls/ActiveCallBanner';
 import TrialingBanner from '@/components/TrialingBanner';
 import TrialPaymentStep from '@/components/onboarding/TrialPaymentStep';
 import StandaloneSecurityShell from '@/components/two-factor/StandaloneSecurityShell';
@@ -223,6 +224,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
             <AppHeader />
             <NewBusinessBanner />
             <TwoFactorBanner />
+            <ActiveCallBanner />
             {sub?.status === 'trialing' && sub.trialEndsAt && (
               <TrialingBanner
                 trialEndsAt={sub.trialEndsAt}
@@ -246,6 +248,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
             <AppHeader />
             <NewBusinessBanner />
             <TwoFactorBanner />
+            <ActiveCallBanner />
             {sub?.status === 'trialing' && sub.trialEndsAt && (
               <TrialingBanner
                 trialEndsAt={sub.trialEndsAt}
