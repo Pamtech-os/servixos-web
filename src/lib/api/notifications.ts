@@ -8,6 +8,7 @@ export type NotificationType =
   | 'new_booking'
   | 'contract_signed'
   | 'conference_call_started'
+  | 'support_ticket_resolved'
   | (string & {});
 
 export interface NotificationView {
@@ -29,6 +30,10 @@ export interface NotificationView {
     jobId: string | null;
     /** Set on `conference_call_started`; null for other types. Older payloads omit it. */
     callId?: string | null;
+    /** Set on `support_ticket_resolved`; null for other types. Older payloads omit it. */
+    ticketId?: string | null;
+    /** e.g. "T-1001". Set on `support_ticket_resolved`; null for other types. */
+    ticketNumber?: string | null;
   };
   readAt: string | null;
   createdAt: string;

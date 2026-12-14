@@ -87,6 +87,9 @@ export function useNotificationsSocket(onNotification: (notification: Notificati
           void queryClient.invalidateQueries({ queryKey: [AI_PRIORITIES_KEY, businessId] });
         } else if (notification.type === 'contract_signed') {
           void queryClient.invalidateQueries({ queryKey: ['contracts', businessId] });
+        } else if (notification.type === 'support_ticket_resolved') {
+          // The list and an open ticket dialog should show the new status.
+          void queryClient.invalidateQueries({ queryKey: ['support-tickets', businessId] });
         }
         // Payments and signatures settle tracked outcomes; only refetches while the panel is open.
         void queryClient.invalidateQueries({ queryKey: trackedSuggestionsKey(businessId) });
