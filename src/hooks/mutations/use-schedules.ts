@@ -1,7 +1,12 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { schedules, type CreateShiftInput, type UpdateShiftInput } from '@/lib/api-client';
+import {
+  schedules,
+  type CreateShiftInput,
+  type UpdateShiftInput,
+  type WorkingHours,
+} from '@/lib/api-client';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
 
 function invalidateScheduleQueries(
@@ -42,6 +47,19 @@ export function useDeleteShift() {
 
   return useMutation({
     mutationFn: (id: string) => schedules.delete(businessId, id),
+    onSuccess: () => {
+      invalidateScheduleQueries(queryClient, businessId);
+    },
+  });
+}
+
+/** Saves the business's working hours; the schedule grid refetches to redraw its window. */
+export function useUpdateWorkingHours() {
+  const { businessId } = useBusinessAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: WorkingHours) => schedules.updateWorkingHours(businessId, input),
     onSuccess: () => {
       invalidateScheduleQueries(queryClient, businessId);
     },
