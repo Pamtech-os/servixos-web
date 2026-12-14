@@ -15,6 +15,8 @@ import {
   Paperclip,
   X,
   Trash2,
+  FileText,
+  ExternalLink,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,7 +44,12 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { DatePicker, DateValuePicker, formatDateValue } from '@/components/ui/date-picker';
 import { cn } from '@/lib/utils';
 import { toast } from '@/components/ui/sonner';
-import { type TaskStage, type TaskPriority, type CreateTaskInput } from '@/lib/api-client';
+import {
+  type TaskStage,
+  type TaskPriority,
+  type CreateTaskInput,
+  type TaskAttachment,
+} from '@/lib/api-client';
 import ConfirmModal from '@/components/ConfirmModal';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import { useAccess } from '@/hooks/permissions/use-access';
@@ -57,6 +64,8 @@ import {
   useAddSubtask,
   useToggleSubtask,
   useDeleteTask,
+  useAddTaskAttachment,
+  useRemoveTaskAttachment,
 } from '@/hooks/mutations/use-tasks';
 
 const stages = [
@@ -80,12 +89,38 @@ const stages = [
   },
 ];
 
-interface LocalAttachment {
+interface PendingUpload {
   id: string;
   name: string;
   size: number;
-  url: string;
-  type: string;
+}
+
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+const MAX_ATTACHMENTS_PER_TASK = 20;
+
+// Mirrors the API allow-list so a wrong file is refused before it is sent.
+const ATTACHMENT_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/plain',
+  'text/csv',
+]);
+const ATTACHMENT_ACCEPT = Array.from(ATTACHMENT_MIME_TYPES).join(',');
+
+/** Only https links are opened, so a bad stored value can never run script. */
+function safeAttachmentUrl(url: string): string | null {
+  try {
+    return new URL(url).protocol === 'https:' ? url : null;
+  } catch {
+    return null;
+  }
 }
 
 function resolveAssigneeName(
@@ -139,15 +174,14 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
   const [newSubtask, setNewSubtask] = useState('');
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverStage, setDragOverStage] = useState<string | null>(null);
-  const [attachments, setAttachments] = useState<LocalAttachment[]>([]);
+  const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
+  const [attachmentToRemove, setAttachmentToRemove] = useState<TaskAttachment | null>(null);
   const [fileDragOver, setFileDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setAttachments((prev) => {
-      prev.forEach((f) => URL.revokeObjectURL(f.url));
-      return [];
-    });
+    setPendingUploads([]);
+    setAttachmentToRemove(null);
     setFileDragOver(false);
     setNewComment('');
     setNewSubtask('');
@@ -192,6 +226,9 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
   const deleteTaskMutation = useDeleteTask();
   const { canDeleteTasks } = useAccess();
   const [taskToDelete, setTaskToDelete] = useState<{ id: string; title: string } | null>(null);
+  const addAttachmentMutation = useAddTaskAttachment();
+  const removeAttachmentMutation = useRemoveTaskAttachment();
+  const savedAttachments = selectedTask?.attachments ?? [];
 
   const filteredTasks = allTasks.filter((t) => {
     if (filterDueDate !== 'all') {
@@ -300,23 +337,49 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
   };
 
   const handleFileSelect = (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    const newFiles: LocalAttachment[] = Array.from(files).map((file) => ({
-      id: `local-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      name: file.name,
-      size: file.size,
-      url: URL.createObjectURL(file),
-      type: file.type,
-    }));
-    setAttachments((prev) => [...prev, ...newFiles]);
+    if (!files || files.length === 0 || !selectedTaskId) return;
+    const taskId = selectedTaskId;
+    let room = MAX_ATTACHMENTS_PER_TASK - savedAttachments.length - pendingUploads.length;
+
+    for (const file of Array.from(files)) {
+      if (!ATTACHMENT_MIME_TYPES.has(file.type)) {
+        toast.error(`"${file.name}" is not a supported file type.`);
+        continue;
+      }
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        toast.error(`"${file.name}" is larger than 10 MB.`);
+        continue;
+      }
+      if (room <= 0) {
+        toast.error(`A task can hold at most ${MAX_ATTACHMENTS_PER_TASK} attachments.`);
+        break;
+      }
+      room--;
+
+      const pendingId = `upload-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      setPendingUploads((prev) => [...prev, { id: pendingId, name: file.name, size: file.size }]);
+      addAttachmentMutation.mutate(
+        { id: taskId, file },
+        {
+          onError: (error) =>
+            toast.error(getApiErrorMessage(error, `Failed to upload "${file.name}".`)),
+          onSettled: () => setPendingUploads((prev) => prev.filter((p) => p.id !== pendingId)),
+        }
+      );
+    }
   };
 
-  const removeAttachment = (id: string) => {
-    setAttachments((prev) => {
-      const file = prev.find((f) => f.id === id);
-      if (file) URL.revokeObjectURL(file.url);
-      return prev.filter((f) => f.id !== id);
-    });
+  const confirmRemoveAttachment = () => {
+    if (!attachmentToRemove || !selectedTaskId) return;
+    const { _id: attachmentId, filename } = attachmentToRemove;
+    setAttachmentToRemove(null);
+    removeAttachmentMutation.mutate(
+      { id: selectedTaskId, attachmentId },
+      {
+        onSuccess: () => toast.success(`Removed "${filename}".`),
+        onError: (error) => toast.error(getApiErrorMessage(error, 'Failed to remove attachment.')),
+      }
+    );
   };
 
   const confirmDeleteTask = () => {
@@ -331,6 +394,10 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
       onError: (error) => toast.error(getApiErrorMessage(error, 'Failed to delete task.')),
     });
   };
+
+  const removingAttachmentId = removeAttachmentMutation.isPending
+    ? removeAttachmentMutation.variables?.attachmentId
+    : undefined;
 
   const isOverdue = (dueDate?: string) => {
     if (!dueDate) return false;
@@ -861,6 +928,7 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
                       ref={fileInputRef}
                       type='file'
                       multiple
+                      accept={ATTACHMENT_ACCEPT}
                       className='hidden'
                       onChange={(e) => {
                         handleFileSelect(e.target.files);
@@ -868,7 +936,7 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
                       }}
                     />
 
-                    {attachments.length === 0 ? (
+                    {savedAttachments.length === 0 && pendingUploads.length === 0 ? (
                       <div
                         onDragOver={(e) => {
                           e.preventDefault();
@@ -917,22 +985,69 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
                         >
                           Drop more files here
                         </div>
-                        {attachments.map((file) => (
+                        {savedAttachments.map((file) => {
+                          const href = safeAttachmentUrl(file.url);
+                          const isImage = file.mimeType.startsWith('image/');
+                          const isRemoving = removingAttachmentId === file._id;
+                          return (
+                            <div
+                              key={file._id}
+                              className={cn(
+                                'flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2',
+                                isRemoving && 'opacity-50'
+                              )}
+                            >
+                              {isImage && href ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={href}
+                                  alt=''
+                                  className='h-8 w-8 shrink-0 rounded object-cover'
+                                />
+                              ) : (
+                                <FileText size={14} className='shrink-0 text-muted-foreground' />
+                              )}
+                              {href ? (
+                                <a
+                                  href={href}
+                                  target='_blank'
+                                  rel='noopener noreferrer'
+                                  title={`Open ${file.filename}`}
+                                  className='flex min-w-0 flex-1 items-center gap-1 text-xs hover:underline'
+                                >
+                                  <span className='truncate'>{file.filename}</span>
+                                  <ExternalLink size={10} className='shrink-0 text-muted-foreground' />
+                                </a>
+                              ) : (
+                                <span className='flex-1 truncate text-xs'>{file.filename}</span>
+                              )}
+                              <span className='shrink-0 text-[10px] text-muted-foreground'>
+                                {formatFileSize(file.filesizeBytes)}
+                              </span>
+                              <button
+                                type='button'
+                                aria-label={`Remove ${file.filename}`}
+                                disabled={isRemoving}
+                                onClick={() => setAttachmentToRemove(file)}
+                                className='shrink-0 text-muted-foreground hover:text-foreground disabled:pointer-events-none'
+                              >
+                                {isRemoving ? (
+                                  <Loader2 size={12} className='animate-spin' />
+                                ) : (
+                                  <X size={12} />
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
+                        {pendingUploads.map((file) => (
                           <div
                             key={file.id}
-                            className='flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2'
+                            className='flex items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-muted-foreground'
                           >
-                            <Paperclip size={12} className='shrink-0 text-muted-foreground' />
+                            <Loader2 size={12} className='shrink-0 animate-spin' />
                             <span className='flex-1 truncate text-xs'>{file.name}</span>
-                            <span className='shrink-0 text-[10px] text-muted-foreground'>
-                              {formatFileSize(file.size)}
-                            </span>
-                            <button
-                              onClick={() => removeAttachment(file.id)}
-                              className='shrink-0 text-muted-foreground hover:text-foreground'
-                            >
-                              <X size={12} />
-                            </button>
+                            <span className='shrink-0 text-[10px]'>Uploading…</span>
                           </div>
                         ))}
                       </div>
@@ -1034,6 +1149,19 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
         }
         confirmLabel='Delete task'
         onConfirm={confirmDeleteTask}
+      />
+
+      <ConfirmModal
+        open={!!attachmentToRemove}
+        onOpenChange={(open) => !open && setAttachmentToRemove(null)}
+        title='Remove attachment?'
+        description={
+          attachmentToRemove
+            ? `"${attachmentToRemove.filename}" will be removed from this task and deleted.`
+            : undefined
+        }
+        confirmLabel='Remove'
+        onConfirm={confirmRemoveAttachment}
       />
     </div>
   );

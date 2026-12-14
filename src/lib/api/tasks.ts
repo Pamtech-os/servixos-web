@@ -1,4 +1,5 @@
 import { protectedGet, protectedRequest } from './core';
+import { protectedMultipartUpload } from './files';
 import type { PaginationMeta } from '@/lib/pagination';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -11,7 +12,9 @@ export type TaskActivityType =
   | 'task_deleted'
   | 'comment_added'
   | 'subtask_added'
-  | 'subtask_updated';
+  | 'subtask_updated'
+  | 'attachment_added'
+  | 'attachment_removed';
 
 export interface TaskSubtask {
   _id: string;
@@ -27,6 +30,16 @@ export interface TaskComment {
   createdAt: string;
 }
 
+export interface TaskAttachment {
+  _id: string;
+  url: string;
+  filename: string;
+  mimeType: string;
+  filesizeBytes: number;
+  uploadedBy?: string;
+  uploadedAt: string;
+}
+
 export interface Task {
   _id: string;
   businessId: string;
@@ -38,6 +51,7 @@ export interface Task {
   dueDate?: string;
   subtasks: TaskSubtask[];
   comments: TaskComment[];
+  attachments?: TaskAttachment[];
   deletedAt?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -58,6 +72,7 @@ export interface TaskActivity {
     content?: string;
     subtaskId?: string;
     completed?: boolean;
+    filename?: string;
   };
   createdAt: string;
   updatedAt: string;
@@ -150,6 +165,15 @@ export const tasks = {
 
   addSubtask: (businessId: string, id: string, title: string): Promise<Task> =>
     protectedRequest<Task>('POST', `/tasks/${id}/subtasks`, businessId, { title }),
+
+  addAttachment: (businessId: string, id: string, file: File): Promise<Task> => {
+    const form = new FormData();
+    form.append('file', file);
+    return protectedMultipartUpload<Task>(`/tasks/${id}/attachments`, businessId, form);
+  },
+
+  removeAttachment: (businessId: string, id: string, attachmentId: string): Promise<Task> =>
+    protectedRequest<Task>('DELETE', `/tasks/${id}/attachments/${attachmentId}`, businessId),
 
   toggleSubtask: (
     businessId: string,
