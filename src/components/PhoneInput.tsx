@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n, type useT } from '@/i18n/I18nProvider';
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { ChevronDown, Search, X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -57,9 +58,6 @@ const POPULAR: CountryCode[] = [
   'US', 'GB', 'CA', 'AU', 'NG', 'IN', 'ZA', 'GH', 'KE',
   'AE', 'SG', 'DE', 'FR', 'BR', 'MX', 'PK', 'BD', 'PH',
 ];
-const POPULAR_COUNTRIES = POPULAR.map((c) => ALL_COUNTRIES.find((a) => a.code === c)).filter(
-  Boolean
-) as Country[];
 
 // ─── Exported helpers ─────────────────────────────────────────────────────────
 
@@ -81,31 +79,33 @@ export const emptyPhone = (country: CountryCode = 'US'): PhoneValue => ({
  * Returns a human-readable validation error or null if valid.
  * Handles edge cases: empty, too short, too long, wrong format for country.
  */
-export const phoneError = (phone: PhoneValue): string | null => {
+type Translate = ReturnType<typeof useT>;
+
+export const phoneError = (phone: PhoneValue, t: Translate): string | null => {
   const digits = phone.nationalNumber.replace(/\D/g, '');
-  if (!digits) return 'Phone number is required';
-  if (digits.length < 3) return 'Phone number is too short';
+  if (!digits) return t('phone.required');
+  if (digits.length < 3) return t('phone.tooShort');
   try {
     // parsePhoneNumberWithError throws ParseError with .message for specific cases
     const parsed = parsePhoneNumberWithError(phone.nationalNumber, phone.country);
-    if (!parsed) return 'Invalid phone number';
-    if (!parsed.isValid()) return 'Invalid phone number for the selected country';
+    if (!parsed) return t('phone.invalid');
+    if (!parsed.isValid()) return t('phone.invalidForCountry');
     return null;
   } catch (err) {
     if (err instanceof Error) {
       const msg = err.message;
-      if (msg === 'TOO_SHORT') return 'Phone number is too short';
-      if (msg === 'TOO_LONG') return 'Phone number is too long';
-      if (msg === 'NOT_A_NUMBER') return 'That does not look like a phone number';
-      if (msg === 'INVALID_COUNTRY') return 'Invalid country selected';
+      if (msg === 'TOO_SHORT') return t('phone.tooShort');
+      if (msg === 'TOO_LONG') return t('phone.tooLong');
+      if (msg === 'NOT_A_NUMBER') return t('phone.notANumber');
+      if (msg === 'INVALID_COUNTRY') return t('phone.invalidCountry');
     }
-    return 'Invalid phone number';
+    return t('phone.invalid');
   }
 };
 
 /** Like `phoneError`, but an empty number is fine (for optional phone fields). */
-export const optionalPhoneError = (phone: PhoneValue): string | null =>
-  phone.nationalNumber.replace(/\D/g, '') ? phoneError(phone) : null;
+export const optionalPhoneError = (phone: PhoneValue, t: Translate): string | null =>
+  phone.nationalNumber.replace(/\D/g, '') ? phoneError(phone, t) : null;
 
 /**
  * Builds a PhoneValue from a stored number so it can be edited.
@@ -217,17 +217,33 @@ const PhoneInput = ({
   id = 'phone-input',
   allowedCountries,
 }: PhoneInputProps) => {
+  const { t, language } = useI18n();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
+  // Country names in the app language, re-sorted for that language's alphabet.
+  const localized = useMemo(() => {
+    let names: Intl.DisplayNames | null = null;
+    try {
+      names = new Intl.DisplayNames([language], { type: 'region' });
+    } catch {
+      return ALL_COUNTRIES;
+    }
+    return ALL_COUNTRIES.map((c) => ({ ...c, name: names?.of(c.code) ?? c.name })).sort((a, b) =>
+      a.name.localeCompare(b.name, language)
+    );
+  }, [language]);
+  // Hash map for O(1) lookups of the popular countries by code.
+  const popularCountries = useMemo(() => {
+    const byCode = new Map(localized.map((c) => [c.code, c]));
+    return POPULAR.map((code) => byCode.get(code)).filter((c): c is Country => Boolean(c));
+  }, [localized]);
   const countries = useMemo(
     () =>
-      allowedCountries
-        ? ALL_COUNTRIES.filter((c) => allowedCountries.includes(c.code))
-        : ALL_COUNTRIES,
-    [allowedCountries]
+      allowedCountries ? localized.filter((c) => allowedCountries.includes(c.code)) : localized,
+    [allowedCountries, localized]
   );
   const selected = countries.find((c) => c.code === value.country) ?? countries[0];
 
@@ -329,13 +345,14 @@ const PhoneInput = ({
                     ref={searchRef}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder='Search country or dial code...'
+                    placeholder={t('phone.search')}
                     className='flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/80 dark:placeholder:text-muted-foreground/60'
                   />
                   {search && (
                     <button
                       type='button'
                       onClick={() => setSearch('')}
+                      aria-label={t('phone.clearSearch')}
                       className='text-muted-foreground transition-colors hover:text-foreground'
                     >
                       <X size={12} />
@@ -348,7 +365,7 @@ const PhoneInput = ({
                     /* ── Search results ── */
                     filtered.length === 0 ? (
                       <p className='px-3 py-5 text-center text-sm text-muted-foreground'>
-                        No countries found
+                        {t('phone.noCountries')}
                       </p>
                     ) : (
                       filtered.map((c) => (
@@ -373,8 +390,8 @@ const PhoneInput = ({
                       ))
                     ) : (
                     <>
-                      <SectionLabel>Popular</SectionLabel>
-                      {POPULAR_COUNTRIES.map((c) => (
+                      <SectionLabel>{t('phone.popular')}</SectionLabel>
+                      {popularCountries.map((c) => (
                         <CountryRow
                           key={`pop-${c.code}`}
                           country={c}
@@ -383,8 +400,8 @@ const PhoneInput = ({
                         />
                       ))}
                       <div className='mx-3 my-1 border-t border-border' />
-                      <SectionLabel>All countries</SectionLabel>
-                      {ALL_COUNTRIES.map((c) => (
+                      <SectionLabel>{t('phone.allCountries')}</SectionLabel>
+                      {localized.map((c) => (
                         <CountryRow
                           key={`all-${c.code}`}
                           country={c}
@@ -409,7 +426,7 @@ const PhoneInput = ({
             inputMode='tel'
             value={value.nationalNumber}
             onChange={(e) => handlePhoneInput(e.target.value)}
-            placeholder='Phone number'
+            placeholder={t('phone.placeholder')}
             autoComplete='tel-national'
             className={`pe-8 ${error ? 'border-destructive' : ''}`}
           />
@@ -435,7 +452,7 @@ const PhoneInput = ({
       {/* Format hint */}
       {!error && value.nationalNumber && !value.isValid && (
         <p className='text-[10px] font-medium text-destructive'>
-          Enter a valid phone number for {selected.name}
+          {t('phone.enterValid', { country: selected.name })}
         </p>
       )}
     </div>

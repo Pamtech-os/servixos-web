@@ -1,5 +1,7 @@
 'use client';
 
+import { rich } from '@/i18n/rich';
+import { useI18n } from '@/i18n/I18nProvider';
 import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -18,12 +20,12 @@ export interface WelcomePlanModalProps {
   features?: string[];
 }
 
-const DEFAULT_FEATURES = [
-  'Full access to all platform features',
-  'Priority customer support',
-  'Advanced analytics & AI insights',
-  'Unlimited team collaboration',
-];
+const DEFAULT_FEATURE_KEYS = [
+  'subModals.feature1',
+  'subModals.feature2',
+  'subModals.feature3',
+  'subModals.feature4',
+] as const;
 
 const CONFETTI_COLORS = [
   'bg-yellow-400',
@@ -40,8 +42,10 @@ const WelcomePlanModal = ({
   open,
   onOpenChange,
   planName = 'Starter',
-  features = DEFAULT_FEATURES,
+  features: featuresProp,
 }: WelcomePlanModalProps) => {
+  const { t } = useI18n();
+  const features = featuresProp ?? DEFAULT_FEATURE_KEYS.map((key) => t(key));
   const confetti = useMemo(
     () =>
       Array.from({ length: 28 }, (_, i) => ({
@@ -70,9 +74,11 @@ const WelcomePlanModal = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='overflow-hidden border-0 bg-transparent p-0 shadow-none max-w-[500px] [&>button]:hidden'>
-        <DialogTitle className='sr-only'>Welcome to {planName}</DialogTitle>
+        <DialogTitle className='sr-only'>
+          {t('subModals.welcomeSrTitle', { plan: planName })}
+        </DialogTitle>
         <DialogDescription className='sr-only'>
-          Your {planName} subscription is now active. Enjoy full access.
+          {t('subModals.welcomeSr', { plan: planName })}
         </DialogDescription>
 
         <AnimatePresence>
@@ -222,7 +228,7 @@ const WelcomePlanModal = ({
                 >
                   <span className='inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary'>
                     <Sparkles className='h-3 w-3' />
-                    You&apos;re all set
+                    {t('subModals.allSet')}
                   </span>
                 </motion.div>
 
@@ -232,8 +238,9 @@ const WelcomePlanModal = ({
                   transition={{ delay: 0.26 }}
                   className='mb-2 text-2xl font-bold tracking-tight'
                 >
-                  Welcome to{' '}
-                  <span className='gradient-text'>{planName}</span>!
+                  {rich(t('subModals.welcomeTo'), {
+                    plan: <span className='gradient-text'>{planName}</span>,
+                  })}
                 </motion.h2>
 
                 <motion.p
@@ -242,9 +249,9 @@ const WelcomePlanModal = ({
                   transition={{ delay: 0.32 }}
                   className='mb-5 text-sm leading-relaxed text-muted-foreground'
                 >
-                  Your subscription is now{' '}
-                  <strong className='text-emerald-500'>active</strong>. Everything is unlocked —
-                  let&apos;s build something great.
+                  {rich(t('subModals.nowActive'), {
+                    active: <strong className='text-emerald-500'>{t('subModals.active')}</strong>,
+                  })}
                 </motion.p>
 
                 <motion.ul
@@ -281,7 +288,7 @@ const WelcomePlanModal = ({
                   >
                     <span className='relative z-10 flex items-center justify-center gap-2 font-semibold'>
                       <Rocket className='h-4 w-4' />
-                      Start exploring
+                      {t('subModals.startExploring')}
                     </span>
                     <motion.span
                       className='absolute inset-0 pointer-events-none'

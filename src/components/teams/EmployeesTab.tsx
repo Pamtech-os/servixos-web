@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -94,6 +95,7 @@ function formatDate(value?: string): string {
 
 
 const EmployeesTab = () => {
+  const t = useT();
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -175,7 +177,7 @@ const EmployeesTab = () => {
       return null;
     }
 
-    const phoneProblem = optionalPhoneError(form.phone);
+    const phoneProblem = optionalPhoneError(form.phone, t);
     setPhoneErr(phoneProblem);
     if (phoneProblem) {
       toast.error('Please enter a valid phone number.');

@@ -5,6 +5,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ChangeEvent,
 } from 'react';
+import { useT } from '@/i18n/I18nProvider';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Send,
@@ -96,10 +97,11 @@ const EMOJI_LIST = [
 ];
 
 const MessageStatusIcon = ({ status }: { status: ChatMessageStatus }) => {
+  const t = useT();
   if (status === 'failed') {
     return (
       <span className='inline-flex items-center gap-0.5 text-destructive'>
-        <AlertCircle size={12} className='shrink-0' /> Not sent
+        <AlertCircle size={12} className='shrink-0' /> {t('chat.notSent')}
       </span>
     );
   }
@@ -134,13 +136,15 @@ const TypingDots = () => (
 const ChatUI = ({
   messages,
   onSendMessage,
-  clientName = 'Client',
+  clientName,
   isClientOnline = false,
   className = '',
   onTypingStart,
   onTypingStop,
   typingIndicatorText,
 }: ChatUIProps) => {
+  const t = useT();
+  const displayName = clientName ?? t('chat.client');
   const [input, setInput] = useState('');
   const [attachment, setAttachment] = useState<File | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -181,7 +185,7 @@ const ChatUI = ({
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 10 * 1024 * 1024) {
-        toast.error('File too large', { description: 'Maximum file size is 10MB.' });
+        toast.error(t('chat.fileTooLarge'), { description: t('chat.maxFileSize') });
         return;
       }
       setAttachment(file);
@@ -211,7 +215,7 @@ const ChatUI = ({
         <div className='relative'>
           <Avatar className='h-9 w-9'>
             <AvatarFallback className='gradient-bg text-xs font-bold text-primary-foreground'>
-              {clientName
+              {displayName
                 .split(' ')
                 .map((n) => n[0])
                 .join('')}
@@ -224,9 +228,9 @@ const ChatUI = ({
           />
         </div>
         <div>
-          <p className='text-sm font-semibold'>{clientName}</p>
+          <p className='text-sm font-semibold'>{displayName}</p>
           <p className={`text-xs ${isClientOnline ? 'text-emerald-500' : 'text-muted-foreground'}`}>
-            {isClientOnline ? 'Online' : 'Offline'}
+            {isClientOnline ? t('chat.online') : t('chat.offline')}
           </p>
         </div>
       </div>
@@ -343,6 +347,7 @@ const ChatUI = ({
           <span className='text-xs truncate flex-1'>{attachment.name}</span>
           <button
             onClick={() => setAttachment(null)}
+            aria-label={t('chat.removeAttachment')}
             className='text-muted-foreground hover:text-foreground'
           >
             <X size={14} />
@@ -365,6 +370,7 @@ const ChatUI = ({
             size='icon'
             className='shrink-0 h-9 w-9 text-muted-foreground hover:text-foreground'
             onClick={() => fileInputRef.current?.click()}
+            aria-label={t('chat.attachFile')}
           >
             <Paperclip size={16} />
           </Button>
@@ -373,6 +379,7 @@ const ChatUI = ({
               <Button
                 variant='ghost'
                 size='icon'
+                aria-label={t('chat.addEmoji')}
                 className='shrink-0 h-9 w-9 text-muted-foreground hover:text-foreground'
               >
                 <Smile size={16} />
@@ -399,7 +406,7 @@ const ChatUI = ({
             onBlur={() => {
               if (!input.trim()) onTypingStop?.();
             }}
-            placeholder='Type a message...'
+            placeholder={t('chat.typeMessage')}
             className='flex-1 border-0 bg-muted/50 focus-visible:ring-1'
             maxLength={5000}
           />
@@ -410,6 +417,7 @@ const ChatUI = ({
                 handleSend();
               }}
               disabled={sendDisabled}
+              aria-label={t('chat.send')}
               className='gradient-bg h-9 w-9 rounded-full text-primary-foreground shadow-md transition-shadow hover:shadow-lg'
             >
               <Send size={16} />

@@ -1,5 +1,7 @@
 'use client';
 
+import { rich } from '@/i18n/rich';
+import { useI18n } from '@/i18n/I18nProvider';
 import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -24,24 +26,28 @@ export interface UpgradePlanModalProps {
   onLater?: () => void;
 }
 
-const DEFAULT_BENEFITS = [
-  'Unlock all premium features',
-  'Priority support, 24/7',
-  'Advanced analytics & reports',
-  'Unlimited team members',
-];
+const DEFAULT_BENEFIT_KEYS = [
+  'subModals.benefit1',
+  'subModals.benefit2',
+  'subModals.benefit3',
+  'subModals.benefit4',
+] as const;
 
 const UpgradePlanModal = ({
   open,
   onOpenChange,
-  featureName = 'this feature',
-  currentPlan = 'Free',
+  featureName: featureNameProp,
+  currentPlan: currentPlanProp,
   requiredPlan = 'Pro',
-  benefits = DEFAULT_BENEFITS,
+  benefits: benefitsProp,
   canUpgrade = true,
   onUpgrade,
   onLater,
 }: UpgradePlanModalProps) => {
+  const { t } = useI18n();
+  const featureName = featureNameProp ?? t('subModals.thisFeature');
+  const currentPlan = currentPlanProp ?? t('subModals.free');
+  const benefits = benefitsProp ?? DEFAULT_BENEFIT_KEYS.map((key) => t(key));
   const particles = useMemo(
     () =>
       Array.from({ length: 18 }).map((_, i) => ({
@@ -68,9 +74,9 @@ const UpgradePlanModal = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='p-0 overflow-hidden border-0 max-w-[480px] bg-transparent shadow-none [&>button]:hidden'>
-        <DialogTitle className='sr-only'>Upgrade required</DialogTitle>
+        <DialogTitle className='sr-only'>{t('subModals.upgradeRequired')}</DialogTitle>
         <DialogDescription className='sr-only'>
-          Upgrade your plan to unlock {featureName}.
+          {t('subModals.upgradeToUnlock', { feature: featureName })}
         </DialogDescription>
 
         <AnimatePresence>
@@ -86,7 +92,7 @@ const UpgradePlanModal = ({
               <button
                 onClick={() => onOpenChange(false)}
                 className='absolute top-4 end-4 z-30 w-8 h-8 rounded-full flex items-center justify-center bg-background/60 backdrop-blur-md border border-border/50 text-muted-foreground hover:text-foreground hover:bg-background/90 transition-all hover:scale-110'
-                aria-label='Close'
+                aria-label={t('subModals.close')}
               >
                 <X className='w-4 h-4' />
               </button>
@@ -255,7 +261,9 @@ const UpgradePlanModal = ({
                   transition={{ delay: 0.3 }}
                   className='text-2xl font-bold tracking-tight mb-2'
                 >
-                  Unlock <span className='gradient-text'>{featureName}</span>
+                  {rich(t('subModals.unlock'), {
+                    feature: <span className='gradient-text'>{featureName}</span>,
+                  })}
                 </motion.h2>
 
                 <motion.p
@@ -264,12 +272,12 @@ const UpgradePlanModal = ({
                   transition={{ delay: 0.35 }}
                   className='text-sm text-muted-foreground leading-relaxed mb-5'
                 >
-                  This feature is part of the{' '}
-                  <strong className='text-foreground'>{requiredPlan}</strong>{' '}
-                  plan.{' '}
+                  {rich(t('subModals.partOfPlan'), {
+                    plan: <strong className='text-foreground'>{requiredPlan}</strong>,
+                  })}{' '}
                   {canUpgrade
-                    ? 'Upgrade now to unlock its full power — and a lot more.'
-                    : `Ask the business owner to upgrade to ${requiredPlan}.`}
+                    ? t('subModals.upgradeNow')
+                    : t('subModals.askOwnerUpgrade', { plan: requiredPlan })}
                 </motion.p>
 
                 <motion.ul
@@ -314,7 +322,7 @@ const UpgradePlanModal = ({
                     }}
                     className='sm:flex-1'
                   >
-                    {canUpgrade ? 'Cancel' : 'Got it'}
+                    {canUpgrade ? t('subModals.cancel') : t('subModals.gotIt')}
                   </Button>
 
                   {canUpgrade && (
@@ -323,7 +331,7 @@ const UpgradePlanModal = ({
                       className='sm:flex-1 relative overflow-hidden group gradient-bg text-white border-0 hover:opacity-100 hover:scale-[1.02] transition-all duration-300 shadow-lg hover:shadow-xl glow-shadow'
                     >
                       <span className='relative z-10 flex items-center justify-center gap-2 font-semibold'>
-                        Upgrade to {requiredPlan}
+                        {t('subModals.upgradeTo', { plan: requiredPlan })}
                         <motion.span
                           animate={{ x: [0, 4, 0] }}
                           transition={{
