@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n, type useT } from '@/i18n/I18nProvider';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -39,7 +40,7 @@ import {
   type LaunchCountry,
 } from '@/lib/api-client';
 import { pathForOnboardingStep, pendingPin } from '@/lib/onboarding-route';
-import { NAME_CHARS_MESSAGE, isValidPersonName, sanitizePersonName } from '@/lib/person-name';
+import { isValidPersonName, sanitizePersonName } from '@/lib/person-name';
 import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
 import servixLogo from '@/assets/servix-logo.png';
 // Light mode disabled — app is dark-only.
@@ -57,17 +58,17 @@ import type { PhoneValue } from '@/components/PhoneInput';
 
 const ONBOARDING_KEY = 'servixos-onboarding';
 
-const COUNTRY_LABELS: Record<LaunchCountry, { name: string; flag: string }> = {
-  NG: { name: 'Nigeria', flag: '🇳🇬' },
-  GH: { name: 'Ghana', flag: '🇬🇭' },
-  GB: { name: 'United Kingdom', flag: '🇬🇧' },
-  US: { name: 'United States', flag: '🇺🇸' },
-  CA: { name: 'Canada', flag: '🇨🇦' },
-  OM: { name: 'Oman', flag: '🇴🇲' },
+const COUNTRY_FLAGS: Record<LaunchCountry, string> = {
+  NG: '🇳🇬',
+  GH: '🇬🇭',
+  GB: '🇬🇧',
+  US: '🇺🇸',
+  CA: '🇨🇦',
+  OM: '🇴🇲',
 };
 
 // The whole journey, so users see where account creation sits.
-const PHASES = ['Your Account', 'AI Business Setup', 'Free Trial'];
+const PHASES = ['signup.phaseAccount', 'signup.phaseSetup', 'signup.phaseTrial'] as const;
 
 type SignupStage = 'form' | 'verifyEmail' | 'pin' | 'resuming';
 
@@ -105,22 +106,26 @@ const ALL_REG_FIELDS: readonly RegField[] = [
   'confirmPassword',
 ];
 
-const getRegistrationErrors = (reg: RegistrationForm, phone: PhoneValue): RegErrors => {
+const getRegistrationErrors = (
+  reg: RegistrationForm,
+  phone: PhoneValue,
+  t: ReturnType<typeof useT>
+): RegErrors => {
   const errs: RegErrors = {};
-  if (!reg.firstName.trim()) errs.firstName = 'First name is required';
-  else if (!isValidPersonName(reg.firstName)) errs.firstName = `First name ${NAME_CHARS_MESSAGE}`;
-  if (!reg.lastName.trim()) errs.lastName = 'Last name is required';
-  else if (!isValidPersonName(reg.lastName)) errs.lastName = `Last name ${NAME_CHARS_MESSAGE}`;
-  if (!reg.email.trim()) errs.email = 'Email is required';
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reg.email.trim())) errs.email = 'Invalid email';
+  if (!reg.firstName.trim()) errs.firstName = t('signup.firstNameRequired');
+  else if (!isValidPersonName(reg.firstName)) errs.firstName = t('signup.firstNameChars');
+  if (!reg.lastName.trim()) errs.lastName = t('signup.lastNameRequired');
+  else if (!isValidPersonName(reg.lastName)) errs.lastName = t('signup.lastNameChars');
+  if (!reg.email.trim()) errs.email = t('auth.emailRequired');
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reg.email.trim())) errs.email = t('auth.emailInvalid');
   const phoneErr = getPhoneError(phone);
   if (phoneErr) errs.phone = phoneErr;
-  if (!reg.password) errs.password = 'Password is required';
-  else if (reg.password.length < 10) errs.password = 'Minimum 10 characters';
-  else if (!/[A-Z]/.test(reg.password)) errs.password = 'Must contain at least one uppercase letter';
-  else if (!/\d/.test(reg.password)) errs.password = 'Must contain at least one number';
-  if (!reg.confirmPassword) errs.confirmPassword = 'Please confirm your password';
-  else if (reg.password !== reg.confirmPassword) errs.confirmPassword = 'Passwords do not match';
+  if (!reg.password) errs.password = t('auth.passwordRequired');
+  else if (reg.password.length < 10) errs.password = t('auth.minLength');
+  else if (!/[A-Z]/.test(reg.password)) errs.password = t('auth.needsUppercase');
+  else if (!/\d/.test(reg.password)) errs.password = t('auth.needsNumber');
+  if (!reg.confirmPassword) errs.confirmPassword = t('auth.confirmRequired');
+  else if (reg.password !== reg.confirmPassword) errs.confirmPassword = t('auth.mismatch');
   return errs;
 };
 
@@ -159,6 +164,11 @@ const shuffleArray = (arr: number[]) => {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 const Signup = () => {
+  const { t, language } = useI18n();
+  const countryNames = useMemo(
+    () => new Intl.DisplayNames([language], { type: 'region' }),
+    [language]
+  );
   const router = useRouter();
   const { setSession, auth: authState, isHydrated } = useAuth();
   const [stage, setStage] = useState<SignupStage>('resuming');
@@ -196,7 +206,7 @@ const Signup = () => {
 
   const pinLoading = setPinMutation.isPending;
   const currentPin = pinPhase === 'create' ? pin : confirmPin;
-  const liveRegErrors = useMemo(() => getRegistrationErrors(reg, phone), [reg, phone]);
+  const liveRegErrors = useMemo(() => getRegistrationErrors(reg, phone, t), [reg, phone, t]);
   const canSubmitRegistration = Object.keys(liveRegErrors).length === 0;
   const regError = (field: RegField) =>
     inputNotices[field] ?? (touched[field] ? liveRegErrors[field] : undefined);
@@ -228,7 +238,7 @@ const Signup = () => {
         .then((status) => {
           if (status.nextStep === 'set_pin') {
             setStage('pin');
-            toast.info('Welcome back!', { description: 'Continue setting up your security PIN.' });
+            toast.info(t('signup.welcomeBack'), { description: t('signup.continuePin') });
           } else {
             router.replace(pathForOnboardingStep(status.nextStep));
           }
@@ -247,8 +257,8 @@ const Signup = () => {
         lastName: saved.lastName ?? '',
       }));
       setStage('form');
-      toast.info('Your signup expired', {
-        description: 'It wasn’t verified within 24 hours. Please fill in your details again.',
+      toast.info(t('signup.expired'), {
+        description: t('signup.expiredBody'),
       });
       return;
     }
@@ -260,12 +270,12 @@ const Signup = () => {
         lastName: saved.lastName ?? '',
       }));
       setStage('verifyEmail');
-      toast.info('Welcome back!', { description: 'Please verify your email to continue.' });
+      toast.info(t('signup.welcomeBack'), { description: t('signup.verifyToContinue') });
       return;
     }
 
     setStage('form');
-  }, [isHydrated, stage, authState.isLoggedIn, authState.user?.businessId, router]);
+  }, [isHydrated, stage, authState.isLoggedIn, authState.user?.businessId, router, t]);
 
   // ─── PIN ────────────────────────────────────────────────────────────────────
 
@@ -317,7 +327,7 @@ const Signup = () => {
     if (pinPhase === 'confirm' && confirmPin.length === 4) {
       if (pin.join('') !== confirmPin.join('')) {
         const timer = setTimeout(() => {
-          setPinError('PINs do not match. Try again.');
+          setPinError(t('signup.pinMismatch'));
           resetPin();
         }, 400);
         return () => clearTimeout(timer);
@@ -331,7 +341,7 @@ const Signup = () => {
           pendingPin.set(pinValue);
           clearProgress();
           resetPin();
-          toast.success('PIN created!', { description: "Now let's build your business together." });
+          toast.success(t('signup.pinCreated'), { description: t('signup.pinCreatedBody') });
           router.push('/onboarding');
         } catch (err) {
           resetPin();
@@ -354,10 +364,14 @@ const Signup = () => {
   const handleNameChange = (field: 'firstName' | 'lastName', raw: string) => {
     const clean = sanitizePersonName(raw);
     setReg((p) => ({ ...p, [field]: clean }));
-    const label = field === 'firstName' ? 'First name' : 'Last name';
     setInputNotices((prev) => {
       const { [field]: _removed, ...rest } = prev;
-      return clean === raw ? rest : { ...rest, [field]: `${label} ${NAME_CHARS_MESSAGE}` };
+      return clean === raw
+        ? rest
+        : {
+            ...rest,
+            [field]: t(field === 'firstName' ? 'signup.firstNameChars' : 'signup.lastNameChars'),
+          };
     });
   };
 
@@ -384,7 +398,7 @@ const Signup = () => {
         password: reg.password,
         confirmPassword: reg.confirmPassword,
       });
-      toast.success('Check your email for a verification code.');
+      toast.success(t('signup.checkEmail'));
       saveProgress({
         email: reg.email.trim(),
         firstName: reg.firstName,
@@ -398,7 +412,7 @@ const Signup = () => {
   };
 
   const handleEmailVerified = () => {
-    toast.success('Email verified!', { description: 'Now set up your security PIN.' });
+    toast.success(t('signup.emailVerified'), { description: t('signup.setUpPin') });
     setStage('pin');
   };
 
@@ -414,11 +428,11 @@ const Signup = () => {
       <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
         <div className='space-y-1.5'>
           <Label htmlFor='firstName' className='flex items-center gap-1.5 text-xs'>
-            <User size={12} /> First Name
+            <User size={12} /> {t('signup.firstName')}
           </Label>
           <Input
             id='firstName'
-            placeholder='John'
+            placeholder={t('signup.firstNamePlaceholder')}
             value={reg.firstName}
             onChange={(e) => handleNameChange('firstName', e.target.value)}
             autoComplete='given-name'
@@ -432,11 +446,11 @@ const Signup = () => {
         </div>
         <div className='space-y-1.5'>
           <Label htmlFor='lastName' className='flex items-center gap-1.5 text-xs'>
-            <User size={12} /> Last Name
+            <User size={12} /> {t('signup.lastName')}
           </Label>
           <Input
             id='lastName'
-            placeholder='Doe'
+            placeholder={t('signup.lastNamePlaceholder')}
             value={reg.lastName}
             onChange={(e) => handleNameChange('lastName', e.target.value)}
             autoComplete='family-name'
@@ -452,7 +466,7 @@ const Signup = () => {
 
       <div className='space-y-1.5'>
         <Label htmlFor='email' className='flex items-center gap-1.5 text-xs'>
-          <Mail size={12} /> Email
+          <Mail size={12} /> {t('auth.email')}
         </Label>
         <Input
           id='email'
@@ -469,7 +483,7 @@ const Signup = () => {
 
       <div className='space-y-1.5'>
         <Label htmlFor='country' className='flex items-center gap-1.5 text-xs'>
-          <Globe2 size={12} /> Country
+          <Globe2 size={12} /> {t('signup.country')}
         </Label>
         <Select value={country} onValueChange={handleCountryChange}>
           <SelectTrigger id='country'>
@@ -478,8 +492,8 @@ const Signup = () => {
           <SelectContent>
             {LAUNCH_COUNTRIES.map((code) => (
               <SelectItem key={code} value={code}>
-                <span className='me-2'>{COUNTRY_LABELS[code].flag}</span>
-                {COUNTRY_LABELS[code].name}
+                <span className='me-2'>{COUNTRY_FLAGS[code]}</span>
+                {countryNames.of(code) ?? code}
               </SelectItem>
             ))}
           </SelectContent>
@@ -488,7 +502,7 @@ const Signup = () => {
 
       <div className='space-y-1.5'>
         <Label className='flex items-center gap-1.5 text-xs'>
-          <Phone size={12} /> Phone Number
+          <Phone size={12} /> {t('signup.phone')}
         </Label>
         {/* PhoneInput has no onBlur; focusout bubbles, so leaving the whole widget marks it touched. */}
         <div
@@ -509,7 +523,7 @@ const Signup = () => {
       <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
         <div className='space-y-1.5'>
           <Label htmlFor='password' className='flex items-center gap-1.5 text-xs'>
-            <Lock size={12} /> Password
+            <Lock size={12} /> {t('auth.password')}
           </Label>
           <div className='relative'>
             <Input
@@ -538,7 +552,7 @@ const Signup = () => {
         </div>
         <div className='space-y-1.5'>
           <Label htmlFor='confirmPw' className='flex items-center gap-1.5 text-xs'>
-            <Lock size={12} /> Confirm Password
+            <Lock size={12} /> {t('auth.confirmPassword')}
           </Label>
           <div className='relative'>
             <Input
@@ -588,16 +602,16 @@ const Signup = () => {
             <Loader2 className='h-5 w-5 animate-spin' />
           ) : (
             <>
-              <ArrowRight size={18} /> Continue
+              <ArrowRight size={18} /> {t('signup.continue')}
             </>
           )}
         </Button>
       </motion.div>
 
       <p className='text-center text-xs text-muted-foreground'>
-        Already have an account?{' '}
+        {t('signup.haveAccount')}{' '}
         <Link href='/login' className='text-primary hover:underline font-medium'>
-          Sign in
+          {t('signup.signIn')}
         </Link>
       </p>
     </motion.div>
@@ -616,7 +630,7 @@ const Signup = () => {
       onVerified={handleEmailVerified}
       onResend={async () => {
         await onboarding.resendOtp(reg.email);
-        toast.success('New code sent!', { description: 'Check your email.' });
+        toast.success(t('signup.newCodeSent'), { description: t('signup.checkInbox') });
       }}
       onBack={() => {
         clearProgress();
@@ -627,9 +641,9 @@ const Signup = () => {
         clearProgress();
         setReg((r) => ({ ...r, password: '', confirmPassword: '' }));
         setStage('form');
-        toast.info('Let’s start again', { description: 'Check your details and create your account.' });
+        toast.info(t('signup.startAgain'), { description: t('signup.startAgainBody') });
       }}
-      title='Verify Your Email'
+      title={t('otp.verifyEmail')}
     />
   );
 
@@ -646,10 +660,10 @@ const Signup = () => {
       <div className='text-center space-y-2'>
         <ShieldCheck className='h-10 w-10 text-primary mx-auto' />
         <h2 className='text-xl font-bold font-display'>
-          {pinPhase === 'create' ? 'Create Your PIN' : 'Confirm Your PIN'}
+          {pinPhase === 'create' ? t('signup.createPin') : t('signup.confirmPin')}
         </h2>
         <p className='text-sm text-muted-foreground'>
-          {pinPhase === 'create' ? 'Set a 4-digit security PIN' : 'Re-enter your PIN to confirm'}
+          {pinPhase === 'create' ? t('signup.createPinHelp') : t('signup.confirmPinHelp')}
         </p>
       </div>
 
@@ -783,7 +797,7 @@ const Signup = () => {
                     i === 0 ? 'font-medium text-foreground' : 'text-muted-foreground'
                   }`}
                 >
-                  {label}
+                  {t(label)}
                 </span>
               </div>
               {i < PHASES.length - 1 && <div className='h-0.5 w-5 rounded bg-border sm:w-8' />}
@@ -810,9 +824,9 @@ const Signup = () => {
             </div>
             {stage === 'form' && (
               <>
-                <h1 className='font-display text-xl font-bold'>Create your account</h1>
+                <h1 className='font-display text-xl font-bold'>{t('signup.title')}</h1>
                 <p className='text-xs text-muted-foreground text-center'>
-                  Next, our AI will help you shape and launch your business.
+                  {t('signup.subtitle')}
                 </p>
               </>
             )}
@@ -835,7 +849,7 @@ const Signup = () => {
 
         {stage === 'pin' && (
           <p className='mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground'>
-            <Check className='h-3.5 w-3.5 text-emerald-500' /> Email verified
+            <Check className='h-3.5 w-3.5 text-emerald-500' /> {t('signup.emailVerifiedBadge')}
           </p>
         )}
       </motion.div>
