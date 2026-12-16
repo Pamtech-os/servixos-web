@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -17,6 +18,7 @@ function readSnoozedUntil(userId: string | undefined): number {
 
 /** Slim, dismissible nudge shown until the signed-in user turns on 2FA. */
 const TwoFactorBanner = () => {
+  const t = useT();
   const { auth } = useAuth();
   const userId = auth.user?.id;
   const pathname = usePathname();
@@ -42,24 +44,23 @@ const TwoFactorBanner = () => {
         <ShieldAlert size={14} />
       </span>
       <p className='min-w-0 flex-1 text-muted-foreground'>
-        <span className='font-medium text-foreground'>Secure your account.</span>{' '}
+        <span className='font-medium text-foreground'>{t('twoFactor.bannerLead')}</span>{' '}
         <span className='hidden sm:inline'>
-          Turn on two-factor authentication so only you can sign in, even if your password leaks.
-          It takes about 2 minutes.
+          {t('twoFactor.bannerBody')}
         </span>
-        <span className='sm:hidden'>Turn on two-factor authentication.</span>
+        <span className='sm:hidden'>{t('twoFactor.bannerShort')}</span>
       </p>
       <Link
         href='/security?setup=1'
         className='inline-flex shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90'
       >
-        Set up <ArrowRight size={12} />
+        {t('twoFactor.setUpShort')} <ArrowRight size={12} />
       </Link>
       <button
         type='button'
         onClick={snooze}
-        aria-label='Remind me later'
-        title='Remind me later'
+        aria-label={t('twoFactor.remindLater')}
+        title={t('twoFactor.remindLater')}
         className='shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
       >
         <X size={14} />

@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -21,6 +22,7 @@ const shuffleArray = (arr: number[]) => {
 };
 
 const PinEntry = () => {
+  const t = useT();
   const [pin, setPin] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -63,7 +65,7 @@ const PinEntry = () => {
   const handleSubmit = useCallback(async () => {
     const code = pin.join('');
     if (code.length !== 4) {
-      setError('Please enter all 4 digits');
+      setError(t('auth.pinAllDigits'));
       return;
     }
 
@@ -81,13 +83,13 @@ const PinEntry = () => {
       if (err instanceof HttpError && err.status === 401) {
         // Account locked after 3 failed attempts
         if (getApiErrorEnglish(err).toLowerCase().includes('lock')) {
-          toast.error('Account locked', {
+          toast.error(t('auth.accountLocked'), {
             description: message,
           });
         }
       }
     }
-  }, [pin, completeVerification, router, verifyPinMutation]);
+  }, [pin, completeVerification, router, verifyPinMutation, t]);
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -164,9 +166,9 @@ const PinEntry = () => {
               </motion.div>
             </div>
             <ShieldCheck className='h-8 w-8 text-primary' />
-            <h1 className='font-display text-xl font-bold'>Enter Your PIN</h1>
+            <h1 className='font-display text-xl font-bold'>{t('auth.pinTitle')}</h1>
             <p className='text-center text-sm text-muted-foreground'>
-              Enter your 4-digit security PIN
+              {t('auth.pinSubtitle')}
             </p>
           </motion.div>
 
@@ -255,7 +257,7 @@ const PinEntry = () => {
               disabled={loading}
               className='text-sm text-muted-foreground transition-colors hover:text-destructive disabled:pointer-events-none disabled:opacity-40'
             >
-              Sign out
+              {t('auth.signOut')}
             </button>
           </div>
         </div>

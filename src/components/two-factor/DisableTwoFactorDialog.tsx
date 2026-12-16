@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useCallback, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ interface DisableTwoFactorDialogProps {
 }
 
 const DisableTwoFactorDialog = ({ open, onOpenChange }: DisableTwoFactorDialogProps) => {
+  const t = useT();
   const [password, setPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [mode, setMode] = useState<TwoFactorCodeMode>('totp');
@@ -38,18 +40,17 @@ const DisableTwoFactorDialog = ({ open, onOpenChange }: DisableTwoFactorDialogPr
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password) {
-      setPasswordError('Enter your current password');
+      setPasswordError(t('twoFactor.enterPassword'));
       return;
     }
     if (!isCompleteCode(code, mode)) {
-      setCodeError('Enter the 6-digit code from your authenticator app or a recovery code');
+      setCodeError(t('twoFactor.enterEither'));
       return;
     }
     try {
       await mutation.mutateAsync({ password, code });
-      toast.success('Two-factor authentication is off', {
-        description:
-          'You can now delete the Servix OS entry from your authenticator app. Its codes no longer work.',
+      toast.success(t('twoFactor.disabled'), {
+        description: t('twoFactor.disabledBody'),
       });
       close();
     } catch (err) {
@@ -71,17 +72,15 @@ const DisableTwoFactorDialog = ({ open, onOpenChange }: DisableTwoFactorDialogPr
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
-          <DialogTitle>Turn off two-factor authentication</DialogTitle>
+          <DialogTitle>{t('twoFactor.disableTitle')}</DialogTitle>
           <DialogDescription>
-            Your account will be protected by your password only. Lost your phone? Use one of
-            your recovery codes instead of an app code. Afterwards, delete the Servix OS entry
-            from your authenticator app: its codes will stop working.
+            {t('twoFactor.disableDescription')}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className='space-y-4'>
           <div className='space-y-2'>
-            <Label htmlFor='two-factor-disable-password'>Current password</Label>
+            <Label htmlFor='two-factor-disable-password'>{t('twoFactor.currentPassword')}</Label>
             <PasswordInput
               id='two-factor-disable-password'
               autoComplete='current-password'
@@ -116,7 +115,7 @@ const DisableTwoFactorDialog = ({ open, onOpenChange }: DisableTwoFactorDialogPr
             disabled={busy || isLocked || !password || !isCompleteCode(code, mode)}
           >
             {busy && <Loader2 size={14} className='animate-spin' />}
-            Turn off
+            {t('twoFactor.turnOff')}
           </Button>
         </form>
       </DialogContent>

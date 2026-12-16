@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -22,6 +23,7 @@ import servixLogo from '@/assets/servix-logo.png';
 import OtpVerify from '@/components/OtpVerify';
 
 const ForgotPassword = () => {
+  const t = useT();
   const [step, setStep] = useState<'email' | 'otp' | 'reset'>('email');
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -53,18 +55,18 @@ const ForgotPassword = () => {
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) {
-      setEmailError('Email is required');
+      setEmailError(t('auth.emailRequired'));
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setEmailError('Invalid email format');
+      setEmailError(t('auth.emailInvalid'));
       return;
     }
     setEmailError('');
 
     try {
       const message = await forgotPasswordMutation.mutateAsync(email);
-      toast.success(message || 'Verification code sent.');
+      toast.success(message || t('auth.codeSent'));
       // API always returns 200 regardless of whether email exists (OWASP enumeration prevention).
       setStep('otp');
     } catch (err) {
@@ -75,29 +77,29 @@ const ForgotPassword = () => {
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: typeof passwordErrors = {};
-    if (!newPassword) errs.newPassword = 'Password is required';
-    else if (newPassword.length < 10) errs.newPassword = 'Minimum 10 characters';
-    else if (!/[A-Z]/.test(newPassword)) errs.newPassword = 'Must contain at least one uppercase letter';
-    else if (!/\d/.test(newPassword)) errs.newPassword = 'Must contain at least one number';
-    if (!confirmPassword) errs.confirmPassword = 'Please confirm your password';
-    else if (newPassword !== confirmPassword) errs.confirmPassword = 'Passwords do not match';
+    if (!newPassword) errs.newPassword = t('auth.passwordRequired');
+    else if (newPassword.length < 10) errs.newPassword = t('auth.minLength');
+    else if (!/[A-Z]/.test(newPassword)) errs.newPassword = t('auth.needsUppercase');
+    else if (!/\d/.test(newPassword)) errs.newPassword = t('auth.needsNumber');
+    if (!confirmPassword) errs.confirmPassword = t('auth.confirmRequired');
+    else if (newPassword !== confirmPassword) errs.confirmPassword = t('auth.mismatch');
     setPasswordErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
     if (!resetToken) {
-      restartWithNewCode('Please verify your email again.');
+      restartWithNewCode(t('auth.verifyAgain'));
       return;
     }
 
     try {
       await resetPasswordMutation.mutateAsync({ resetToken, newPassword });
       setResetToken('');
-      toast.success('Password updated successfully.');
+      toast.success(t('auth.passwordUpdated'));
       router.push('/login');
     } catch (err) {
       // 400 means the token expired (10 min) or was already used; only a new code helps.
       if (err instanceof HttpError && err.status === 400) {
-        restartWithNewCode('Your reset session has expired. Please request a new code.');
+        restartWithNewCode(t('auth.resetExpired'));
         return;
       }
       toast.error(getApiErrorMessage(err));
@@ -180,18 +182,18 @@ const ForgotPassword = () => {
             {step === 'email' && (
               <>
                 <Mail className='h-8 w-8 text-primary' />
-                <h1 className='font-display text-xl font-bold'>Forgot Password</h1>
+                <h1 className='font-display text-xl font-bold'>{t('auth.forgotTitle')}</h1>
                 <p className='text-center text-sm text-muted-foreground'>
-                  Enter your email to receive a verification code
+                  {t('auth.forgotSubtitle')}
                 </p>
               </>
             )}
             {step === 'reset' && (
               <>
                 <KeyRound className='h-8 w-8 text-primary' />
-                <h1 className='font-display text-xl font-bold'>Reset Password</h1>
+                <h1 className='font-display text-xl font-bold'>{t('auth.resetTitle')}</h1>
                 <p className='text-center text-sm text-muted-foreground'>
-                  Create a new password for your account
+                  {t('auth.resetSubtitle')}
                 </p>
               </>
             )}
@@ -200,7 +202,7 @@ const ForgotPassword = () => {
           {step === 'email' && (
             <form onSubmit={handleSendOtp} className='space-y-5'>
               <div className='space-y-2'>
-                <Label htmlFor='reset-email'>Email</Label>
+                <Label htmlFor='reset-email'>{t('auth.email')}</Label>
                 <Input
                   id='reset-email'
                   type='email'
@@ -225,14 +227,14 @@ const ForgotPassword = () => {
                     transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                   />
                 ) : (
-                  'Send Verification Code'
+                  t('auth.sendCode')
                 )}
               </Button>
               <Link
                 href='/login'
                 className='flex items-center justify-center gap-1 text-sm text-muted-foreground hover:text-foreground'
               >
-                <ArrowLeft size={14} /> Back to Login
+                <ArrowLeft size={14} /> {t('auth.backToLogin')}
               </Link>
             </form>
           )}
@@ -250,17 +252,17 @@ const ForgotPassword = () => {
               onVerified={() => setStep('reset')}
               onResend={async () => {
                 const message = await forgotPasswordMutation.mutateAsync(email);
-                toast.success(message || 'New code sent.');
+                toast.success(message || t('auth.newCodeSent'));
               }}
               onBack={() => setStep('email')}
-              title='Verify Code'
+              title={t('auth.verifyCode')}
             />
           )}
 
           {step === 'reset' && (
             <form onSubmit={handleResetPassword} className='space-y-5'>
               <div className='space-y-2'>
-                <Label htmlFor='new-password'>New Password</Label>
+                <Label htmlFor='new-password'>{t('auth.newPassword')}</Label>
                 <div className='relative'>
                   <Input
                     id='new-password'
@@ -284,7 +286,7 @@ const ForgotPassword = () => {
                 )}
               </div>
               <div className='space-y-2'>
-                <Label htmlFor='confirm-password'>Confirm Password</Label>
+                <Label htmlFor='confirm-password'>{t('auth.confirmPassword')}</Label>
                 <div className='relative'>
                   <Input
                     id='confirm-password'
@@ -320,7 +322,7 @@ const ForgotPassword = () => {
                     transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                   />
                 ) : (
-                  'Reset Password'
+                  t('auth.resetTitle')
                 )}
               </Button>
             </form>

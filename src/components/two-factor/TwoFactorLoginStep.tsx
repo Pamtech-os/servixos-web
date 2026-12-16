@@ -1,5 +1,7 @@
 'use client';
 
+import { rich } from '@/i18n/rich';
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ChevronDown, HelpCircle, Loader2, ShieldCheck } from 'lucide-react';
@@ -24,9 +26,8 @@ interface TwoFactorLoginStepProps {
   onCancel: (reason?: string) => void;
 }
 
-const EXPIRED_MESSAGE = 'This sign-in attempt has expired. Please sign in again.';
-
 const TwoFactorLoginStep = ({ challenge, onVerified, onCancel }: TwoFactorLoginStepProps) => {
+  const t = useT();
   const [mode, setMode] = useState<TwoFactorCodeMode>('totp');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -37,17 +38,20 @@ const TwoFactorLoginStep = ({ challenge, onVerified, onCancel }: TwoFactorLoginS
   const supportsRecovery = challenge.methods.includes('recovery_code');
 
   useEffect(() => {
-    const id = window.setTimeout(() => onCancel(EXPIRED_MESSAGE), challenge.expiresIn * 1000);
+    const id = window.setTimeout(
+      () => onCancel(t('twoFactor.expired')),
+      challenge.expiresIn * 1000
+    );
     return () => window.clearTimeout(id);
-  }, [challenge, onCancel]);
+  }, [challenge, onCancel, t]);
 
   const submit = async (value: string) => {
     if (verifyMutation.isPending || isLocked) return;
     if (!isCompleteCode(value, mode)) {
       setError(
         mode === 'totp'
-          ? 'Enter the 6-digit code from your authenticator app'
-          : 'Enter your 10-character recovery code'
+          ? t('twoFactor.enterTotp')
+          : t('twoFactor.enterRecovery')
       );
       return;
     }
@@ -97,11 +101,11 @@ const TwoFactorLoginStep = ({ challenge, onVerified, onCancel }: TwoFactorLoginS
     >
       <div className='space-y-2 text-center'>
         <ShieldCheck className='mx-auto h-10 w-10 text-primary' />
-        <h2 className='font-display text-xl font-bold'>Two-factor authentication</h2>
+        <h2 className='font-display text-xl font-bold'>{t('twoFactor.title')}</h2>
         <p className='text-sm text-muted-foreground'>
           {mode === 'totp'
-            ? 'Open the authenticator app on your phone and enter the 6-digit code shown next to Servix OS.'
-            : 'Enter one of the 10 recovery codes you saved when you turned on two-factor authentication. Each code works once.'}
+            ? t('twoFactor.loginTotpHelp')
+            : t('twoFactor.loginRecoveryHelp')}
         </p>
       </div>
 
@@ -114,7 +118,7 @@ const TwoFactorLoginStep = ({ challenge, onVerified, onCancel }: TwoFactorLoginS
       >
         <div className='space-y-2'>
           <Label htmlFor='two-factor-code' className='sr-only'>
-            {mode === 'totp' ? 'Authentication code' : 'Recovery code'}
+            {mode === 'totp' ? t('twoFactor.authCode') : t('twoFactor.recoveryCode')}
           </Label>
           <TwoFactorCodeInput
             ref={inputRef}
@@ -135,7 +139,7 @@ const TwoFactorLoginStep = ({ challenge, onVerified, onCancel }: TwoFactorLoginS
           disabled={isPending || isLocked || !isCompleteCode(code, mode)}
         >
           {isPending && <Loader2 size={16} className='animate-spin' />}
-          Verify
+          {t('twoFactor.verify')}
         </Button>
 
         <div className='flex items-center justify-between text-sm'>
@@ -145,7 +149,7 @@ const TwoFactorLoginStep = ({ challenge, onVerified, onCancel }: TwoFactorLoginS
             disabled={isPending}
             className='inline-flex items-center gap-1 text-muted-foreground hover:text-foreground'
           >
-            <ArrowLeft size={14} /> Back to sign in
+            <ArrowLeft size={14} /> {t('twoFactor.backToSignIn')}
           </button>
           {supportsRecovery && (
             <button
@@ -154,34 +158,31 @@ const TwoFactorLoginStep = ({ challenge, onVerified, onCancel }: TwoFactorLoginS
               disabled={isPending}
               className='font-medium text-primary hover:underline'
             >
-              {mode === 'totp' ? 'Use a recovery code' : 'Use authenticator app'}
+              {mode === 'totp' ? t('twoFactor.useRecovery') : t('twoFactor.useApp')}
             </button>
           )}
         </div>
 
         <details className='group rounded-lg border border-border bg-muted/20 text-start'>
           <summary className='flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground'>
-            <HelpCircle size={14} /> Having trouble?
+            <HelpCircle size={14} /> {t('twoFactor.trouble')}
             <ChevronDown size={14} className='ms-auto transition-transform group-open:rotate-180' />
           </summary>
           <ul className='space-y-2 px-3 pb-3 text-xs text-muted-foreground'>
             <li>
-              <strong className='text-foreground'>Code rejected?</strong> Codes change every 30
-              seconds and each works once. Wait for a fresh one and check your phone&apos;s time
-              is set automatically.
+              <strong className='text-foreground'>{t('twoFactor.rejectedTitle')}</strong>{' '}
+              {t('twoFactor.rejectedBody')}
             </li>
             <li>
-              <strong className='text-foreground'>Lost or changed your phone?</strong> Tap{' '}
-              <em>Use a recovery code</em> and enter one of the backup codes you saved.
+              <strong className='text-foreground'>{t('twoFactor.lostTitle')}</strong>{' '}
+              {rich(t('twoFactor.lostBody'), { use: <em>{t('twoFactor.useRecovery')}</em> })}
             </li>
             <li>
-              <strong className='text-foreground'>No phone and no recovery codes?</strong> Contact
-              Servix OS support. After confirming who you are, they can reset two-factor
-              authentication so you can set it up again.
+              <strong className='text-foreground'>{t('twoFactor.noneTitle')}</strong>{' '}
+              {t('twoFactor.noneBody')}
             </li>
             <li>
-              This screen expires after {Math.round(challenge.expiresIn / 60)} minutes. If it
-              does, just sign in with your password again.
+              {t('twoFactor.screenExpires', { minutes: Math.round(challenge.expiresIn / 60) })}
             </li>
           </ul>
         </details>

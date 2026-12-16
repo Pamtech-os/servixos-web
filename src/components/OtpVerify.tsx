@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useState, useEffect, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { motion } from 'framer-motion';
 import { KeyRound, ArrowLeft } from 'lucide-react';
@@ -37,12 +38,13 @@ const OtpVerify = ({
   email,
   onVerified,
   onBack,
-  title = 'Verify Your Email',
+  title,
   description,
   onVerify,
   onResend,
   onStartOver,
 }: OtpVerifyProps) => {
+  const t = useT();
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [otpError, setOtpError] = useState('');
   const [mayBeExpired, setMayBeExpired] = useState(false);
@@ -86,7 +88,7 @@ const OtpVerify = ({
   const verifyCode = async (code: string) => {
     if (loading) return;
     if (code.length !== 6) {
-      setOtpError('Please enter all 6 digits');
+      setOtpError(t('otp.allDigits'));
       return;
     }
     setLoading(true);
@@ -96,7 +98,7 @@ const OtpVerify = ({
     } catch (err) {
       const status = err instanceof HttpError ? err.status : null;
       setOtpError(
-        status === 429 ? 'Too many attempts, please wait a minute.' : getApiErrorMessage(err)
+        status === 429 ? t('otp.tooMany') : getApiErrorMessage(err)
       );
       setMayBeExpired(status === 400);
       if (status === 400) setCanResend(true);
@@ -134,9 +136,9 @@ const OtpVerify = ({
     >
       <div className='space-y-2 text-center'>
         <KeyRound className='mx-auto h-10 w-10 text-primary' />
-        <h2 className='font-display text-xl font-bold'>{title}</h2>
+        <h2 className='font-display text-xl font-bold'>{title ?? t('otp.verifyEmail')}</h2>
         <p className='text-sm text-muted-foreground'>
-          {description ?? `Enter the 6-digit code sent to ${email}`}
+          {description ?? t('otp.sentTo', { email })}
         </p>
       </div>
 
@@ -177,7 +179,7 @@ const OtpVerify = ({
                   disabled={loading}
                   className='font-medium text-primary hover:underline'
                 >
-                  Resend code
+                  {t('otp.resendCode')}
                 </button>
               </>
             )}
@@ -185,20 +187,22 @@ const OtpVerify = ({
         )}
         {mayBeExpired && onStartOver && (
           <p className='text-center text-xs text-muted-foreground'>
-            Signed up more than 24 hours ago? That signup has expired.{' '}
+            {t('otp.signupExpired')}{' '}
             <button
               type='button'
               onClick={onStartOver}
               className='font-medium text-primary hover:underline'
             >
-              Start over
+              {t('otp.startOver')}
             </button>
           </p>
         )}
 
         <div className='flex items-center justify-between text-sm'>
           <span className='text-muted-foreground'>
-            {countdown > 0 ? `Expires in ${formatTime(countdown)}` : 'Code expired'}
+            {countdown > 0
+              ? t('otp.expiresIn', { time: formatTime(countdown) })
+              : t('otp.codeExpired')}
           </span>
           <button
             type='button'
@@ -210,7 +214,7 @@ const OtpVerify = ({
                 : 'cursor-not-allowed text-muted-foreground/70 dark:text-muted-foreground/60'
             }`}
           >
-            Resend Code
+            {t('otp.resendCode')}
           </button>
         </div>
 
@@ -227,7 +231,7 @@ const OtpVerify = ({
               transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
             />
           ) : (
-            'Verify Code'
+            t('auth.verifyCode')
           )}
         </Button>
       </form>
@@ -238,7 +242,7 @@ const OtpVerify = ({
           onClick={onBack}
           className='flex w-full items-center justify-center gap-1 text-sm text-muted-foreground hover:text-foreground'
         >
-          <ArrowLeft size={14} /> Back
+          <ArrowLeft size={14} /> {t('otp.back')}
         </button>
       )}
     </motion.div>

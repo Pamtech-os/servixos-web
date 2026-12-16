@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import {
@@ -26,26 +27,26 @@ type DialogName = 'setup' | 'disable' | 'regenerate';
 const HOW_IT_WORKS = [
   {
     icon: Smartphone,
-    title: 'Install an app',
-    description: 'Google Authenticator, Microsoft Authenticator, Authy or 1Password, all free.',
+    title: 'twoFactor.howInstall',
+    description: 'twoFactor.howInstallBody',
   },
   {
     icon: ScanLine,
-    title: 'Scan the QR code',
-    description: 'We walk you through it. Then enter the 6-digit code the app shows.',
+    title: 'twoFactor.howScan',
+    description: 'twoFactor.howScanBody',
   },
   {
     icon: KeyRound,
-    title: 'Save recovery codes',
-    description: 'Backup codes that get you in if you ever lose your phone.',
+    title: 'twoFactor.howSave',
+    description: 'twoFactor.howSaveBody',
   },
 ] as const;
 
-function lowCodesMessage(remaining: number): string {
-  if (remaining === 0) {
-    return 'You have no recovery codes left. Get new ones so you can still sign in if you lose your phone.';
-  }
-  return `Only ${remaining} recovery ${remaining === 1 ? 'code' : 'codes'} left. Get a new set soon.`;
+function lowCodesMessage(remaining: number, t: ReturnType<typeof useT>): string {
+  if (remaining === 0) return t('twoFactor.noCodesLeft');
+  return t(remaining === 1 ? 'twoFactor.fewCodesOne' : 'twoFactor.fewCodesOther', {
+    count: remaining,
+  });
 }
 
 interface TwoFactorCardProps {
@@ -54,6 +55,7 @@ interface TwoFactorCardProps {
 }
 
 const TwoFactorCard = ({ autoOpenSetup = false }: TwoFactorCardProps) => {
+  const t = useT();
   const { data: status, isLoading, isError, error, refetch } = useTwoFactorStatus();
   const [openDialog, setOpenDialog] = useState<DialogName | null>(null);
   // Bumped on every open so each dialog remounts with fresh state.
@@ -85,17 +87,15 @@ const TwoFactorCard = ({ autoOpenSetup = false }: TwoFactorCardProps) => {
       <Card>
         <CardHeader>
           <div className='flex flex-wrap items-center gap-2'>
-            <CardTitle>Two-factor authentication</CardTitle>
+            <CardTitle>{t('twoFactor.title')}</CardTitle>
             {status && (
               <Badge variant={status.enabled ? 'default' : 'secondary'}>
-                {status.enabled ? 'On' : 'Off'}
+                {status.enabled ? t('twoFactor.on') : t('twoFactor.off')}
               </Badge>
             )}
           </div>
           <CardDescription>
-            Adds a second step when you sign in: after your password, you enter a 6-digit code
-            from an app on your phone. Even if someone learns your password, they can&apos;t get
-            in without your phone.
+            {t('twoFactor.cardDescription')}
           </CardDescription>
         </CardHeader>
         <CardContent className='space-y-4'>
@@ -108,19 +108,20 @@ const TwoFactorCard = ({ autoOpenSetup = false }: TwoFactorCardProps) => {
             <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
               <p className='text-sm text-destructive'>{getApiErrorMessage(error)}</p>
               <Button variant='outline' size='sm' onClick={() => void refetch()}>
-                Try again
+                {t('twoFactor.tryAgain')}
               </Button>
             </div>
           ) : status.enabled ? (
             <>
               <div className='space-y-1 text-sm text-muted-foreground'>
                 {status.enabledAt && (
-                  <p>Turned on {format(new Date(status.enabledAt), 'd MMM yyyy')}.</p>
+                  <p>
+                    {t('twoFactor.turnedOn', { date: format(new Date(status.enabledAt), 'PP') })}
+                  </p>
                 )}
-                <p>{status.recoveryCodesRemaining} of 10 recovery codes left.</p>
+                <p>{t('twoFactor.codesLeft', { remaining: status.recoveryCodesRemaining })}</p>
                 <p className='text-xs'>
-                  Each sign-in asks for the 6-digit code from your app. Lost your phone? Tap
-                  &ldquo;Use a recovery code&rdquo; on the sign-in screen.
+                  {t('twoFactor.enabledHelp', { use: t('twoFactor.useRecovery') })}
                 </p>
               </div>
 
@@ -131,21 +132,21 @@ const TwoFactorCard = ({ autoOpenSetup = false }: TwoFactorCardProps) => {
                 >
                   <AlertTriangle size={16} className='mt-0.5 shrink-0' />
                   <span>
-                    {lowCodesMessage(status.recoveryCodesRemaining)}
+                    {lowCodesMessage(status.recoveryCodesRemaining, t)}
                   </span>
                 </div>
               )}
 
               <div className='flex flex-col gap-2 sm:flex-row'>
                 <Button variant='outline' onClick={() => open('regenerate')}>
-                  <KeyRound size={14} /> New recovery codes
+                  <KeyRound size={14} /> {t('twoFactor.newCodes')}
                 </Button>
                 <Button
                   variant='outline'
                   className='text-destructive hover:text-destructive'
                   onClick={() => open('disable')}
                 >
-                  <ShieldOff size={14} /> Turn off
+                  <ShieldOff size={14} /> {t('twoFactor.turnOff')}
                 </Button>
               </div>
             </>
@@ -160,13 +161,13 @@ const TwoFactorCard = ({ autoOpenSetup = false }: TwoFactorCardProps) => {
                       </span>
                       <item.icon size={14} className='text-muted-foreground' />
                     </div>
-                    <p className='text-sm font-medium'>{item.title}</p>
-                    <p className='text-xs text-muted-foreground'>{item.description}</p>
+                    <p className='text-sm font-medium'>{t(item.title)}</p>
+                    <p className='text-xs text-muted-foreground'>{t(item.description)}</p>
                   </li>
                 ))}
               </ol>
               <Button onClick={() => open('setup')} className='w-full sm:w-auto'>
-                <ShieldCheck size={14} /> Set up two-factor authentication
+                <ShieldCheck size={14} /> {t('twoFactor.setUp')}
               </Button>
             </>
           )}
