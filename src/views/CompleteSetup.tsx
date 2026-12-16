@@ -13,11 +13,12 @@ import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import { useCompleteSetup } from '@/hooks/mutations/use-auth';
 import { useAuth } from '@/contexts/AuthContext';
+import SuggestPasswordButton from '@/components/SuggestPasswordButton';
 import servixLogo from '@/assets/servix-logo.png';
 // Light mode disabled — app is dark-only.
 // import ThemeToggle from '@/components/ThemeToggle';
 
-const PASSWORD_RULE = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
+const PASSWORD_RULE = /^(?=.*[A-Z])(?=.*\d).{10,64}$/;
 const PIN_RULE = /^\d{4}$/;
 
 const CompleteSetup = () => {
@@ -52,7 +53,7 @@ const CompleteSetup = () => {
     if (!newPassword) {
       nextErrors.newPassword = 'New password is required';
     } else if (!PASSWORD_RULE.test(newPassword)) {
-      nextErrors.newPassword = 'Must be 8+ chars with at least 1 uppercase and 1 number';
+      nextErrors.newPassword = 'Must be 10–64 chars with at least 1 uppercase and 1 number';
     }
 
     if (!confirmPassword) {
@@ -212,6 +213,16 @@ const CompleteSetup = () => {
               {errors.confirmPassword && (
                 <p className='text-xs text-destructive'>{errors.confirmPassword}</p>
               )}
+              <SuggestPasswordButton
+                disabled={loading}
+                onSuggest={(password) => {
+                  setNewPassword(password);
+                  setConfirmPassword(password);
+                  setShowPassword(true);
+                  setShowConfirmPassword(true);
+                  setErrors(({ newPassword: _n, confirmPassword: _c, ...rest }) => rest);
+                }}
+              />
             </div>
 
             <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
@@ -253,7 +264,7 @@ const CompleteSetup = () => {
             </div>
 
             <p className='rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground'>
-              Password must be at least 8 characters and include 1 uppercase letter and 1 number.
+              Password must be 10 to 64 characters and include 1 uppercase letter and 1 number.
               PIN must be exactly 4 digits.
             </p>
 

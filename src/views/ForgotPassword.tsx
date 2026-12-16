@@ -76,7 +76,7 @@ const ForgotPassword = () => {
     e.preventDefault();
     const errs: typeof passwordErrors = {};
     if (!newPassword) errs.newPassword = 'Password is required';
-    else if (newPassword.length < 8) errs.newPassword = 'Minimum 8 characters';
+    else if (newPassword.length < 10) errs.newPassword = 'Minimum 10 characters';
     else if (!/[A-Z]/.test(newPassword)) errs.newPassword = 'Must contain at least one uppercase letter';
     else if (!/\d/.test(newPassword)) errs.newPassword = 'Must contain at least one number';
     if (!confirmPassword) errs.confirmPassword = 'Please confirm your password';
