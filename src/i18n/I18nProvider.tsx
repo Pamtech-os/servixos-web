@@ -85,8 +85,10 @@ export function I18nProvider({ children }: PropsWithChildren) {
     let cancelled = false;
     setRequestLanguage(language);
     applyDateLocale(language);
-    document.documentElement.lang = language;
-    document.documentElement.dir = directionOf(language);
+    if (!document.querySelector('[data-public-site]')) {
+      document.documentElement.lang = language;
+      document.documentElement.dir = directionOf(language);
+    }
 
     // Keep showing the previous dictionary until the new one arrives, so the
     // screen never flashes back to English mid-switch

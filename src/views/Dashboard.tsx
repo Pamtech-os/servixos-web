@@ -24,6 +24,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import AIGuidanceCard from '@/components/dashboard/AIGuidanceCard';
 import PrioritiesCard from '@/components/dashboard/PrioritiesCard';
+import { useT } from '@/i18n/I18nProvider';
+import { useFormat } from '@/i18n/format';
 
 const RevenueChart = dynamic(() => import('@/components/charts/RevenueChart'), { ssr: false });
 const JobsStatusChart = dynamic(() => import('@/components/charts/JobsStatusChart'), { ssr: false });
@@ -34,8 +36,6 @@ import {
 } from '@/hooks/queries/use-analytics';
 import type { ActivityLogCategory } from '@/lib/api-client';
 import { useMoney } from '@/hooks/use-money';
-import { useT } from '@/i18n/I18nProvider';
-import { useFormat } from '@/i18n/format';
 
 const STATUS_COLORS: Record<string, string> = {
   pending: '#f59e0b',

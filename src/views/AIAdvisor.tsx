@@ -231,8 +231,8 @@ const AIAdvisor = () => {
                   <div
                     className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                       msg.role === 'user'
-                        ? 'bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-br-md'
-                        : 'bg-muted text-foreground rounded-bl-md'
+                        ? 'bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-ee-md'
+                        : 'bg-muted text-foreground rounded-es-md'
                     }`}
                   >
                     {msg.role === 'assistant' ? (

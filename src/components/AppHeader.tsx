@@ -31,14 +31,14 @@ import { getNotificationTarget } from '@/lib/notification-target';
 import type { NotificationView } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { useOnlineEmployees } from '@/hooks/queries/use-employees';
+import { useI18n, useT } from '@/i18n/I18nProvider';
+import { useDateLocale } from '@/i18n/date-locale';
 
 type OnlineTeamMember = {
   name: string;
   initials: string;
 };
 
-import { useI18n, useT } from '@/i18n/I18nProvider';
-import { useDateLocale } from '@/i18n/date-locale';
 const MAX_VISIBLE_AVATARS = 5;
 
 function toInitials(name: string): string {
@@ -208,7 +208,7 @@ const NotificationBell = memo(() => {
                   type='button'
                   onClick={() => openNotification(notification)}
                   className={cn(
-                    'flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted/60',
+                    'flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-start transition-colors hover:bg-muted/60',
                     unread && 'bg-primary/5'
                   )}
                 >

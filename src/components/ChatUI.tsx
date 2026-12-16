@@ -251,8 +251,8 @@ const ChatUI = ({
                   <div
                     className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm transition-shadow hover:shadow-md space-y-2 ${
                       isBusiness
-                        ? 'bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-br-md'
-                        : 'bg-muted text-foreground rounded-bl-md'
+                        ? 'bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-ee-md'
+                        : 'bg-muted text-foreground rounded-es-md'
                     }`}
                   >
                     {msg.content && <p className='whitespace-pre-wrap break-words'>{msg.content}</p>}

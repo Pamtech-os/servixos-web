@@ -29,6 +29,7 @@ import { useCreateJob } from '@/hooks/mutations/use-jobs';
 import { useMoney } from '@/hooks/use-money';
 import type { Client } from '@/lib/api-client';
 
+import { useT } from '@/i18n/I18nProvider';
 interface CreateJobDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -37,6 +38,7 @@ interface CreateJobDialogProps {
 
 export default function CreateJobDialog({ open, onOpenChange, clientList }: CreateJobDialogProps) {
   const money = useMoney();
+  const t = useT();
   const [formTitle, setFormTitle] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formClientId, setFormClientId] = useState('');
@@ -59,7 +61,7 @@ export default function CreateJobDialog({ open, onOpenChange, clientList }: Crea
 
   const handleCreate = () => {
     if (!formTitle.trim() || !formClientId) {
-      toast.error('Validation Error', { description: 'Title and client are required.' });
+      toast.error(t('createJob.validation'), { description: t('createJob.required') });
       return;
     }
     createJob.mutate(
@@ -74,12 +76,14 @@ export default function CreateJobDialog({ open, onOpenChange, clientList }: Crea
       },
       {
         onSuccess: () => {
-          toast.success('Job created', { description: `"${formTitle}" added successfully.` });
+          toast.success(t('createJob.created'), {
+            description: t('createJob.createdDescription', { title: formTitle }),
+          });
           onOpenChange(false);
           resetForm();
         },
         onError: (err) => {
-          toast.error('Failed to create job', { description: getApiErrorMessage(err) });
+          toast.error(t('createJob.failed'), { description: getApiErrorMessage(err) });
         },
       },
     );
@@ -95,23 +99,23 @@ export default function CreateJobDialog({ open, onOpenChange, clientList }: Crea
     >
       <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-lg'>
         <DialogHeader>
-          <DialogTitle>Create New Job</DialogTitle>
-          <DialogDescription>Fill in the details to create a new job</DialogDescription>
+          <DialogTitle>{t('createJob.title')}</DialogTitle>
+          <DialogDescription>{t('createJob.description')}</DialogDescription>
         </DialogHeader>
         <div className='space-y-4 py-2'>
           <div className='space-y-1.5'>
-            <Label>Title</Label>
+            <Label>{t('createJob.titleLabel')}</Label>
             <Input
-              placeholder='Job title'
+              placeholder={t('createJob.titlePlaceholder')}
               value={formTitle}
               onChange={(e) => setFormTitle(e.target.value)}
             />
           </div>
           <div className='space-y-1.5'>
-            <Label>Client</Label>
+            <Label>{t('createJob.client')}</Label>
             <Select value={formClientId} onValueChange={setFormClientId}>
               <SelectTrigger>
-                <SelectValue placeholder='Select a client' />
+                <SelectValue placeholder={t('createJob.selectClient')} />
               </SelectTrigger>
               <SelectContent>
                 {clientList.map((c) => (
@@ -123,35 +127,35 @@ export default function CreateJobDialog({ open, onOpenChange, clientList }: Crea
             </Select>
           </div>
           <div className='space-y-1.5'>
-            <Label>Description</Label>
+            <Label>{t('createJob.descriptionLabel')}</Label>
             <Textarea
-              placeholder='Job description (optional)'
+              placeholder={t('createJob.descriptionPlaceholder')}
               value={formDescription}
               onChange={(e) => setFormDescription(e.target.value)}
             />
           </div>
           <div className='grid gap-3 sm:grid-cols-2'>
             <div className='space-y-1.5'>
-              <Label>Scheduled Date</Label>
+              <Label>{t('createJob.date')}</Label>
               <DatePicker value={formDate} onChange={(d) => d && setFormDate(d)} />
             </div>
             <div className='space-y-1.5'>
-              <Label>Price ({money.symbol})</Label>
+              <Label>{t('createJob.price', { symbol: money.symbol })}</Label>
               <PriceInput value={formPrice} onChange={setFormPrice} placeholder='0' />
             </div>
           </div>
           <div className='space-y-1.5'>
-            <Label>Location</Label>
+            <Label>{t('createJob.location')}</Label>
             <Input
-              placeholder='Job location (optional)'
+              placeholder={t('createJob.locationPlaceholder')}
               value={formLocation}
               onChange={(e) => setFormLocation(e.target.value)}
             />
           </div>
           <div className='space-y-1.5'>
-            <Label>Notes</Label>
+            <Label>{t('createJob.notes')}</Label>
             <Textarea
-              placeholder='Additional notes (optional)'
+              placeholder={t('createJob.notesPlaceholder')}
               value={formNotes}
               onChange={(e) => setFormNotes(e.target.value)}
             />
@@ -165,11 +169,11 @@ export default function CreateJobDialog({ open, onOpenChange, clientList }: Crea
               resetForm();
             }}
           >
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button onClick={handleCreate} disabled={createJob.isPending}>
             {createJob.isPending && <Loader2 size={14} className='me-2 animate-spin' />}
-            Create Job
+            {t('createJob.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

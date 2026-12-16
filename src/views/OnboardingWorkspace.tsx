@@ -411,7 +411,7 @@ const OnboardingWorkspace = () => {
       <div className='grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]'>
         <section
           className={cn(
-            'min-h-0 border-border lg:flex lg:flex-col lg:border-r',
+            'min-h-0 border-border lg:flex lg:flex-col lg:border-e',
             mobileTab === 'chat' ? 'flex flex-col' : 'hidden'
           )}
         >

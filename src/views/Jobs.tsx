@@ -72,6 +72,8 @@ import JobWorkflowTracker from '@/components/jobs/JobWorkflowTracker';
 import { OPEN_JOB_EVENT } from '@/lib/open-job';
 import type { Job, JobStatus } from '@/lib/api-client';
 import { useMoney } from '@/hooks/use-money';
+import { useT } from '@/i18n/I18nProvider';
+import { useStatusLabel } from '@/i18n/status';
 
 const ITEMS_PER_PAGE = 8;
 
@@ -88,21 +90,11 @@ const statusColor = (s: JobStatus) => {
   }
 };
 
-const statusLabel = (s: JobStatus) => {
-  switch (s) {
-    case 'pending':
-      return 'Pending';
-    case 'in_progress':
-      return 'In Progress';
-    case 'completed':
-      return 'Completed';
-    case 'cancelled':
-      return 'Cancelled';
-  }
-};
 
 const Jobs = () => {
   const money = useMoney();
+  const t = useT();
+  const statusLabel = useStatusLabel();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [clientFilter, setClientFilter] = useState('all');
@@ -154,10 +146,10 @@ const Jobs = () => {
   useEffect(() => {
     if (!linkedId || (!linkedJob && !linkedError)) return;
     if (linkedJob) setViewJob(linkedJob);
-    else toast.error('That job could not be found.');
+    else toast.error(t('jobs.notFound'));
     setLinkedId('');
     window.history.replaceState(null, '', window.location.pathname);
-  }, [linkedId, linkedJob, linkedError]);
+  }, [linkedId, linkedJob, linkedError, t]);
 
   const jobList = jobsQuery.data?.data ?? [];
   const paginationMeta = jobsQuery.data?.meta;
@@ -198,13 +190,15 @@ const Jobs = () => {
     if (!deleteTarget) return;
     deleteJob.mutate(deleteTarget._id, {
       onSuccess: () => {
-        toast.success('Job deleted', { description: `"${deleteTarget.title}" has been removed.` });
+        toast.success(t('jobs.deleted'), {
+          description: t('jobs.removed', { title: deleteTarget.title }),
+        });
         setSelectedJobIds((prev) => prev.filter((id) => id !== deleteTarget._id));
         if (viewJob?._id === deleteTarget._id) setViewJob(null);
         setDeleteTarget(null);
       },
       onError: (err) => {
-        toast.error('Failed to delete', { description: getApiErrorMessage(err) });
+        toast.error(t('actions.deleteFailed'), { description: getApiErrorMessage(err) });
       },
     });
   };
@@ -212,15 +206,17 @@ const Jobs = () => {
   const handleBulkDelete = () => {
     bulkDeleteJobs.mutate(selectedJobIds, {
       onSuccess: (result) => {
-        toast.success('Jobs deleted', {
-          description: `${result.deletedCount} job${result.deletedCount !== 1 ? 's' : ''} removed.`,
+        toast.success(t('jobs.bulkDeleted'), {
+          description: t(result.deletedCount === 1 ? 'jobs.removedOne' : 'jobs.removedOther', {
+            count: result.deletedCount,
+          }),
         });
         if (viewJob && selectedJobIds.includes(viewJob._id)) setViewJob(null);
         setSelectedJobIds([]);
         setBulkDeleteOpen(false);
       },
       onError: (err) => {
-        toast.error('Failed to delete', { description: getApiErrorMessage(err) });
+        toast.error(t('actions.deleteFailed'), { description: getApiErrorMessage(err) });
       },
     });
   };
@@ -228,11 +224,13 @@ const Jobs = () => {
   const handleStartJob = (job: Job) => {
     startJob.mutate(job._id, {
       onSuccess: (updated) => {
-        toast.success('Job started', { description: `"${job.title}" is now in progress.` });
+        toast.success(t('jobs.started'), {
+          description: t('jobs.startedDescription', { title: job.title }),
+        });
         setViewJob(updated);
       },
       onError: (err) => {
-        toast.error('Failed to start job', { description: getApiErrorMessage(err) });
+        toast.error(t('jobs.startFailed'), { description: getApiErrorMessage(err) });
       },
     });
   };
@@ -240,11 +238,13 @@ const Jobs = () => {
   const handleCompleteJob = (job: Job) => {
     completeJob.mutate(job._id, {
       onSuccess: (updated) => {
-        toast.success('Job completed', { description: `"${job.title}" marked as completed.` });
+        toast.success(t('jobs.completedToast'), {
+          description: t('jobs.completedDescription', { title: job.title }),
+        });
         setViewJob(updated);
       },
       onError: (err) => {
-        toast.error('Failed to complete job', { description: getApiErrorMessage(err) });
+        toast.error(t('jobs.completeFailed'), { description: getApiErrorMessage(err) });
       },
     });
   };
@@ -261,7 +261,7 @@ const Jobs = () => {
       {
         onSuccess: (contract) => setReviewContractId(contract._id),
         onError: (err) => {
-          toast.error('Failed to create contract', { description: getApiErrorMessage(err) });
+          toast.error(t('jobs.contractFailed'), { description: getApiErrorMessage(err) });
         },
       },
     );
@@ -273,12 +273,12 @@ const Jobs = () => {
       onSuccess: () => {
         setReviewContractId(null);
         void jobContractQuery.refetch();
-        toast.success('Contract on its way', {
-          description: 'It’s marked sent once the email is delivered, with a link for the client to sign.',
+        toast.success(t('jobs.contractOnItsWay'), {
+          description: t('jobs.contractOnItsWayDescription'),
         });
       },
       onError: (err) => {
-        toast.error('Failed to send contract', { description: getApiErrorMessage(err) });
+        toast.error(t('jobs.sendContractFailed'), { description: getApiErrorMessage(err) });
       },
     });
   };
@@ -300,12 +300,12 @@ const Jobs = () => {
       },
       {
         onSuccess: () => {
-          toast.success('Invoice created', {
-            description: `Invoice for "${viewJob.title}" created successfully.`,
+          toast.success(t('jobs.invoiceCreated'), {
+            description: t('jobs.invoiceCreatedDescription', { title: viewJob.title }),
           });
         },
         onError: (err) => {
-          toast.error('Failed to create invoice', { description: getApiErrorMessage(err) });
+          toast.error(t('jobs.invoiceFailed'), { description: getApiErrorMessage(err) });
         },
       },
     );
@@ -316,8 +316,8 @@ const Jobs = () => {
       {/* Header */}
       <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
         <div>
-          <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>Jobs</h1>
-          <p className='text-sm text-muted-foreground'>Manage and track all jobs</p>
+          <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>{t('jobs.title')}</h1>
+          <p className='text-sm text-muted-foreground'>{t('jobs.subtitle')}</p>
         </div>
         {/* <Button onClick={() => setCreateOpen(true)} className='w-full gap-2 sm:w-auto'>
           <Plus size={16} /> New Job
@@ -329,7 +329,7 @@ const Jobs = () => {
         <div className='relative w-full flex-1 sm:max-w-sm'>
           <Search className='absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
           <Input
-            placeholder='Search jobs...'
+            placeholder={t('jobs.search')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -346,10 +346,10 @@ const Jobs = () => {
           }}
         >
           <SelectTrigger className='w-full sm:w-[180px]'>
-            <SelectValue placeholder='All Clients' />
+            <SelectValue placeholder={t('jobs.allClients')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value='all'>All Clients</SelectItem>
+            <SelectItem value='all'>{t('jobs.allClients')}</SelectItem>
             {clientList.map((c) => (
               <SelectItem key={c._id} value={c._id}>
                 {c.name}
@@ -365,14 +365,14 @@ const Jobs = () => {
           }}
         >
           <SelectTrigger className='w-full sm:w-[160px]'>
-            <SelectValue placeholder='All Statuses' />
+            <SelectValue placeholder={t('jobs.allStatuses')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value='all'>All Statuses</SelectItem>
-            <SelectItem value='pending'>Pending</SelectItem>
-            <SelectItem value='in_progress'>In Progress</SelectItem>
-            <SelectItem value='completed'>Completed</SelectItem>
-            <SelectItem value='cancelled'>Cancelled</SelectItem>
+            <SelectItem value='all'>{t('jobs.allStatuses')}</SelectItem>
+            <SelectItem value='pending'>{t('status.pending')}</SelectItem>
+            <SelectItem value='in_progress'>{t('status.in_progress')}</SelectItem>
+            <SelectItem value='completed'>{t('status.completed')}</SelectItem>
+            <SelectItem value='cancelled'>{t('status.cancelled')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -381,10 +381,12 @@ const Jobs = () => {
         <Card className='card-shadow p-3'>
           <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
             <p className='text-sm font-medium'>
-              {selectedJobsCount} job{selectedJobsCount > 1 ? 's' : ''} selected
+              {t(selectedJobsCount === 1 ? 'jobs.selectedOne' : 'jobs.selectedOther', {
+                count: selectedJobsCount,
+              })}
             </p>
             <Button variant='destructive' onClick={() => setBulkDeleteOpen(true)}>
-              Delete Selected
+              {t('jobs.deleteSelected')}
             </Button>
           </div>
         </Card>
@@ -403,7 +405,7 @@ const Jobs = () => {
             {jobList.length === 0 ? (
               <Card className='card-shadow p-6 text-center text-sm text-muted-foreground'>
                 <Briefcase className='mx-auto mb-2 h-8 w-8 opacity-40' />
-                No jobs found.
+                {t('jobs.none')}
               </Card>
             ) : (
               jobList.map((job, i) => (
@@ -422,7 +424,7 @@ const Jobs = () => {
                             onCheckedChange={(checked) =>
                               handleToggleJobSelection(job._id, checked === true)
                             }
-                            aria-label={`Select ${job.title}`}
+                            aria-label={t('jobs.select', { title: job.title })}
                           />
                           <p className='text-sm font-medium leading-tight'>{job.title}</p>
                         </div>
@@ -431,7 +433,7 @@ const Jobs = () => {
                         </Badge>
                       </div>
                       <p className='text-xs text-muted-foreground'>
-                        {clientMap[job.clientId] ?? 'Unknown'}
+                        {clientMap[job.clientId] ?? t('jobs.unknown')}
                       </p>
                       <p className='text-xs text-muted-foreground'>
                         {format(new Date(job.scheduledDate), 'PP')}
@@ -468,21 +470,21 @@ const Jobs = () => {
                       onCheckedChange={(checked) =>
                         handleToggleVisibleSelection(checked === true)
                       }
-                      aria-label='Select visible jobs'
+                      aria-label={t('jobs.selectVisible')}
                     />
                   </TableHead>
-                  <TableHead>Job Title</TableHead>
-                  <TableHead>Client</TableHead>
-                  <TableHead>Scheduled Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className='text-end'>Actions</TableHead>
+                  <TableHead>{t('jobs.colTitle')}</TableHead>
+                  <TableHead>{t('jobs.colClient')}</TableHead>
+                  <TableHead>{t('jobs.colDate')}</TableHead>
+                  <TableHead>{t('jobs.colStatus')}</TableHead>
+                  <TableHead className='text-end'>{t('jobs.colActions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {jobList.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className='py-10 text-center text-muted-foreground'>
-                      <Briefcase className='mx-auto mb-2 h-8 w-8 opacity-40' /> No jobs found.
+                      <Briefcase className='mx-auto mb-2 h-8 w-8 opacity-40' /> {t('jobs.none')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -500,11 +502,11 @@ const Jobs = () => {
                           onCheckedChange={(checked) =>
                             handleToggleJobSelection(job._id, checked === true)
                           }
-                          aria-label={`Select ${job.title}`}
+                          aria-label={t('jobs.select', { title: job.title })}
                         />
                       </TableCell>
                       <TableCell className='font-medium'>{job.title}</TableCell>
-                      <TableCell>{clientMap[job.clientId] ?? 'Unknown'}</TableCell>
+                      <TableCell>{clientMap[job.clientId] ?? t('jobs.unknown')}</TableCell>
                       <TableCell>{format(new Date(job.scheduledDate), 'PP')}</TableCell>
                       <TableCell>
                         <Badge variant='outline' className={statusColor(job.status)}>
@@ -550,9 +552,9 @@ const Jobs = () => {
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-        title='Delete Job'
-        description={`Are you sure you want to delete "${deleteTarget?.title}"? This action cannot be undone.`}
-        confirmLabel='Delete'
+        title={t('jobs.deleteTitle')}
+        description={t('jobs.deleteConfirm', { title: deleteTarget?.title ?? '' })}
+        confirmLabel={t('actions.delete')}
         onConfirm={handleDelete}
         variant='destructive'
       />
@@ -560,9 +562,11 @@ const Jobs = () => {
       <ConfirmModal
         open={bulkDeleteOpen}
         onOpenChange={setBulkDeleteOpen}
-        title='Delete Selected Jobs'
-        description={`Are you sure you want to delete ${selectedJobsCount} selected job${selectedJobsCount > 1 ? 's' : ''}? This action cannot be undone.`}
-        confirmLabel='Delete Selected'
+        title={t('jobs.bulkDeleteTitle')}
+        description={t(selectedJobsCount === 1 ? 'jobs.bulkDeleteOne' : 'jobs.bulkDeleteOther', {
+          count: selectedJobsCount,
+        })}
+        confirmLabel={t('jobs.deleteSelected')}
         onConfirm={handleBulkDelete}
         variant='destructive'
       />
@@ -576,8 +580,8 @@ const Jobs = () => {
       >
         <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-lg'>
           <DialogHeader>
-            <DialogTitle>Job Details</DialogTitle>
-            <DialogDescription>View job information and take actions</DialogDescription>
+            <DialogTitle>{t('jobs.details')}</DialogTitle>
+            <DialogDescription>{t('jobs.detailsDescription')}</DialogDescription>
           </DialogHeader>
           {viewJob && (
             <div className='space-y-4 py-2'>
@@ -591,19 +595,19 @@ const Jobs = () => {
               <div className='grid gap-3 sm:grid-cols-2'>
                 <div className='flex items-center gap-2 text-sm'>
                   <Briefcase size={14} className='text-muted-foreground' />
-                  <span className='text-muted-foreground'>Client:</span>
-                  <span className='font-medium'>{clientMap[viewJob.clientId] ?? 'Unknown'}</span>
+                  <span className='text-muted-foreground'>{t('jobs.client')}</span>
+                  <span className='font-medium'>{clientMap[viewJob.clientId] ?? t('jobs.unknown')}</span>
                 </div>
                 <div className='flex items-center gap-2 text-sm'>
                   <CalendarDays size={14} className='text-muted-foreground' />
-                  <span className='text-muted-foreground'>Date:</span>
+                  <span className='text-muted-foreground'>{t('jobs.date')}</span>
                   <span className='font-medium'>
                     {format(new Date(viewJob.scheduledDate), 'PP')}
                   </span>
                 </div>
                 <div className='flex items-center gap-2 text-sm'>
                   <Clock size={14} className='text-muted-foreground' />
-                  <span className='text-muted-foreground'>Time:</span>
+                  <span className='text-muted-foreground'>{t('jobs.time')}</span>
                   <span className='font-medium'>
                     {format(new Date(viewJob.scheduledDate), 'p')}
                   </span>
@@ -611,14 +615,14 @@ const Jobs = () => {
                 {viewJob.price != null && (
                   <div className='flex items-center gap-2 text-sm'>
                     <Banknote size={14} className='text-muted-foreground' />
-                    <span className='text-muted-foreground'>Price:</span>
+                    <span className='text-muted-foreground'>{t('jobs.price')}</span>
                     <span className='font-medium'>{money.format(viewJob.price)}</span>
                   </div>
                 )}
                 {viewJob.location && (
                   <div className='flex items-center gap-2 text-sm sm:col-span-2'>
                     <MapPin size={14} className='text-muted-foreground' />
-                    <span className='text-muted-foreground'>Location:</span>
+                    <span className='text-muted-foreground'>{t('jobs.location')}</span>
                     <span className='font-medium'>{viewJob.location}</span>
                   </div>
                 )}
@@ -627,7 +631,7 @@ const Jobs = () => {
                 <>
                   <Separator />
                   <div className='space-y-1'>
-                    <p className='text-sm text-muted-foreground'>Description</p>
+                    <p className='text-sm text-muted-foreground'>{t('jobs.description')}</p>
                     <p className='text-sm'>{viewJob.description}</p>
                   </div>
                 </>
@@ -637,7 +641,7 @@ const Jobs = () => {
                   <Separator />
                   <div className='space-y-1'>
                     <div className='flex items-center gap-2 text-sm text-muted-foreground'>
-                      <StickyNote size={14} /> Notes
+                      <StickyNote size={14} /> {t('jobs.notes')}
                     </div>
                     <p className='text-sm'>{viewJob.notes}</p>
                   </div>
@@ -645,7 +649,7 @@ const Jobs = () => {
               )}
               <Separator />
               <div className='space-y-2'>
-                <p className='text-sm text-muted-foreground'>Progress</p>
+                <p className='text-sm text-muted-foreground'>{t('jobs.progress')}</p>
                 <JobWorkflowTracker jobId={viewJob._id} />
               </div>
               <Separator />
@@ -661,7 +665,7 @@ const Jobs = () => {
                     ) : (
                       <Sparkles size={14} />
                     )}
-                    {createContract.isPending ? 'Generating…' : 'Generate Contract'}
+                    {createContract.isPending ? t('jobs.generating') : t('jobs.generateContract')}
                   </Button>
                 )}
 
@@ -671,7 +675,7 @@ const Jobs = () => {
                     className='gap-2'
                     onClick={() => setReviewContractId(jobContract._id)}
                   >
-                    <FileText size={14} /> Review &amp; Send Contract
+                    <FileText size={14} /> {t('jobs.reviewSendContract')}
                   </Button>
                 )}
 
@@ -680,7 +684,7 @@ const Jobs = () => {
                     variant='outline'
                     className='gap-1.5 border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-amber-600 dark:text-amber-400'
                   >
-                    <Send size={14} /> Contract Sent – Awaiting Signature
+                    <Send size={14} /> {t('jobs.awaitingSignature')}
                   </Badge>
                 )}
 
@@ -689,7 +693,7 @@ const Jobs = () => {
                     variant='outline'
                     className='gap-1.5 border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-emerald-600 dark:text-emerald-400'
                   >
-                    <FileText size={14} /> Contract Signed
+                    <FileText size={14} /> {t('jobs.contractSigned')}
                   </Badge>
                 )}
 
@@ -704,7 +708,7 @@ const Jobs = () => {
                     ) : (
                       <Play size={14} />
                     )}
-                    Start Job
+                    {t('jobs.start')}
                   </Button>
                 )}
                 {contractSigned && viewJob.status === 'in_progress' && (
@@ -718,7 +722,7 @@ const Jobs = () => {
                     ) : (
                       <Briefcase size={14} />
                     )}
-                    Mark Complete
+                    {t('jobs.markComplete')}
                   </Button>
                 )}
 
@@ -735,7 +739,7 @@ const Jobs = () => {
                     ) : (
                       <Receipt size={14} />
                     )}
-                    Create Invoice
+                    {t('jobs.createInvoice')}
                   </Button>
                 )}
 
@@ -746,7 +750,7 @@ const Jobs = () => {
                     className='gap-2'
                   >
                     <Banknote size={14} />
-                    Record Deposit
+                    {t('jobs.recordDeposit')}
                   </Button>
                 )}
               </div>

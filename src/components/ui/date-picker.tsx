@@ -161,7 +161,7 @@ export function DatePicker({
             type='button'
             disabled={disabled}
             className={cn(
-              'flex w-full items-center justify-between gap-2 rounded-xl border text-left outline-none transition-colors focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
+              'flex w-full items-center justify-between gap-2 rounded-xl border text-start outline-none transition-colors focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
               TRIGGER_SIZE[size],
               themeStyles.base,
               invalid && 'border-destructive',
