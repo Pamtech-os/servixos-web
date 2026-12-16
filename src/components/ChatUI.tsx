@@ -218,7 +218,7 @@ const ChatUI = ({
             </AvatarFallback>
           </Avatar>
           <span
-            className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card transition-colors ${
+            className={`absolute -bottom-0.5 -end-0.5 h-3 w-3 rounded-full border-2 border-card transition-colors ${
               isClientOnline ? 'bg-emerald-500' : 'bg-muted-foreground/40'
             }`}
           />

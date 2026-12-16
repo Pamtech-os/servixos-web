@@ -375,7 +375,7 @@ const TrialPaymentStep = () => {
                     type='button'
                     onClick={() => setPlan(p.slug)}
                     className={cn(
-                      'rounded-xl border p-3 text-left transition-colors',
+                      'rounded-xl border p-3 text-start transition-colors',
                       plan === p.slug
                         ? 'border-primary bg-primary/10'
                         : 'border-border hover:border-primary/40'

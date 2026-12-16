@@ -72,7 +72,7 @@ function RoleCard({ role, index, onDelete, isDeleting }: {
             variant='outline'
             onClick={() => router.push(`/roles/${role._id}`)}
           >
-            <Pencil size={13} className='mr-1.5' /> Edit
+            <Pencil size={13} className='me-1.5' /> Edit
           </Button>
           {!role.isSystem && (
             <Button
@@ -85,7 +85,7 @@ function RoleCard({ role, index, onDelete, isDeleting }: {
               {isDeleting ? (
                 <Loader2 size={13} className='animate-spin' />
               ) : (
-                <Trash2 size={13} className='mr-1.5' />
+                <Trash2 size={13} className='me-1.5' />
               )}
               {isDeleting ? '' : 'Delete'}
             </Button>
@@ -151,7 +151,7 @@ const Roles = () => {
           onClick={() => router.push('/roles/new')}
           className='gradient-bg text-primary-foreground'
         >
-          <Plus size={16} className='mr-1' /> Create Role
+          <Plus size={16} className='me-1' /> Create Role
         </Button>
       </div>
 

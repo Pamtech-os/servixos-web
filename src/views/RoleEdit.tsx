@@ -300,12 +300,12 @@ const RoleEdit = () => {
           >
             {isSaving ? (
               <>
-                <Loader2 size={15} className='mr-1.5 animate-spin' />
+                <Loader2 size={15} className='me-1.5 animate-spin' />
                 Saving...
               </>
             ) : (
               <>
-                <Check size={15} className='mr-1.5' />
+                <Check size={15} className='me-1.5' />
                 {isNew ? 'Create Role' : 'Update Role'}
               </>
             )}
@@ -353,12 +353,12 @@ const RoleEdit = () => {
         {/* Search + bulk actions */}
         <div className='flex flex-wrap items-center gap-2'>
           <div className='relative min-w-[220px] flex-1 sm:max-w-sm'>
-            <Search className='pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+            <Search className='pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
             <Input
               value={permissionQuery}
               onChange={(e) => setPermissionQuery(e.target.value)}
               placeholder='Search permissions...'
-              className='pl-9'
+              className='ps-9'
               disabled={isLocked}
             />
           </div>
@@ -473,12 +473,12 @@ const RoleEdit = () => {
         >
           {isSaving ? (
             <>
-              <Loader2 size={15} className='mr-1.5 animate-spin' />
+              <Loader2 size={15} className='me-1.5 animate-spin' />
               Saving...
             </>
           ) : (
             <>
-              <Check size={15} className='mr-1.5' />
+              <Check size={15} className='me-1.5' />
               {isNew ? 'Create Role' : 'Update Role'}
             </>
           )}

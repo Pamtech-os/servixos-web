@@ -97,7 +97,7 @@ const ReviewSuggestionDialog = ({
       <DialogContent className='max-h-[90vh] max-w-lg overflow-y-auto sm:rounded-2xl'>
         {suggestion && (
           <>
-            <DialogHeader className='space-y-2 text-left'>
+            <DialogHeader className='space-y-2 text-start'>
               <SuggestionCategoryPill category={suggestion.category} className='w-fit' />
               <DialogTitle className='font-display text-lg leading-snug'>
                 {suggestion.title}
@@ -133,7 +133,7 @@ const ReviewSuggestionDialog = ({
                     className='flex items-center justify-between gap-4 px-3 py-2 text-sm'
                   >
                     <dt className='text-muted-foreground'>{detail.label}</dt>
-                    <dd className='text-right font-medium'>{detail.value}</dd>
+                    <dd className='text-end font-medium'>{detail.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -184,7 +184,7 @@ const ReviewSuggestionDialog = ({
                 onClick={() => onExecute(suggestion, draft ? draftValue : undefined)}
                 disabled={isExecuting || isDraftEmpty}
               >
-                {isExecuting && <Loader2 size={14} className='mr-1.5 animate-spin' />}
+                {isExecuting && <Loader2 size={14} className='me-1.5 animate-spin' />}
                 {suggestion.status === 'failed' ? 'Retry' : suggestion.review.executeLabel}
               </Button>
             </DialogFooter>

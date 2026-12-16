@@ -250,7 +250,7 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
 
             <div className='space-y-1.5 rounded-lg border border-border bg-muted/30 p-3'>
               <p className='text-xs text-muted-foreground'>
-                <ScanLine size={12} className='mr-1 inline' />
+                <ScanLine size={12} className='me-1 inline' />
                 Can&apos;t scan? In your app choose <strong>Enter a setup key</strong>, use
                 &ldquo;Servix OS&rdquo; as the account name, and paste this key:
               </p>

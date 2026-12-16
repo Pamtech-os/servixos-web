@@ -184,7 +184,7 @@ const WelcomePlanModal = ({
                         <Rocket className='h-11 w-11 text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.9)]' />
                       </motion.div>
                       <motion.div
-                        className='absolute -top-3 -right-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-yellow-300 to-amber-500 shadow-lg'
+                        className='absolute -top-3 -end-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-yellow-300 to-amber-500 shadow-lg'
                         initial={{ scale: 0, rotate: -45 }}
                         animate={{ scale: 1, rotate: 0 }}
                         transition={{ delay: 0.5, type: 'spring', damping: 10 }}

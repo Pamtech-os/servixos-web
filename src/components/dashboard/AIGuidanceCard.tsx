@@ -162,7 +162,7 @@ const StepRow = ({
           {step.why}
         </p>
         {showHowTo && step.howTo.length > 0 && (
-          <ul className='list-disc space-y-1 pl-4 text-xs text-muted-foreground'>
+          <ul className='list-disc space-y-1 ps-4 text-xs text-muted-foreground'>
             {step.howTo.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -248,7 +248,7 @@ const AIGuidanceCard = () => {
     <>
       <Card className='relative overflow-hidden border-primary/20'>
         <div
-          className='pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full opacity-20 blur-3xl'
+          className='pointer-events-none absolute -end-24 -top-24 h-64 w-64 rounded-full opacity-20 blur-3xl'
           style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))' }}
           aria-hidden='true'
         />

@@ -388,7 +388,7 @@ const Support = () => {
           <p className='text-sm text-muted-foreground'>Submit and track your support tickets</p>
         </div>
         <Button size='sm' onClick={() => setCreateOpen(true)}>
-          <Plus size={16} className='mr-1.5' />
+          <Plus size={16} className='me-1.5' />
           New Ticket
         </Button>
       </div>

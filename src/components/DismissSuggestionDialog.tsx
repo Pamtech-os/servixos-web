@@ -61,7 +61,7 @@ const DismissSuggestionDialog = ({
   return (
     <Dialog open={!!suggestion} onOpenChange={(open) => !isDismissing && onOpenChange(open)}>
       <DialogContent className='max-w-md sm:rounded-2xl'>
-        <DialogHeader className='text-left'>
+        <DialogHeader className='text-start'>
           <DialogTitle className='font-display text-lg'>Dismiss this suggestion?</DialogTitle>
           <DialogDescription>
             Telling us why helps the panel suggest things that matter to you.
@@ -78,7 +78,7 @@ const DismissSuggestionDialog = ({
               onClick={() => setReason((cur) => (cur === r.value ? null : r.value))}
               disabled={isDismissing}
               className={cn(
-                'rounded-xl border px-3 py-2.5 text-left text-sm transition-colors',
+                'rounded-xl border px-3 py-2.5 text-start text-sm transition-colors',
                 reason === r.value
                   ? 'border-primary bg-primary/10 font-medium'
                   : 'border-border hover:bg-muted'
@@ -101,7 +101,7 @@ const DismissSuggestionDialog = ({
               rows={3}
               disabled={isDismissing}
             />
-            <p className='text-right text-[10px] text-muted-foreground'>
+            <p className='text-end text-[10px] text-muted-foreground'>
               {note.length}/{MAX_NOTE_LENGTH}
             </p>
           </div>
@@ -112,7 +112,7 @@ const DismissSuggestionDialog = ({
             Cancel
           </Button>
           <Button onClick={submit} disabled={isDismissing}>
-            {isDismissing && <Loader2 size={14} className='mr-1.5 animate-spin' />}
+            {isDismissing && <Loader2 size={14} className='me-1.5 animate-spin' />}
             Dismiss
           </Button>
         </DialogFooter>

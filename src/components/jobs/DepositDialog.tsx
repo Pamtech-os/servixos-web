@@ -181,7 +181,7 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
             onClick={handleRecordDeposit}
             disabled={createPayment.isPending || !depositInvoiceId}
           >
-            {createPayment.isPending && <Loader2 size={14} className='mr-2 animate-spin' />}
+            {createPayment.isPending && <Loader2 size={14} className='me-2 animate-spin' />}
             Record Deposit
           </Button>
         </DialogFooter>

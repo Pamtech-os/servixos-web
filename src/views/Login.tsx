@@ -214,7 +214,7 @@ const Login = () => {
                 className='h-12 w-12 sm:h-14 sm:w-14'
               />
               <motion.div
-                className='absolute -right-1 -top-1'
+                className='absolute -end-1 -top-1'
                 animate={{ rotate: [0, 20, -20, 0], scale: [1, 1.2, 1] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >
@@ -258,13 +258,13 @@ const Login = () => {
                     placeholder='••••••••'
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className={fieldErrors.password ? 'border-destructive pr-10' : 'pr-10'}
+                    className={fieldErrors.password ? 'border-destructive pe-10' : 'pe-10'}
                     disabled={loading}
                   />
                   <button
                     type='button'
                     onClick={() => setShowPassword(!showPassword)}
-                    className='absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                    className='absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
                     disabled={loading}
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}

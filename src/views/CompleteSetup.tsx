@@ -150,7 +150,7 @@ const CompleteSetup = () => {
             <div className='relative'>
               <Image src={servixLogo} alt='Servix OS' width={52} height={52} className='h-12 w-12 sm:h-13 sm:w-13' />
               <motion.div
-                className='absolute -right-1 -top-1'
+                className='absolute -end-1 -top-1'
                 animate={{ rotate: [0, 20, -20, 0] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >
@@ -173,14 +173,14 @@ const CompleteSetup = () => {
                   type={showPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className={errors.newPassword ? 'border-destructive pr-10' : 'pr-10'}
+                  className={errors.newPassword ? 'border-destructive pe-10' : 'pe-10'}
                   placeholder='Enter new password'
                   disabled={loading}
                 />
                 <button
                   type='button'
                   onClick={() => setShowPassword((v) => !v)}
-                  className='absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                  className='absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -198,14 +198,14 @@ const CompleteSetup = () => {
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className={errors.confirmPassword ? 'border-destructive pr-10' : 'pr-10'}
+                  className={errors.confirmPassword ? 'border-destructive pe-10' : 'pe-10'}
                   placeholder='Confirm new password'
                   disabled={loading}
                 />
                 <button
                   type='button'
                   onClick={() => setShowConfirmPassword((v) => !v)}
-                  className='absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                  className='absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
                 >
                   {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>

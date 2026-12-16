@@ -190,7 +190,7 @@ const SubscriptionLockedModal = ({
                         <Lock className='w-10 h-10 text-white drop-shadow-lg' />
                       </motion.div>
                       <motion.div
-                        className='absolute -top-3 -right-3 w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-lg'
+                        className='absolute -top-3 -end-3 w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-lg'
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         transition={{ delay: 0.6, type: 'spring', damping: 10 }}

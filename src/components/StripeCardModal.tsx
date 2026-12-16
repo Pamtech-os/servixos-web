@@ -315,7 +315,7 @@ const StripeCardModal = ({
 
                 <button
                   onClick={onClose}
-                  className='absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-border/50 bg-background/60 text-muted-foreground backdrop-blur-md transition-all hover:scale-110 hover:bg-background/90 hover:text-foreground'
+                  className='absolute end-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-border/50 bg-background/60 text-muted-foreground backdrop-blur-md transition-all hover:scale-110 hover:bg-background/90 hover:text-foreground'
                   aria-label='Close'
                 >
                   <X className='h-4 w-4' />

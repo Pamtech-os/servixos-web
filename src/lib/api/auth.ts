@@ -1,3 +1,4 @@
+import type { Language } from '@/i18n/languages';
 import {
   protectedGet,
   publicCall,
@@ -41,6 +42,8 @@ export interface Me {
   isOwner: boolean;
   role: { id: string; name: string } | null;
   permissions: string[];
+  /** The account's chosen language; the app switches to it on sign-in. */
+  language: Language;
 }
 
 export interface SessionData {

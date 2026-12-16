@@ -127,7 +127,7 @@ const VideoTile = ({
           {status}
         </div>
       )}
-      <div className='absolute bottom-2 left-2 flex max-w-[80%] items-center gap-1.5 rounded-md bg-black/60 px-2 py-1 text-xs font-medium text-white'>
+      <div className='absolute bottom-2 start-2 flex max-w-[80%] items-center gap-1.5 rounded-md bg-black/60 px-2 py-1 text-xs font-medium text-white'>
         {!audioOn && <MicOff size={12} className='shrink-0 text-rose-300' />}
         {speaking && <Mic size={12} className='shrink-0 text-emerald-300' />}
         <span className='truncate'>{isLocal ? `${name} (you)` : name || 'Joining…'}</span>

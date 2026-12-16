@@ -93,7 +93,7 @@ function ReviewStatsCard() {
             const pct = stats.count > 0 ? Math.round((count / stats.count) * 100) : 0;
             return (
               <div key={star} className='flex items-center gap-2 text-sm'>
-                <span className='w-8 text-right text-muted-foreground'>{star}★</span>
+                <span className='w-8 text-end text-muted-foreground'>{star}★</span>
                 <div className='h-2 flex-1 overflow-hidden rounded-full bg-muted'>
                   <div
                     className='h-full rounded-full bg-yellow-400 transition-all duration-500'

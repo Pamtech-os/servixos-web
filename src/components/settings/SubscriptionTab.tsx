@@ -176,7 +176,7 @@ const PlanCard = ({
         } ${isCurrent ? 'ring-2 ring-emerald-500/50' : ''}`}
       >
         {plan.isPopular && (
-          <div className='absolute left-0 right-0 top-0 bg-gradient-to-r from-primary to-secondary py-1 text-center'>
+          <div className='absolute start-0 end-0 top-0 bg-gradient-to-r from-primary to-secondary py-1 text-center'>
             <span className='text-[10px] font-bold uppercase tracking-wider text-primary-foreground'>
               Most Popular
             </span>
@@ -336,7 +336,7 @@ const TransactionHistory = () => {
               <p className='text-xs text-muted-foreground'>{formatDate(tx.createdAt, profile?.timezone)}</p>
             </div>
           </div>
-          <div className='text-right'>
+          <div className='text-end'>
             {tx.amountUsd > 0 && (
               <p className='text-sm font-semibold'>
                 {formatMoney(fromMinorUnits(tx.amountUsd, tx.currency), tx.currency.toUpperCase())}
@@ -825,7 +825,7 @@ const SubscriptionTab = () => {
                     <p className='font-medium text-foreground'>
                       {isTrialing ? 'You lose access to:' : 'After that you lose access to:'}
                     </p>
-                    <ul className='mt-1.5 list-disc space-y-0.5 pl-5'>
+                    <ul className='mt-1.5 list-disc space-y-0.5 ps-5'>
                       {downgradeLostFeatures.map((label) => (
                         <li key={label}>{label}</li>
                       ))}

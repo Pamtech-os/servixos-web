@@ -313,7 +313,7 @@ const ClientDetail = () => {
               <Card>
                 <CardContent className='relative p-4'>
                   <div
-                    className='absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-primary-foreground shadow-sm'
+                    className='absolute end-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-primary-foreground shadow-sm'
                     style={{ background: stat.iconGradient }}
                   >
                     <stat.icon size={16} />

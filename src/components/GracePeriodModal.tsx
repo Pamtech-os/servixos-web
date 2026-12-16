@@ -97,7 +97,7 @@ const GracePeriodModal = ({
             >
               <button
                 onClick={() => onOpenChange(false)}
-                className='absolute top-4 right-4 z-30 w-8 h-8 rounded-full flex items-center justify-center bg-background/60 backdrop-blur-md border border-border/50 text-muted-foreground hover:text-foreground hover:bg-background/90 transition-all hover:scale-110'
+                className='absolute top-4 end-4 z-30 w-8 h-8 rounded-full flex items-center justify-center bg-background/60 backdrop-blur-md border border-border/50 text-muted-foreground hover:text-foreground hover:bg-background/90 transition-all hover:scale-110'
                 aria-label='Close'
               >
                 <X className='w-4 h-4' />
@@ -181,7 +181,7 @@ const GracePeriodModal = ({
                         <Clock className='w-10 h-10 text-white drop-shadow-lg' />
                       </motion.div>
                       <motion.div
-                        className='absolute -top-3 -right-3 w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-lg'
+                        className='absolute -top-3 -end-3 w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-lg'
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         transition={{ delay: 0.6, type: 'spring', damping: 10 }}

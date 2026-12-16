@@ -46,7 +46,7 @@ const SitePreview = ({ preview }: { preview: WebsitePreview }) => {
         {['#f87171', '#fbbf24', '#34d399'].map((c) => (
           <span key={c} className='h-2.5 w-2.5 rounded-full' style={{ background: c }} />
         ))}
-        <span className='ml-2 truncate text-[11px] text-slate-500'>{business.name}</span>
+        <span className='ms-2 truncate text-[11px] text-slate-500'>{business.name}</span>
       </div>
 
       <section

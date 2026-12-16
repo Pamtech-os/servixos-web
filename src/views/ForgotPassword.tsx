@@ -169,7 +169,7 @@ const ForgotPassword = () => {
             <div className='relative'>
               <Image src={servixLogo} alt='Servix OS' width={48} height={48} className='h-12 w-12' />
               <motion.div
-                className='absolute -right-1 -top-1'
+                className='absolute -end-1 -top-1'
                 animate={{ rotate: [0, 20, -20, 0] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >
@@ -268,13 +268,13 @@ const ForgotPassword = () => {
                     placeholder='••••••••'
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className={passwordErrors.newPassword ? 'border-destructive pr-10' : 'pr-10'}
+                    className={passwordErrors.newPassword ? 'border-destructive pe-10' : 'pe-10'}
                     disabled={resettingPassword}
                   />
                   <button
                     type='button'
                     onClick={() => setShowPassword(!showPassword)}
-                    className='absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                    className='absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -292,13 +292,13 @@ const ForgotPassword = () => {
                     placeholder='••••••••'
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className={passwordErrors.confirmPassword ? 'border-destructive pr-10' : 'pr-10'}
+                    className={passwordErrors.confirmPassword ? 'border-destructive pe-10' : 'pe-10'}
                     disabled={resettingPassword}
                   />
                   <button
                     type='button'
                     onClick={() => setShowConfirm(!showConfirm)}
-                    className='absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                    className='absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
                   >
                     {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>

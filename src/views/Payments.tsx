@@ -229,7 +229,7 @@ const Payments = () => {
           }}
           className='gradient-bg text-primary-foreground'
         >
-          <Plus size={16} className='mr-1' /> Record Payment
+          <Plus size={16} className='me-1' /> Record Payment
         </Button>
       </div>
 
@@ -285,11 +285,11 @@ const Payments = () => {
               <div className='relative w-full sm:w-56'>
                 <Search
                   size={16}
-                  className='absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground'
+                  className='absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground'
                 />
                 <Input
                   placeholder='Search payments...'
-                  className='pl-9'
+                  className='ps-9'
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -319,9 +319,9 @@ const Payments = () => {
                       <TableHead>Invoice</TableHead>
                       <TableHead>Payment Date</TableHead>
                       <TableHead>Payment Mode</TableHead>
-                      <TableHead className='text-right'>Amount</TableHead>
+                      <TableHead className='text-end'>Amount</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className='text-right'>Actions</TableHead>
+                      <TableHead className='text-end'>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -339,7 +339,7 @@ const Payments = () => {
                           </TableCell>
                           <TableCell>{new Date(p.paymentDate).toLocaleDateString()}</TableCell>
                           <TableCell>{paymentModeLabels[p.paymentMode]}</TableCell>
-                          <TableCell className='text-right font-medium'>
+                          <TableCell className='text-end font-medium'>
                             {money.format(p.amount)}
                           </TableCell>
                           <TableCell>
@@ -347,7 +347,7 @@ const Payments = () => {
                               Recorded
                             </Badge>
                           </TableCell>
-                          <TableCell className='text-right'>
+                          <TableCell className='text-end'>
                             <div className='flex items-center justify-end gap-1'>
                               <Button
                                 variant='ghost'

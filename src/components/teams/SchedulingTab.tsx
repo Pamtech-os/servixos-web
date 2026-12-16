@@ -329,7 +329,7 @@ const SchedulingTab = () => {
             <Button
               variant='outline'
               size='sm'
-              className='ml-2 gap-1.5'
+              className='ms-2 gap-1.5'
               onClick={openWorkingHours}
             >
               <Clock size={14} /> Working Hours
@@ -352,7 +352,7 @@ const SchedulingTab = () => {
           <div className='min-w-[760px] sm:min-w-[900px]'>
             {/* Header */}
             <div className='grid grid-cols-8 border-b border-border'>
-              <div className='border-r border-border p-3 text-xs font-semibold text-muted-foreground'>
+              <div className='border-e border-border p-3 text-xs font-semibold text-muted-foreground'>
                 Time
               </div>
               {DAY_NAMES.map((name, i) => {
@@ -360,7 +360,7 @@ const SchedulingTab = () => {
                 return (
                   <div
                     key={name}
-                    className='border-r border-border p-3 text-center last:border-r-0'
+                    className='border-e border-border p-3 text-center last:border-e-0'
                   >
                     <div className='text-xs font-semibold'>{name}</div>
                     <div className='text-[11px] text-muted-foreground'>
@@ -384,7 +384,7 @@ const SchedulingTab = () => {
                     isWorkingHour(hour, workingHours) ? '' : 'bg-muted/40'
                   }`}
                 >
-                  <div className='flex items-center border-r border-border px-3 py-2 text-xs text-muted-foreground'>
+                  <div className='flex items-center border-e border-border px-3 py-2 text-xs text-muted-foreground'>
                     {label}
                   </div>
                   {DAY_NAMES.map((_, colIndex) => {
@@ -392,13 +392,13 @@ const SchedulingTab = () => {
                     return (
                       <div
                         key={colIndex}
-                        className='min-h-[48px] border-r border-border p-1 last:border-r-0'
+                        className='min-h-[48px] border-e border-border p-1 last:border-e-0'
                       >
                         {cellShifts.map((s) => (
                           <button
                             key={s._id}
                             onClick={() => setShowDetail(s)}
-                            className={`mb-1 w-full rounded-md border px-2 py-1 text-left text-[11px] font-medium transition-all last:mb-0 hover:opacity-80 ${
+                            className={`mb-1 w-full rounded-md border px-2 py-1 text-start text-[11px] font-medium transition-all last:mb-0 hover:opacity-80 ${
                               empColorMap[resolveEmployeeId(s)] ?? COLORS[0]
                             }`}
                           >

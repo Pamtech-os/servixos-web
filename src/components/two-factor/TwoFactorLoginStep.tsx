@@ -159,10 +159,10 @@ const TwoFactorLoginStep = ({ challenge, onVerified, onCancel }: TwoFactorLoginS
           )}
         </div>
 
-        <details className='group rounded-lg border border-border bg-muted/20 text-left'>
+        <details className='group rounded-lg border border-border bg-muted/20 text-start'>
           <summary className='flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground'>
             <HelpCircle size={14} /> Having trouble?
-            <ChevronDown size={14} className='ml-auto transition-transform group-open:rotate-180' />
+            <ChevronDown size={14} className='ms-auto transition-transform group-open:rotate-180' />
           </summary>
           <ul className='space-y-2 px-3 pb-3 text-xs text-muted-foreground'>
             <li>

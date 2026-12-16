@@ -193,7 +193,7 @@ const CountryRow = ({
     }`}
   >
     <span className='shrink-0 text-base leading-none'>{country.flag}</span>
-    <span className='flex-1 truncate text-left'>{country.name}</span>
+    <span className='flex-1 truncate text-start'>{country.name}</span>
     <span className='text-xs text-muted-foreground'>+{country.callingCode}</span>
     {selected && <Check size={12} className='shrink-0 text-primary' />}
   </button>
@@ -320,7 +320,7 @@ const PhoneInput = ({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.97 }}
                 transition={{ duration: 0.13 }}
-                className='absolute left-0 top-[calc(100%+4px)] z-50 w-72 overflow-hidden rounded-xl border border-border bg-popover shadow-xl'
+                className='absolute start-0 top-[calc(100%+4px)] z-50 w-72 overflow-hidden rounded-xl border border-border bg-popover shadow-xl'
               >
                 {/* Search */}
                 <div className='flex items-center gap-2 border-b border-border px-3 py-2.5'>
@@ -411,7 +411,7 @@ const PhoneInput = ({
             onChange={(e) => handlePhoneInput(e.target.value)}
             placeholder='Phone number'
             autoComplete='tel-national'
-            className={`pr-8 ${error ? 'border-destructive' : ''}`}
+            className={`pe-8 ${error ? 'border-destructive' : ''}`}
           />
           {/* Animated valid checkmark */}
           <AnimatePresence>
@@ -420,7 +420,7 @@ const PhoneInput = ({
                 initial={{ opacity: 0, scale: 0.5 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.5 }}
-                className='pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2'
+                className='pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2'
               >
                 <Check size={14} className='text-emerald-500' />
               </motion.span>

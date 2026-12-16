@@ -789,7 +789,7 @@ const MyWebsite = () => {
                       type='button'
                       onClick={() => setTemplate(t.id)}
                       aria-pressed={template === t.id}
-                      className={`group overflow-hidden rounded-xl border text-left transition-all hover:-translate-y-0.5 hover:shadow-md ${
+                      className={`group overflow-hidden rounded-xl border text-start transition-all hover:-translate-y-0.5 hover:shadow-md ${
                         template === t.id ? 'border-primary ring-2 ring-primary/40' : 'border-border'
                       }`}
                     >
@@ -921,37 +921,37 @@ function TemplateThumb({ template, primary, secondary }: { template: SiteTemplat
               style={{ left: `${left}%`, width: size, height: size, borderColor: primary, animationDelay: `${delay}s` }}
             />
           ))}
-          <span className='absolute left-3 top-3 h-2 w-16 rounded-full' style={{ background: gradient }} />
-          <span className='absolute left-3 top-7 h-4 w-12 rounded-full bg-white shadow' />
+          <span className='absolute start-3 top-3 h-2 w-16 rounded-full' style={{ background: gradient }} />
+          <span className='absolute start-3 top-7 h-4 w-12 rounded-full bg-white shadow' />
         </span>
       );
     case 'aurora':
       return (
         <span className='relative block h-24 overflow-hidden bg-[#06060c]'>
-          <span className='absolute -left-4 -top-6 h-20 w-28 animate-pulse rounded-full opacity-70 blur-xl' style={{ background: gradient }} />
-          <span className='absolute -right-4 bottom-0 h-14 w-20 animate-pulse rounded-full bg-cyan-400/40 blur-xl [animation-delay:1s]' />
-          <span className='absolute left-3 top-4 h-2 w-20 rounded-full bg-white/80' />
-          <span className='absolute bottom-3 left-3 h-6 w-14 rounded-md border border-white/20 bg-white/10' />
-          <span className='absolute bottom-3 left-20 h-6 w-14 rounded-md border border-white/20 bg-white/10' />
+          <span className='absolute -start-4 -top-6 h-20 w-28 animate-pulse rounded-full opacity-70 blur-xl' style={{ background: gradient }} />
+          <span className='absolute -end-4 bottom-0 h-14 w-20 animate-pulse rounded-full bg-cyan-400/40 blur-xl [animation-delay:1s]' />
+          <span className='absolute start-3 top-4 h-2 w-20 rounded-full bg-white/80' />
+          <span className='absolute bottom-3 start-3 h-6 w-14 rounded-md border border-white/20 bg-white/10' />
+          <span className='absolute bottom-3 start-20 h-6 w-14 rounded-md border border-white/20 bg-white/10' />
         </span>
       );
     case 'kinetic':
       return (
         <span className='relative block h-24 overflow-hidden bg-[#f6f4ef]'>
-          <span className='absolute left-3 top-3 text-lg font-black uppercase leading-none tracking-tighter text-[#0b0b0f]'>BIG</span>
-          <span className='absolute left-3 top-8 text-lg font-black uppercase italic leading-none tracking-tighter' style={{ color: primary }}>
+          <span className='absolute start-3 top-3 text-lg font-black uppercase leading-none tracking-tighter text-[#0b0b0f]'>BIG</span>
+          <span className='absolute start-3 top-8 text-lg font-black uppercase italic leading-none tracking-tighter' style={{ color: primary }}>
             TYPE
           </span>
-          <span className='absolute bottom-3 left-0 right-0 -rotate-3 py-1 text-[9px] font-black uppercase tracking-widest text-white' style={{ background: primary }}>
+          <span className='absolute bottom-3 start-0 end-0 -rotate-3 py-1 text-[9px] font-black uppercase tracking-widest text-white' style={{ background: primary }}>
             <span className='inline-block animate-pulse px-2'>Services • Booking • Services • Booking</span>
           </span>
-          <span className='absolute right-3 top-3 h-8 w-8 animate-spin rounded-full border-2 border-dashed border-[#0b0b0f] [animation-duration:6s]' />
+          <span className='absolute end-3 top-3 h-8 w-8 animate-spin rounded-full border-2 border-dashed border-[#0b0b0f] [animation-duration:6s]' />
         </span>
       );
     default:
       return (
         <span className='relative block h-24 overflow-hidden bg-white'>
-          <span className='absolute -left-4 -top-4 h-16 w-16 rounded-full opacity-25 blur-lg' style={{ background: primary }} />
+          <span className='absolute -start-4 -top-4 h-16 w-16 rounded-full opacity-25 blur-lg' style={{ background: primary }} />
           <span className='absolute left-1/2 top-4 h-2 w-20 -translate-x-1/2 rounded-full bg-gray-800' />
           <span className='absolute left-1/2 top-8 h-2 w-14 -translate-x-1/2 rounded-full' style={{ background: gradient }} />
           <span className='absolute bottom-3 left-1/2 h-5 w-16 -translate-x-1/2 rounded-md' style={{ background: gradient }} />

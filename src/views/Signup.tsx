@@ -478,7 +478,7 @@ const Signup = () => {
           <SelectContent>
             {LAUNCH_COUNTRIES.map((code) => (
               <SelectItem key={code} value={code}>
-                <span className='mr-2'>{COUNTRY_LABELS[code].flag}</span>
+                <span className='me-2'>{COUNTRY_LABELS[code].flag}</span>
                 {COUNTRY_LABELS[code].name}
               </SelectItem>
             ))}
@@ -522,12 +522,12 @@ const Signup = () => {
                 touch('password');
               }}
               aria-invalid={Boolean(regError('password'))}
-              className={regError('password') ? 'border-destructive pr-9' : 'pr-9'}
+              className={regError('password') ? 'border-destructive pe-9' : 'pe-9'}
             />
             <button
               type='button'
               onClick={() => setShowPassword(!showPassword)}
-              className='absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+              className='absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
             >
               {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
@@ -551,12 +551,12 @@ const Signup = () => {
                 touch('confirmPassword');
               }}
               aria-invalid={Boolean(regError('confirmPassword'))}
-              className={regError('confirmPassword') ? 'border-destructive pr-9' : 'pr-9'}
+              className={regError('confirmPassword') ? 'border-destructive pe-9' : 'pe-9'}
             />
             <button
               type='button'
               onClick={() => setShowConfirm(!showConfirm)}
-              className='absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+              className='absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
             >
               {showConfirm ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
@@ -801,7 +801,7 @@ const Signup = () => {
             <div className='relative'>
               <Image src={servixLogo} alt='Servix OS' width={48} height={48} className='h-12 w-12' />
               <motion.div
-                className='absolute -right-1 -top-1'
+                className='absolute -end-1 -top-1'
                 animate={{ rotate: [0, 15, -15, 0] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >

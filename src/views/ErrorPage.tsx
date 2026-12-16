@@ -50,7 +50,7 @@ const ErrorPage = ({
         transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
       />
       <motion.div
-        className='pointer-events-none absolute -bottom-40 -right-40 h-[24rem] w-[24rem] rounded-full bg-secondary/20 opacity-40 blur-3xl'
+        className='pointer-events-none absolute -bottom-40 -end-40 h-[24rem] w-[24rem] rounded-full bg-secondary/20 opacity-40 blur-3xl'
         animate={{ scale: [1.1, 1, 1.1] }}
         transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
       />
@@ -131,7 +131,7 @@ const ErrorPage = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.5, duration: 0.5 }}
-              className='mx-auto mt-6 max-w-md rounded-lg border border-border bg-muted/50 p-3 text-left font-mono text-xs text-muted-foreground'
+              className='mx-auto mt-6 max-w-md rounded-lg border border-border bg-muted/50 p-3 text-start font-mono text-xs text-muted-foreground'
             >
               {errorMessage}
             </motion.div>

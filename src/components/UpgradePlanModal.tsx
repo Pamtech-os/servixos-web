@@ -85,7 +85,7 @@ const UpgradePlanModal = ({
               {/* Close button */}
               <button
                 onClick={() => onOpenChange(false)}
-                className='absolute top-4 right-4 z-30 w-8 h-8 rounded-full flex items-center justify-center bg-background/60 backdrop-blur-md border border-border/50 text-muted-foreground hover:text-foreground hover:bg-background/90 transition-all hover:scale-110'
+                className='absolute top-4 end-4 z-30 w-8 h-8 rounded-full flex items-center justify-center bg-background/60 backdrop-blur-md border border-border/50 text-muted-foreground hover:text-foreground hover:bg-background/90 transition-all hover:scale-110'
                 aria-label='Close'
               >
                 <X className='w-4 h-4' />
@@ -208,7 +208,7 @@ const UpgradePlanModal = ({
                       </motion.div>
 
                       <motion.div
-                        className='absolute -top-3 -right-3 w-10 h-10 rounded-2xl bg-gradient-to-br from-yellow-300 to-amber-500 flex items-center justify-center shadow-lg'
+                        className='absolute -top-3 -end-3 w-10 h-10 rounded-2xl bg-gradient-to-br from-yellow-300 to-amber-500 flex items-center justify-center shadow-lg'
                         initial={{ scale: 0, rotate: -45 }}
                         animate={{ scale: 1, rotate: 0 }}
                         transition={{ delay: 0.6, type: 'spring', damping: 10 }}

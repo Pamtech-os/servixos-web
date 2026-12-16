@@ -274,7 +274,7 @@ const EmployeesTab = () => {
           <div className='relative w-full flex-1 sm:max-w-xs'>
             <Search
               size={16}
-              className='absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground'
+              className='absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground'
             />
             <Input
               placeholder='Search employees...'
@@ -283,7 +283,7 @@ const EmployeesTab = () => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              className='pl-9'
+              className='ps-9'
             />
           </div>
           <Select
@@ -490,7 +490,7 @@ const EmployeesTab = () => {
               Cancel
             </Button>
             <Button onClick={handleCreate} disabled={isSubmitting || rolesQuery.isLoading || roleList.length === 0}>
-              {isSubmitting ? <Loader2 size={14} className='mr-1 animate-spin' /> : null}
+              {isSubmitting ? <Loader2 size={14} className='me-1 animate-spin' /> : null}
               Add Employee
             </Button>
           </DialogFooter>
@@ -571,7 +571,7 @@ const EmployeesTab = () => {
               Cancel
             </Button>
             <Button onClick={handleUpdate} disabled={isSubmitting || rolesQuery.isLoading || roleList.length === 0}>
-              {isSubmitting ? <Loader2 size={14} className='mr-1 animate-spin' /> : null}
+              {isSubmitting ? <Loader2 size={14} className='me-1 animate-spin' /> : null}
               Save Changes
             </Button>
           </DialogFooter>

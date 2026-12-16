@@ -35,8 +35,8 @@ const Bubble = ({
       className={cn(
         'max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
         role === 'user'
-          ? 'rounded-br-md bg-primary text-primary-foreground'
-          : 'rounded-bl-md border border-border bg-muted/40'
+          ? 'rounded-ee-md bg-primary text-primary-foreground'
+          : 'rounded-es-md border border-border bg-muted/40'
       )}
     >
       {children}
@@ -233,7 +233,7 @@ const OnboardingChat = ({
           )}
         </div>
         {overLimit && (
-          <p className='mt-1 text-right text-[10px] text-destructive'>
+          <p className='mt-1 text-end text-[10px] text-destructive'>
             {draft.length}/{MAX_CHAT_MESSAGE_LENGTH} characters
           </p>
         )}

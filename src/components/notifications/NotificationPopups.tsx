@@ -40,7 +40,7 @@ const bookingDateFormatter = new Intl.DateTimeFormat(undefined, {
 });
 
 const ConfettiBurst = () => (
-  <div className='pointer-events-none absolute left-10 top-10' aria-hidden='true'>
+  <div className='pointer-events-none absolute start-10 top-10' aria-hidden='true'>
     {CONFETTI.map((p) => (
       <motion.span
         key={p.id}
@@ -105,7 +105,7 @@ const BookingPopup = ({ notification, onView, onClose }: PopupProps) => {
             type='button'
             onClick={() => onClose(notification.id)}
             aria-label='Close'
-            className='absolute right-2 top-2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+            className='absolute end-2 top-2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
           >
             <X size={14} />
           </button>
@@ -130,7 +130,7 @@ const BookingPopup = ({ notification, onView, onClose }: PopupProps) => {
               </motion.div>
             </div>
 
-            <div className='min-w-0 flex-1 pr-5'>
+            <div className='min-w-0 flex-1 pe-5'>
               <p className='flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-primary'>
                 <Sparkles size={12} /> From your website
               </p>
@@ -171,7 +171,7 @@ const BookingPopup = ({ notification, onView, onClose }: PopupProps) => {
 
           {/* Time left before it closes on its own. */}
           <div
-            className='absolute bottom-0 left-0 h-0.5 w-full origin-left animate-shrink-x bg-gradient-to-r from-primary to-secondary'
+            className='absolute bottom-0 start-0 h-0.5 w-full origin-left animate-shrink-x bg-gradient-to-r from-primary to-secondary'
             style={{
               animationDuration: `${BOOKING_TIMEOUT_MS}ms`,
               animationPlayState: paused ? 'paused' : 'running',
@@ -213,7 +213,7 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
       >
         <Icon size={16} />
       </span>
-      <div className='min-w-0 flex-1 pr-5'>
+      <div className='min-w-0 flex-1 pe-5'>
         <p className='text-sm font-semibold'>{notification.title}</p>
         <p className='text-sm text-muted-foreground'>{notification.body}</p>
         {target && isCall && (
@@ -239,7 +239,7 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
         type='button'
         onClick={() => onClose(notification.id)}
         aria-label='Close'
-        className='absolute right-2 top-2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground'
+        className='absolute end-2 top-2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground'
       >
         <X size={14} />
       </button>
@@ -312,7 +312,7 @@ const NotificationPopups = () => {
 
   return (
     <div
-      className='pointer-events-none fixed inset-x-4 top-4 z-[100] flex flex-col items-end gap-3 sm:inset-x-auto sm:right-6 sm:top-20 sm:w-[380px]'
+      className='pointer-events-none fixed inset-x-4 top-4 z-[100] flex flex-col items-end gap-3 sm:inset-x-auto sm:end-6 sm:top-20 sm:w-[380px]'
       aria-live='assertive'
     >
       <AnimatePresence initial={false}>

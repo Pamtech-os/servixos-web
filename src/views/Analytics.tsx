@@ -86,7 +86,7 @@ const Analytics = () => {
               <Card className='overflow-hidden'>
                 <CardContent className='relative p-6'>
                   <div
-                    className='absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground shadow-sm'
+                    className='absolute end-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground shadow-sm'
                     style={{ background: stat.iconGradient }}
                   >
                     <stat.icon size={20} />
@@ -190,7 +190,7 @@ const Analytics = () => {
                       <div className='flex-1'>
                         <Progress value={page.percentage} className='h-2' />
                       </div>
-                      <span className='w-12 text-right text-xs font-semibold tabular-nums text-muted-foreground'>
+                      <span className='w-12 text-end text-xs font-semibold tabular-nums text-muted-foreground'>
                         {page.views.toLocaleString()}
                       </span>
                     </motion.div>

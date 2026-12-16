@@ -276,7 +276,7 @@ const Invoices = () => {
       {/* Filters */}
       <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
         <div className='relative max-w-sm flex-1'>
-          <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+          <Search className='absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
           <Input
             placeholder='Search invoices...'
             value={search}
@@ -284,7 +284,7 @@ const Invoices = () => {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className='pl-9'
+            className='ps-9'
           />
         </div>
         <Select
@@ -325,7 +325,7 @@ const Invoices = () => {
                 <TableHead>Date</TableHead>
                 <TableHead>Due</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className='text-right'>Actions</TableHead>
+                <TableHead className='text-end'>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -360,7 +360,7 @@ const Invoices = () => {
                           {inv.status.charAt(0).toUpperCase() + inv.status.slice(1)}
                         </Badge>
                       </TableCell>
-                      <TableCell className='text-right'>
+                      <TableCell className='text-end'>
                         <div className='flex items-center justify-end gap-1'>
                           <Button
                             variant='ghost'
@@ -547,7 +547,7 @@ const Invoices = () => {
                   size='sm'
                   onClick={() => setLineItems((prev) => [...prev, emptyLineItem()])}
                 >
-                  <Plus size={14} className='mr-1' /> Add Item
+                  <Plus size={14} className='me-1' /> Add Item
                 </Button>
               </div>
             </div>

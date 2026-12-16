@@ -426,7 +426,7 @@ const Requests = () => {
                 ) : (
                   <>
                     <div
-                      className='absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground shadow-sm'
+                      className='absolute end-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground shadow-sm'
                       style={{ background: stat.gradient }}
                     >
                       <stat.icon size={20} />
@@ -447,12 +447,12 @@ const Requests = () => {
           <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
             <CardTitle className='text-base'>All Requests</CardTitle>
             <div className='relative w-full sm:w-64'>
-              <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+              <Search className='absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
               <Input
                 placeholder='Search requests...'
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className='pl-9'
+                className='ps-9'
               />
             </div>
           </div>
@@ -575,7 +575,7 @@ const Requests = () => {
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
         <DialogContent className='max-h-[90vh] overflow-y-auto backdrop-blur-xl sm:max-w-lg'>
-          <DialogHeader className='flex-row flex-wrap items-center gap-2 space-y-0 pr-6'>
+          <DialogHeader className='flex-row flex-wrap items-center gap-2 space-y-0 pe-6'>
             <DialogTitle>Request Details</DialogTitle>
             <EmailStatusBadge status={detailRequest?.emailStatus} />
           </DialogHeader>

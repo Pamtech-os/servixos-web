@@ -184,12 +184,12 @@ const ActivityLogs = () => {
       {/* Filters */}
       <div className='flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center'>
         <div className='relative w-full sm:max-w-sm sm:flex-1'>
-          <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+          <Search className='absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
           <Input
             placeholder='Search logs...'
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className='pl-9'
+            className='ps-9'
           />
         </div>
         <Select

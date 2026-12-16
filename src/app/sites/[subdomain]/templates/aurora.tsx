@@ -31,9 +31,9 @@ function StarField() {
 function Aurora({ p, s }: { p: string; s: string }) {
   return (
     <div className='pointer-events-none absolute inset-0 overflow-hidden' aria-hidden='true'>
-      <div className='aurora-a absolute -left-1/4 -top-1/3 h-[80vh] w-[90vw] rounded-full opacity-50 blur-[110px]' style={{ background: `conic-gradient(from 90deg, ${p}, ${s}, #22d3ee, ${p})` }} />
-      <div className='aurora-b absolute -right-1/4 top-1/4 h-[70vh] w-[70vw] rounded-full opacity-40 blur-[120px]' style={{ background: `conic-gradient(from 200deg, ${s}, #a855f7, ${p}, ${s})` }} />
-      <div className='aurora-c absolute bottom-[-30%] left-1/4 h-[60vh] w-[60vw] rounded-full opacity-30 blur-[100px]' style={{ background: `radial-gradient(circle, #34d399, transparent 70%)` }} />
+      <div className='aurora-a absolute -start-1/4 -top-1/3 h-[80vh] w-[90vw] rounded-full opacity-50 blur-[110px]' style={{ background: `conic-gradient(from 90deg, ${p}, ${s}, #22d3ee, ${p})` }} />
+      <div className='aurora-b absolute -end-1/4 top-1/4 h-[70vh] w-[70vw] rounded-full opacity-40 blur-[120px]' style={{ background: `conic-gradient(from 200deg, ${s}, #a855f7, ${p}, ${s})` }} />
+      <div className='aurora-c absolute bottom-[-30%] start-1/4 h-[60vh] w-[60vw] rounded-full opacity-30 blur-[100px]' style={{ background: `radial-gradient(circle, #34d399, transparent 70%)` }} />
     </div>
   );
 }
@@ -130,7 +130,7 @@ export default function AuroraTemplate({ data }: { data: WebsitePublicData }) {
           <Spotlight color={p} size={600} />
 
           <div className={`relative z-10 mx-auto w-full ${m.hero.image ? 'grid max-w-6xl items-center gap-14 lg:grid-cols-2' : 'max-w-4xl text-center'}`}>
-            <div className={m.hero.image ? 'text-center lg:text-left' : ''}>
+            <div className={m.hero.image ? 'text-center lg:text-start' : ''}>
               <Reveal>
                 <span className='glass mb-8 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[.2em] text-white/80'>
                   <span className='h-1.5 w-1.5 rounded-full' style={{ background: p, boxShadow: `0 0 10px ${p}` }} />
@@ -268,7 +268,7 @@ export default function AuroraTemplate({ data }: { data: WebsitePublicData }) {
         {/* ── ABOUT ── */}
         {m.about && (
           <section id='about' className='relative overflow-hidden px-5 py-28'>
-            <div className='pointer-events-none absolute right-0 top-1/2 h-[500px] w-[500px] -translate-y-1/2 rounded-full opacity-25 blur-[120px]' style={{ background: p }} aria-hidden='true' />
+            <div className='pointer-events-none absolute end-0 top-1/2 h-[500px] w-[500px] -translate-y-1/2 rounded-full opacity-25 blur-[120px]' style={{ background: p }} aria-hidden='true' />
             <div className='relative mx-auto grid max-w-6xl items-center gap-16 lg:grid-cols-2'>
               <Reveal>
                 <p className='mb-4 text-xs font-semibold uppercase tracking-[.25em]' style={{ color: p }}>Our story</p>
@@ -328,7 +328,7 @@ export default function AuroraTemplate({ data }: { data: WebsitePublicData }) {
             </Magnetic>
 
             {contacts.length > 0 && (
-              <div className='mt-16 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-3'>
+              <div className='mt-16 grid gap-4 text-start sm:grid-cols-2 lg:grid-cols-3'>
                 {contacts.map((c) => {
                   const body = (
                     <>

@@ -90,7 +90,7 @@ function ImagePreview({ image, className = '' }: { image?: SiteImage; className?
       />
       <Badge
         variant='secondary'
-        className='absolute left-2 top-2 border-0 bg-black/60 px-1.5 py-0 text-[10px] font-medium text-white'
+        className='absolute start-2 top-2 border-0 bg-black/60 px-1.5 py-0 text-[10px] font-medium text-white'
       >
         {image.source === 'photo' ? 'Your photo' : 'AI illustration'}
       </Badge>

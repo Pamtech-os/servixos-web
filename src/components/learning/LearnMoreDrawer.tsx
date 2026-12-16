@@ -139,14 +139,14 @@ const LearnThread = ({ thread }: { thread: LearnThreadRequest }) => {
 
   return (
     <>
-      <SheetHeader className='space-y-2 border-b border-border px-5 pb-4 pt-5 text-left'>
+      <SheetHeader className='space-y-2 border-b border-border px-5 pb-4 pt-5 text-start'>
         {firstAnswer && (
           <span className='inline-flex w-fit items-center gap-1 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-medium text-blue-600 dark:text-blue-400'>
             <GraduationCap size={12} aria-hidden />
             {firstAnswer.concept.name}
           </span>
         )}
-        <SheetTitle className='pr-6 font-display text-lg leading-snug'>
+        <SheetTitle className='pe-6 font-display text-lg leading-snug'>
           {firstAnswer?.title ?? 'Learn more'}
         </SheetTitle>
         <SheetDescription className='sr-only'>
@@ -159,7 +159,7 @@ const LearnThread = ({ thread }: { thread: LearnThreadRequest }) => {
           <div key={turn.id} className='space-y-3'>
             {turn.question && (
               <div className='flex justify-end'>
-                <p className='max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3 py-2 text-sm text-primary-foreground'>
+                <p className='max-w-[85%] rounded-2xl rounded-ee-md bg-primary px-3 py-2 text-sm text-primary-foreground'>
                   {turn.question}
                 </p>
               </div>
@@ -312,7 +312,7 @@ const AnswerBlock = ({
             type='button'
             disabled={isPending}
             onClick={() => onFollowUp(q)}
-            className='rounded-full border border-border bg-muted/50 px-3 py-1 text-left text-xs transition-colors hover:bg-muted disabled:opacity-50'
+            className='rounded-full border border-border bg-muted/50 px-3 py-1 text-start text-xs transition-colors hover:bg-muted disabled:opacity-50'
           >
             {q}
           </button>

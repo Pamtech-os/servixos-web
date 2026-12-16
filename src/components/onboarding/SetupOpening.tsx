@@ -163,7 +163,7 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
                 type='button'
                 onClick={() => choose(option)}
                 disabled={setStartingPoint.isPending}
-                className='flex items-center gap-3 rounded-xl border border-border bg-card/60 px-4 py-3 text-left text-sm transition-colors hover:border-primary/50 hover:bg-primary/5 disabled:opacity-60'
+                className='flex items-center gap-3 rounded-xl border border-border bg-card/60 px-4 py-3 text-start text-sm transition-colors hover:border-primary/50 hover:bg-primary/5 disabled:opacity-60'
               >
                 {isPicked ? (
                   <Loader2 className='h-4 w-4 shrink-0 animate-spin text-primary' />

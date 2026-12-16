@@ -31,12 +31,12 @@ const NotFound = () => {
   return (
     <div className='relative flex min-h-screen items-center justify-center overflow-hidden hero-gradient px-4 py-12'>
       <motion.div
-        className='pointer-events-none absolute -left-40 -top-40 h-[28rem] w-[28rem] rounded-full opacity-40 blur-3xl gradient-bg'
+        className='pointer-events-none absolute -start-40 -top-40 h-[28rem] w-[28rem] rounded-full opacity-40 blur-3xl gradient-bg'
         animate={{ scale: [1, 1.15, 1], rotate: [0, 60, 0] }}
         transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
       />
       <motion.div
-        className='pointer-events-none absolute -bottom-40 -right-40 h-[28rem] w-[28rem] rounded-full opacity-40 blur-3xl gradient-accent-bg'
+        className='pointer-events-none absolute -bottom-40 -end-40 h-[28rem] w-[28rem] rounded-full opacity-40 blur-3xl gradient-accent-bg'
         animate={{ scale: [1.1, 1, 1.1], rotate: [0, -60, 0] }}
         transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
       />

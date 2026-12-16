@@ -291,7 +291,7 @@ const SectionView = ({
           {s.items.map((wf) => (
             <div key={wf.name}>
               <p className='text-sm font-medium'>{wf.name}</p>
-              <ol className='ml-4 list-decimal text-xs text-muted-foreground'>
+              <ol className='ms-4 list-decimal text-xs text-muted-foreground'>
                 {wf.steps.map((step) => (
                   <li key={step}>{step}</li>
                 ))}

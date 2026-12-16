@@ -26,7 +26,7 @@ const SuggestionEducationSection = ({
         aria-expanded={expanded}
         aria-controls={bodyId}
         onClick={onToggle}
-        className='flex w-full items-center justify-between gap-2 px-3 py-2 text-left'
+        className='flex w-full items-center justify-between gap-2 px-3 py-2 text-start'
       >
         <span className='flex min-w-0 flex-wrap items-center gap-1.5'>
           <span className='text-[12px] font-semibold'>Why this matters</span>

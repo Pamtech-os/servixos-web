@@ -168,7 +168,7 @@ export default function CreateJobDialog({ open, onOpenChange, clientList }: Crea
             Cancel
           </Button>
           <Button onClick={handleCreate} disabled={createJob.isPending}>
-            {createJob.isPending && <Loader2 size={14} className='mr-2 animate-spin' />}
+            {createJob.isPending && <Loader2 size={14} className='me-2 animate-spin' />}
             Create Job
           </Button>
         </DialogFooter>
