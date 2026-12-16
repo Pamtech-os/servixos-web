@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { motion } from 'framer-motion';
@@ -58,16 +59,17 @@ import { CurrencyIcon } from '@/components/CurrencyIcon';
 
 const ITEMS_PER_PAGE = 20;
 
-const paymentModeLabels: Record<PaymentMode, string> = {
-  cash: 'Cash',
-  bank_transfer: 'Bank Transfer',
-  credit_card: 'Credit Card',
-  cheque: 'Cheque',
-  mobile_money: 'Mobile Money',
-};
+const PAYMENT_MODES: PaymentMode[] = [
+  'cash',
+  'bank_transfer',
+  'credit_card',
+  'cheque',
+  'mobile_money',
+];
 
 const Payments = () => {
   const money = useMoney();
+  const t = useT();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -119,14 +121,14 @@ const Payments = () => {
 
   const handleRecord = () => {
     if (!formClientId || !formInvoiceId || !formDate || !formAmount) {
-      toast.error('Missing fields', {
-        description: 'Please select a client and invoice, and fill in date and amount.',
+      toast.error(t('payments.missingFields'), {
+        description: t('payments.missingFieldsDescription'),
       });
       return;
     }
     const amount = formAmount;
     if (amount < 0.01) {
-      toast.error('Invalid amount', { description: 'Amount must be at least 0.01.' });
+      toast.error(t('payments.invalidAmount'), { description: t('payments.minAmount') });
       return;
     }
 
@@ -141,14 +143,14 @@ const Payments = () => {
       },
       {
         onSuccess: () => {
-          toast.success('Payment recorded', {
-            description: `${money.format(amount)} has been recorded.`,
+          toast.success(t('payments.recorded'), {
+            description: t('payments.recordedDescription', { amount: money.format(amount) }),
           });
           setDialogOpen(false);
           resetForm();
         },
         onError: (err) => {
-          toast.error('Failed to record payment', { description: getApiErrorMessage(err) });
+          toast.error(t('payments.recordFailed'), { description: getApiErrorMessage(err) });
         },
       }
     );
@@ -158,11 +160,11 @@ const Payments = () => {
     if (!deleteTarget) return;
     deletePayment.mutate(deleteTarget._id, {
       onSuccess: () => {
-        toast.success('Payment deleted');
+        toast.success(t('payments.deleted'));
         setDeleteTarget(null);
       },
       onError: (err) => {
-        toast.error('Failed to delete payment', { description: getApiErrorMessage(err) });
+        toast.error(t('payments.deleteFailed'), { description: getApiErrorMessage(err) });
         setDeleteTarget(null);
       },
     });
@@ -170,18 +172,17 @@ const Payments = () => {
 
   const summaryCards = [
     {
-      label: 'Total Income',
+      label: t('payments.totalIncome'),
       value: statistics?.totalIncome ?? 0,
       icon: CurrencyIcon,
       color: 'text-green-600 dark:text-green-400',
       bg: 'bg-green-500/10',
       currency: true,
-      subline: `Excl. tax · Tax: ${money.format(statistics?.totalTax ?? 0)}`,
-      tooltip:
-        'Invoiced amount before tax. Received includes tax, so it can be higher than Total Income.',
+      subline: t('payments.exclTax', { tax: money.format(statistics?.totalTax ?? 0) }),
+      tooltip: t('payments.totalIncomeTooltip'),
     },
     {
-      label: 'Received',
+      label: t('payments.received'),
       value: statistics?.received ?? 0,
       icon: CheckCircle2,
       color: 'text-green-600 dark:text-green-400',
@@ -189,7 +190,7 @@ const Payments = () => {
       currency: true,
     },
     {
-      label: 'Pending',
+      label: t('payments.pending'),
       value: statistics?.pending ?? 0,
       icon: AlertTriangle,
       color: 'text-yellow-600 dark:text-yellow-400',
@@ -197,7 +198,7 @@ const Payments = () => {
       currency: true,
     },
     {
-      label: 'Overdue',
+      label: t('payments.overdue'),
       value: statistics?.overdue ?? 0,
       icon: AlertTriangle,
       color: 'text-yellow-600 dark:text-yellow-400',
@@ -205,7 +206,7 @@ const Payments = () => {
       currency: true,
     },
     {
-      label: 'Outstanding',
+      label: t('payments.outstanding'),
       value: statistics?.outstanding ?? 0,
       icon: AlertTriangle,
       color: 'text-red-600 dark:text-red-400',
@@ -219,8 +220,8 @@ const Payments = () => {
       {/* Header */}
       <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
         <div>
-          <h1 className='font-display text-2xl font-bold md:text-3xl'>Payments</h1>
-          <p className='text-sm text-muted-foreground'>Track income and outstanding payments</p>
+          <h1 className='font-display text-2xl font-bold md:text-3xl'>{t('payments.title')}</h1>
+          <p className='text-sm text-muted-foreground'>{t('payments.subtitle')}</p>
         </div>
         <Button
           onClick={() => {
@@ -229,7 +230,7 @@ const Payments = () => {
           }}
           className='gradient-bg text-primary-foreground'
         >
-          <Plus size={16} className='me-1' /> Record Payment
+          <Plus size={16} className='me-1' /> {t('payments.record')}
         </Button>
       </div>
 
@@ -280,7 +281,7 @@ const Payments = () => {
       <Card>
         <CardHeader className='pb-3'>
           <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-            <CardTitle className='text-base'>Payment History</CardTitle>
+            <CardTitle className='text-base'>{t('payments.history')}</CardTitle>
             <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
               <div className='relative w-full sm:w-56'>
                 <Search
@@ -288,7 +289,7 @@ const Payments = () => {
                   className='absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground'
                 />
                 <Input
-                  placeholder='Search payments...'
+                  placeholder={t('payments.search')}
                   className='ps-9'
                   value={search}
                   onChange={(e) => {
@@ -308,20 +309,22 @@ const Payments = () => {
               ))}
             </div>
           ) : paymentList.length === 0 ? (
-            <p className='py-8 text-center text-sm text-muted-foreground'>No payments found.</p>
+            <p className='py-8 text-center text-sm text-muted-foreground'>
+              {t('payments.none')}
+            </p>
           ) : (
             <>
               <div className='overflow-x-auto'>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Client</TableHead>
-                      <TableHead>Invoice</TableHead>
-                      <TableHead>Payment Date</TableHead>
-                      <TableHead>Payment Mode</TableHead>
-                      <TableHead className='text-end'>Amount</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className='text-end'>Actions</TableHead>
+                      <TableHead>{t('payments.colClient')}</TableHead>
+                      <TableHead>{t('payments.colInvoice')}</TableHead>
+                      <TableHead>{t('payments.colDate')}</TableHead>
+                      <TableHead>{t('payments.colMode')}</TableHead>
+                      <TableHead className='text-end'>{t('payments.colAmount')}</TableHead>
+                      <TableHead>{t('payments.colStatus')}</TableHead>
+                      <TableHead className='text-end'>{t('payments.colActions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -337,14 +340,14 @@ const Payments = () => {
                             {invoice?.invoiceNumber ??
                               (p.invoiceId ? p.invoiceId.invoiceNumber : '—')}
                           </TableCell>
-                          <TableCell>{new Date(p.paymentDate).toLocaleDateString()}</TableCell>
-                          <TableCell>{paymentModeLabels[p.paymentMode]}</TableCell>
+                          <TableCell>{format(new Date(p.paymentDate), 'PP')}</TableCell>
+                          <TableCell>{t(`paymentMethod.${p.paymentMode}`)}</TableCell>
                           <TableCell className='text-end font-medium'>
                             {money.format(p.amount)}
                           </TableCell>
                           <TableCell>
                             <Badge variant='outline' className='text-muted-foreground'>
-                              Recorded
+                              {t('status.recorded')}
                             </Badge>
                           </TableCell>
                           <TableCell className='text-end'>
@@ -352,7 +355,7 @@ const Payments = () => {
                               <Button
                                 variant='ghost'
                                 size='icon'
-                                aria-label='Delete payment'
+                                aria-label={t('payments.deleteLabel')}
                                 className='h-8 w-8 text-destructive hover:text-destructive'
                                 onClick={() => setDeleteTarget(p)}
                               >
@@ -386,9 +389,9 @@ const Payments = () => {
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-        title='Delete Payment'
-        description='Payments can’t be edited. Delete this payment to reverse it on its invoice, then record it again with the correct details.'
-        confirmLabel='Delete'
+        title={t('payments.deleteTitle')}
+        description={t('payments.deleteDescription')}
+        confirmLabel={t('actions.delete')}
         onConfirm={handleDelete}
         variant='destructive'
       />
@@ -397,16 +400,16 @@ const Payments = () => {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className='sm:max-w-md'>
           <DialogHeader>
-            <DialogTitle>Record Payment</DialogTitle>
-            <DialogDescription>Record a new payment received from a client.</DialogDescription>
+            <DialogTitle>{t('payments.record')}</DialogTitle>
+            <DialogDescription>{t('payments.recordDescription')}</DialogDescription>
           </DialogHeader>
 
           <div className='space-y-4 py-2'>
             <div className='space-y-2'>
-              <Label>Client</Label>
+              <Label>{t('payments.client')}</Label>
               <Select value={formClientId} onValueChange={handleClientChange}>
                 <SelectTrigger>
-                  <SelectValue placeholder='Select a client' />
+                  <SelectValue placeholder={t('payments.selectClient')} />
                 </SelectTrigger>
                 <SelectContent>
                   {clientList.map((c) => (
@@ -419,7 +422,7 @@ const Payments = () => {
             </div>
 
             <div className='space-y-2'>
-              <Label>Invoice</Label>
+              <Label>{t('payments.invoice')}</Label>
               <Select
                 value={formInvoiceId}
                 onValueChange={setFormInvoiceId}
@@ -429,12 +432,12 @@ const Payments = () => {
                   <SelectValue
                     placeholder={
                       !formClientId
-                        ? 'Select a client first'
+                        ? t('payments.selectClientFirst')
                         : openInvoicesLoading
-                          ? 'Loading invoices...'
+                          ? t('payments.loadingInvoices')
                           : openInvoices.length === 0
-                            ? 'No unpaid invoices for this client'
-                            : 'Select an invoice'
+                            ? t('payments.noUnpaid')
+                            : t('payments.selectInvoice')
                     }
                   />
                 </SelectTrigger>
@@ -451,11 +454,11 @@ const Payments = () => {
 
             <div className='grid grid-cols-2 gap-4'>
               <div className='space-y-2'>
-                <Label>Payment Date</Label>
+                <Label>{t('payments.date')}</Label>
                 <DatePicker value={formDate} onChange={setFormDate} />
               </div>
               <div className='space-y-2'>
-                <Label htmlFor='pay-amount'>Amount ({money.symbol})</Label>
+                <Label htmlFor='pay-amount'>{t('payments.amount', { symbol: money.symbol })}</Label>
                 <PriceInput
                   id='pay-amount'
                   value={formAmount}
@@ -466,29 +469,28 @@ const Payments = () => {
             </div>
 
             <div className='space-y-2'>
-              <Label>Payment Mode</Label>
+              <Label>{t('payments.mode')}</Label>
               <Select value={formMode} onValueChange={(v) => setFormMode(v as PaymentMode)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.entries(paymentModeLabels) as [PaymentMode, string][]).map(
-                    ([val, label]) => (
-                      <SelectItem key={val} value={val}>
-                        {label}
-                      </SelectItem>
-                    )
-                  )}
+                  {PAYMENT_MODES.map((mode) => (
+                    <SelectItem key={mode} value={mode}>
+                      {t(`paymentMethod.${mode}`)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
 
             <div className='space-y-2'>
               <Label>
-                Notes <span className='text-muted-foreground'>(optional)</span>
+                {t('payments.notes')}{' '}
+                <span className='text-muted-foreground'>{t('payments.optional')}</span>
               </Label>
               <Textarea
-                placeholder='e.g. Paid via GTBank'
+                placeholder={t('payments.notesPlaceholder')}
                 value={formNotes}
                 onChange={(e) => setFormNotes(e.target.value)}
                 rows={2}
@@ -498,14 +500,14 @@ const Payments = () => {
 
           <DialogFooter>
             <Button variant='outline' onClick={() => setDialogOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={handleRecord}
               disabled={createPayment.isPending || !formClientId || !formInvoiceId}
               className='gradient-bg text-primary-foreground'
             >
-              {createPayment.isPending ? 'Recording...' : 'Record Payment'}
+              {createPayment.isPending ? t('payments.recording') : t('payments.record')}
             </Button>
           </DialogFooter>
         </DialogContent>

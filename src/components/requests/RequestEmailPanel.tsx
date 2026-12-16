@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Info, Loader2, Mail, Pencil, RotateCw, UserRoundPen } from 'lucide-react';
@@ -35,6 +36,7 @@ const RequestEmailPanel = ({
   onStale,
 }: RequestEmailPanelProps) => {
   const { canEditRequests, canEditClients } = useAccess();
+  const t = useT();
   const resendMutation = useResendRequestConfirmation();
   const updateEmailMutation = useUpdateRequestEmail();
   const [isEditing, setIsEditing] = useState(false);
@@ -51,8 +53,8 @@ const RequestEmailPanel = ({
     resendMutation.mutate(request._id, {
       onSuccess: () => {
         onCooldownStart();
-        toast.success('Confirmation email sent again', {
-          description: `A new link was sent to ${request.clientEmail}. The previous link no longer works.`,
+        toast.success(t('requestEmail.resent'), {
+          description: t('requestEmail.resentDescription', { email: request.clientEmail }),
         });
       },
       onError: (err) => {
@@ -68,11 +70,11 @@ const RequestEmailPanel = ({
     e.preventDefault();
     const next = email.trim();
     if (!EMAIL_PATTERN.test(next)) {
-      setEmailError('Enter a valid email address');
+      setEmailError(t('requestEmail.invalid'));
       return;
     }
     if (next.toLowerCase() === request.clientEmail.toLowerCase()) {
-      setEmailError('This is already the booking email');
+      setEmailError(t('requestEmail.same'));
       return;
     }
 
@@ -82,8 +84,8 @@ const RequestEmailPanel = ({
         onSuccess: () => {
           onCooldownStart();
           setIsEditing(false);
-          toast.success('Booking email updated', {
-            description: `A new confirmation link was sent to ${next}.`,
+          toast.success(t('requestEmail.updated'), {
+            description: t('requestEmail.updatedDescription', { email: next }),
           });
         },
         onError: (err) => {
@@ -118,13 +120,13 @@ const RequestEmailPanel = ({
   return (
     <div className='space-y-3 rounded-lg border border-border p-3'>
       <p className='flex items-center gap-1.5 text-xs font-semibold'>
-        <Mail size={14} className='text-primary' /> Client email
+        <Mail size={14} className='text-primary' /> {t('requestEmail.clientEmail')}
       </p>
 
       {isEditing ? (
         <form onSubmit={handleSaveEmail} className='space-y-2'>
           <Label htmlFor='booking-email' className='text-xs'>
-            Correct booking email
+            {t('requestEmail.correctBookingEmail')}
           </Label>
           <Input
             id='booking-email'
@@ -140,8 +142,7 @@ const RequestEmailPanel = ({
           />
           {emailError && <p className='text-xs text-destructive'>{emailError}</p>}
           <p className='text-[11px] text-muted-foreground'>
-            We&apos;ll send a new confirmation link to this address. The client gets their portal
-            login once they confirm it.
+            {t('requestEmail.newLinkHint')}
           </p>
           <div className='flex gap-2'>
             <Button
@@ -156,7 +157,7 @@ const RequestEmailPanel = ({
               }}
               disabled={busy}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type='submit'
@@ -165,7 +166,9 @@ const RequestEmailPanel = ({
               disabled={busy || isCoolingDown || !email.trim()}
             >
               {updateEmailMutation.isPending && <Loader2 size={12} className='animate-spin' />}
-              {isCoolingDown ? `Save and send (${cooldownSeconds}s)` : 'Save and send link'}
+              {isCoolingDown
+                ? t('requestEmail.saveAndSendCooldown', { seconds: cooldownSeconds })
+                : t('requestEmail.saveAndSend')}
             </Button>
           </div>
         </form>
@@ -177,8 +180,7 @@ const RequestEmailPanel = ({
             <p className='flex gap-1.5 text-[11px] text-muted-foreground'>
               <Info size={12} className='mt-px shrink-0' />
               <span>
-                The client hasn&apos;t confirmed this email yet, so they don&apos;t have a portal
-                login. If the client can&apos;t find the email, check the address with them.
+                {t('requestEmail.notConfirmedHint')}
               </span>
             </p>
           )}
@@ -199,7 +201,9 @@ const RequestEmailPanel = ({
                   ) : (
                     <RotateCw size={12} />
                   )}
-                  {isCoolingDown ? `Resend in ${cooldownSeconds}s` : 'Resend confirmation'}
+                  {isCoolingDown
+                    ? t('requestEmail.resendIn', { seconds: cooldownSeconds })
+                    : t('requestEmail.resend')}
                 </Button>
               )}
               {canFixBookingEmail && (
@@ -211,13 +215,13 @@ const RequestEmailPanel = ({
                   onClick={() => setIsEditing(true)}
                   disabled={busy}
                 >
-                  <Pencil size={12} /> Fix booking email
+                  <Pencil size={12} /> {t('requestEmail.fix')}
                 </Button>
               )}
               {canCorrectClientEmail && (
                 <Button asChild size='sm' variant='outline' className='h-7 gap-1.5 text-xs'>
                   <Link href={`/clients/${request.clientId}?correctEmail=1`}>
-                    <UserRoundPen size={12} /> Correct email on client
+                    <UserRoundPen size={12} /> {t('requestEmail.correctOnClient')}
                   </Link>
                 </Button>
               )}
