@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { EN_MESSAGES, type Messages } from './messages/en';
 import { browserLanguage, directionOf, isLanguage, type Language } from './languages';
+import { applyDateLocale } from './date-locale';
 import { setRequestLanguage } from './request-language';
 import { translate, type TranslationKey, type TranslationValues } from './translate';
 
@@ -83,6 +84,7 @@ export function I18nProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     let cancelled = false;
     setRequestLanguage(language);
+    applyDateLocale(language);
     document.documentElement.lang = language;
     document.documentElement.dir = directionOf(language);
 

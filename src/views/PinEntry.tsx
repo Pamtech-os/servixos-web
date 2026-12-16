@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ShieldCheck, Sparkles, Delete } from 'lucide-react';
 import { toast } from '@/components/ui/sonner';
-import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
+import { HttpError, getApiErrorMessage, getApiErrorEnglish } from '@/common/network/http-client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useVerifyPin } from '@/hooks/mutations/use-auth';
 import servixLogo from '@/assets/servix-logo.png';
@@ -80,7 +80,7 @@ const PinEntry = () => {
       setPin([]);
       if (err instanceof HttpError && err.status === 401) {
         // Account locked after 3 failed attempts
-        if (message.toLowerCase().includes('lock')) {
+        if (getApiErrorEnglish(err).toLowerCase().includes('lock')) {
           toast.error('Account locked', {
             description: message,
           });

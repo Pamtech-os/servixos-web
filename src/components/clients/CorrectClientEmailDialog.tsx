@@ -14,10 +14,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/sonner';
-import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
+import { HttpError, getApiErrorMessage, getApiErrorEnglish } from '@/common/network/http-client';
 import { useUpdateClientEmail } from '@/hooks/mutations/use-clients';
 import type { Client } from '@/lib/api-client';
 
+import { useT } from '@/i18n/I18nProvider';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CONCURRENT_EDIT_MESSAGE = 'updated by someone else';
 
@@ -42,17 +43,18 @@ const CorrectClientEmailDialog = ({
   const [error, setError] = useState('');
   const [duplicateEmail, setDuplicateEmail] = useState('');
   const mutation = useUpdateClientEmail();
+  const t = useT();
   const name = firstName(client.name);
   const nextEmail = email.trim();
 
   const handleReview = (e: React.FormEvent) => {
     e.preventDefault();
     if (!EMAIL_PATTERN.test(nextEmail)) {
-      setError('Enter a valid email address');
+      setError(t('correctEmail.invalid'));
       return;
     }
     if (nextEmail.toLowerCase() === client.email.toLowerCase()) {
-      setError('The new email is the same as the current one');
+      setError(t('correctEmail.same'));
       return;
     }
     setStep('confirm');
@@ -63,11 +65,11 @@ const CorrectClientEmailDialog = ({
       { id: client._id, email: nextEmail },
       {
         onSuccess: ({ portalAccess }) => {
-          toast.success('Client email updated', {
+          toast.success(t('correctEmail.updated'), {
             description:
               portalAccess === 'existing_account'
-                ? `${name} can sign in with their existing account at ${nextEmail}.`
-                : `Login details sent to ${nextEmail}.`,
+                ? t('correctEmail.existingAccount', { name, email: nextEmail })
+                : t('correctEmail.loginSent', { email: nextEmail }),
           });
           onOpenChange(false);
         },
@@ -76,14 +78,14 @@ const CorrectClientEmailDialog = ({
           const message = getApiErrorMessage(err);
           setStep('edit');
 
-          if (status === 409 && message.includes(CONCURRENT_EDIT_MESSAGE)) {
+          if (status === 409 && getApiErrorEnglish(err).includes(CONCURRENT_EDIT_MESSAGE)) {
             onStale();
-            setError(`${message} The latest details are loaded.`);
+            setError(t('correctEmail.latestLoaded', { message }));
             return;
           }
           if (status === 409) {
             setDuplicateEmail(nextEmail);
-            setError('Another client already uses this email.');
+            setError(t('correctEmail.duplicate'));
             return;
           }
           if (status === 400) {
@@ -102,23 +104,23 @@ const CorrectClientEmailDialog = ({
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
           <DialogTitle>
-            {step === 'edit' ? 'Correct client email' : 'Move portal login?'}
+            {step === 'edit' ? t('correctEmail.title') : t('correctEmail.confirmTitle')}
           </DialogTitle>
           <DialogDescription>
             {step === 'edit'
-              ? `Use this when ${name}'s email was typed wrong. Their portal login moves to the new address. Nothing is sent to the old one.`
-              : 'Check the address with the client before continuing.'}
+              ? t('correctEmail.description', { name })
+              : t('correctEmail.checkFirst')}
           </DialogDescription>
         </DialogHeader>
 
         {step === 'edit' ? (
           <form onSubmit={handleReview} className='space-y-4'>
             <div className='space-y-1.5'>
-              <p className='text-xs font-medium text-muted-foreground'>Current email</p>
+              <p className='text-xs font-medium text-muted-foreground'>{t('correctEmail.current')}</p>
               <p className='break-all text-sm'>{client.email}</p>
             </div>
             <div className='space-y-2'>
-              <Label htmlFor='client-new-email'>Correct email</Label>
+              <Label htmlFor='client-new-email'>{t('correctEmail.correct')}</Label>
               <Input
                 id='client-new-email'
                 type='email'
@@ -135,18 +137,18 @@ const CorrectClientEmailDialog = ({
               {error && <p className='text-xs text-destructive'>{error}</p>}
               {duplicateEmail && (
                 <p className='text-xs text-muted-foreground'>
-                  They may already be in your client list.{' '}
+                  {t('correctEmail.maybeListed')}{' '}
                   <Link
                     href={`/clients?search=${encodeURIComponent(duplicateEmail)}`}
                     className='font-medium text-primary hover:underline'
                   >
-                    Search for {duplicateEmail}
+                    {t('correctEmail.searchFor', { email: duplicateEmail })}
                   </Link>
                 </p>
               )}
             </div>
             <Button type='submit' className='w-full' disabled={!nextEmail}>
-              Review change <ArrowRight size={14} />
+              {t('correctEmail.review')} <ArrowRight size={14} />
             </Button>
           </form>
         ) : (
@@ -157,9 +159,9 @@ const CorrectClientEmailDialog = ({
                 className='mt-0.5 shrink-0 text-amber-600 dark:text-amber-400'
               />
               <p>
-                {name}&apos;s portal login will move to{' '}
-                <strong className='break-all'>{nextEmail}</strong>. Anyone signed in with the old
-                address will be signed out.
+                {t('correctEmail.moveWarningBefore', { name })}{' '}
+                <strong className='break-all'>{nextEmail}</strong>
+                {t('correctEmail.moveWarningAfter')}
               </p>
             </div>
             <div className='flex gap-2'>
@@ -169,11 +171,11 @@ const CorrectClientEmailDialog = ({
                 onClick={() => setStep('edit')}
                 disabled={mutation.isPending}
               >
-                <ArrowLeft size={14} /> Back
+                <ArrowLeft size={14} /> {t('correctEmail.back')}
               </Button>
               <Button className='flex-1' onClick={handleConfirm} disabled={mutation.isPending}>
                 {mutation.isPending && <Loader2 size={14} className='animate-spin' />}
-                Update email
+                {t('correctEmail.update')}
               </Button>
             </div>
           </div>

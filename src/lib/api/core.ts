@@ -168,7 +168,7 @@ export async function hmacSha256Hex(payload: string, secret: string): Promise<st
 
 function isSignatureTokenError(err: HttpError): boolean {
   if (err.status !== 401) return false;
-  const message = err.message.toLowerCase();
+  const message = err.englishMessage.toLowerCase();
   if (!message) return true;
   if (message.includes('signature') || message.includes('client token')) return true;
   if (message.includes('invalid') && message.includes('token')) return true;

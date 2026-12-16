@@ -9,7 +9,7 @@ import TwoFactorCodeInput, {
   isCompleteCode,
   type TwoFactorCodeMode,
 } from '@/components/two-factor/TwoFactorCodeInput';
-import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
+import { HttpError, getApiErrorMessage, getApiErrorEnglish } from '@/common/network/http-client';
 import { useVerifyTwoFactor } from '@/hooks/mutations/use-two-factor';
 import {
   TWO_FACTOR_MESSAGES,
@@ -63,7 +63,7 @@ const TwoFactorLoginStep = ({ challenge, onVerified, onCancel }: TwoFactorLoginS
       const message = getApiErrorMessage(err);
       const status = err instanceof HttpError ? err.status : null;
 
-      if (status === 401 && message !== TWO_FACTOR_MESSAGES.invalidCode) {
+      if (status === 401 && getApiErrorEnglish(err) !== TWO_FACTOR_MESSAGES.invalidCode) {
         onCancel(message);
         return;
       }

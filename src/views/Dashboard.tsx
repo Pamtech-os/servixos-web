@@ -34,6 +34,8 @@ import {
 } from '@/hooks/queries/use-analytics';
 import type { ActivityLogCategory } from '@/lib/api-client';
 import { useMoney } from '@/hooks/use-money';
+import { useT } from '@/i18n/I18nProvider';
+import { useFormat } from '@/i18n/format';
 
 const STATUS_COLORS: Record<string, string> = {
   pending: '#f59e0b',
@@ -42,12 +44,11 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: '#ef4444',
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  pending: 'Pending',
-  in_progress: 'In Progress',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-};
+const JOB_STATUSES = ['pending', 'in_progress', 'completed', 'cancelled'] as const;
+
+function isJobStatus(status: string): status is (typeof JOB_STATUSES)[number] {
+  return (JOB_STATUSES as readonly string[]).includes(status);
+}
 
 const ACTIVITY_ICONS: Record<ActivityLogCategory, typeof Clock> = {
   invoice: FileText,
@@ -63,23 +64,6 @@ const ACTIVITY_ICONS: Record<ActivityLogCategory, typeof Clock> = {
   website: Globe,
 };
 
-function formatMonth(monthKey: string): string {
-  const [, month] = monthKey.split('-');
-  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return months[parseInt(month, 10) - 1];
-}
-
-function formatRelativeTime(timestamp: string): string {
-  const diffMs = Date.now() - new Date(timestamp).getTime();
-  const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
-}
-
 function getInitials(name: string): string {
   return name
     .split(' ')
@@ -91,19 +75,21 @@ function getInitials(name: string): string {
 
 const Dashboard = () => {
   const money = useMoney();
+  const t = useT();
+  const format = useFormat();
   const { data: dashboardData, isPending: dashboardPending } = useAnalyticsDashboard();
   const { data: revenueData, isPending: revenuePending } = useAnalyticsRevenue(7);
   const { data: jobsData, isPending: jobsPending } = useAnalyticsJobs();
 
   const revenueChartData = (revenueData ?? []).map((d) => ({
-    month: formatMonth(d.month),
+    month: format.monthOf(d.month),
     revenue: d.revenue,
   }));
 
   const jobsChartData = (jobsData ?? [])
     .filter((d) => d.count > 0)
     .map((d) => ({
-      name: STATUS_LABELS[d.status] ?? d.status,
+      name: isJobStatus(d.status) ? t(`jobStatus.${d.status}`) : d.status,
       value: d.count,
       fill: STATUS_COLORS[d.status] ?? '#94a3b8',
     }));
@@ -113,10 +99,8 @@ const Dashboard = () => {
   return (
     <div className='space-y-6'>
       <div>
-        <h1 className='font-display text-2xl font-bold md:text-3xl'>Dashboard</h1>
-        <p className='text-sm text-muted-foreground'>
-          Welcome back! Here is your business overview.
-        </p>
+        <h1 className='font-display text-2xl font-bold md:text-3xl'>{t('dashboard.title')}</h1>
+        <p className='text-sm text-muted-foreground'>{t('dashboard.subtitle')}</p>
       </div>
 
       <PrioritiesCard />
@@ -127,34 +111,34 @@ const Dashboard = () => {
       <div className='grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-4'>
         {[
           {
-            title: 'Monthly Revenue',
+            title: t('dashboard.monthlyRevenue'),
             value: dashboardData != null
               ? money.format(dashboardData.monthlyRevenue, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
               : '—',
-            sub: 'Current month',
+            sub: t('dashboard.currentMonth'),
             icon: Banknote,
             iconGradient: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
           },
           {
-            title: 'Active Clients',
+            title: t('dashboard.activeClients'),
             value: dashboardData != null ? dashboardData.activeClientsCount.toLocaleString() : '—',
-            sub: 'With open jobs',
+            sub: t('dashboard.withOpenJobs'),
             icon: Users,
             iconGradient: 'linear-gradient(135deg, hsl(var(--accent)), hsl(var(--primary)))',
           },
           {
-            title: 'Outstanding Invoices',
+            title: t('dashboard.outstandingInvoices'),
             value: dashboardData != null ? String(dashboardData.outstandingInvoices.count) : '—',
             sub: dashboardData != null
-              ? `${money.format(dashboardData.outstandingInvoices.totalAmount, { maximumFractionDigits: 2 })} remaining`
+              ? t('dashboard.remaining', { amount: money.format(dashboardData.outstandingInvoices.totalAmount, { maximumFractionDigits: 2 }) })
               : '',
             icon: FileText,
             iconGradient: 'linear-gradient(135deg, hsl(var(--secondary)), hsl(var(--primary)))',
           },
           {
-            title: 'Reviews',
+            title: t('dashboard.reviews'),
             value: '—',
-            sub: 'Coming soon',
+            sub: t('dashboard.comingSoon'),
             icon: Star,
             iconGradient: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)))',
             muted: true,
@@ -208,9 +192,9 @@ const Dashboard = () => {
               <div className='flex w-full items-center justify-between'>
                 <CardTitle className='flex items-center gap-2 text-base'>
                   <TrendingUp size={18} className='text-primary' />
-                  Revenue Trend
+                  {t('dashboard.revenueTrend')}
                 </CardTitle>
-                <span className='text-xs font-medium text-muted-foreground'>Last 7 months</span>
+                <span className='text-xs font-medium text-muted-foreground'>{t('dashboard.last7Months')}</span>
               </div>
             </CardHeader>
             <CardContent>
@@ -233,7 +217,7 @@ const Dashboard = () => {
             <CardHeader>
               <CardTitle className='flex items-center gap-2 text-base'>
                 <Briefcase size={18} className='text-primary' />
-                Jobs by Status
+                {t('dashboard.jobsByStatus')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -241,9 +225,9 @@ const Dashboard = () => {
                 <Skeleton className='mx-auto h-52 w-52 rounded-full' />
               ) : !hasJobData ? (
                 <div className='flex h-[260px] flex-col items-center justify-center gap-2 text-center'>
-                  <p className='text-sm font-medium text-muted-foreground'>No jobs yet</p>
+                  <p className='text-sm font-medium text-muted-foreground'>{t('dashboard.noJobs')}</p>
                   <p className='text-xs text-muted-foreground'>
-                    Job status distribution will appear here.
+                    {t('dashboard.noJobsHint')}
                   </p>
                 </div>
               ) : (
@@ -266,7 +250,7 @@ const Dashboard = () => {
             <CardHeader>
               <CardTitle className='flex items-center gap-2 text-base'>
                 <Clock size={18} className='text-primary' />
-                Recent Activities
+                {t('dashboard.recentActivities')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -284,9 +268,9 @@ const Dashboard = () => {
                 </div>
               ) : !dashboardData?.recentActivity.length ? (
                 <div className='flex h-40 flex-col items-center justify-center gap-2 text-center'>
-                  <p className='text-sm font-medium text-muted-foreground'>No recent activity</p>
+                  <p className='text-sm font-medium text-muted-foreground'>{t('dashboard.noActivity')}</p>
                   <p className='text-xs text-muted-foreground'>
-                    Actions taken by your team will appear here.
+                    {t('dashboard.noActivityHint')}
                   </p>
                 </div>
               ) : (
@@ -301,7 +285,7 @@ const Dashboard = () => {
                         <div className='min-w-0 flex-1'>
                           <p className='text-sm'>{activity.action}</p>
                           <p className='text-xs text-muted-foreground'>
-                            {activity.actorName} · {formatRelativeTime(activity.timestamp)}
+                            {activity.actorName} · {format.relativeTime(activity.timestamp)}
                           </p>
                         </div>
                       </div>
@@ -324,13 +308,13 @@ const Dashboard = () => {
               <div className='flex w-full items-center justify-between'>
                 <CardTitle className='flex items-center gap-2 text-base'>
                   <Users size={18} className='text-primary' />
-                  Top Clients
+                  {t('dashboard.topClients')}
                 </CardTitle>
                 <Link
                   href='/clients'
                   className='flex items-center gap-1 text-xs text-primary hover:underline'
                 >
-                  View all <ArrowRight size={12} />
+                  {t('dashboard.viewAll')} <ArrowRight size={12} />
                 </Link>
               </div>
             </CardHeader>
@@ -352,9 +336,9 @@ const Dashboard = () => {
                 </div>
               ) : !dashboardData?.topClients.length ? (
                 <div className='flex h-40 flex-col items-center justify-center gap-2 text-center'>
-                  <p className='text-sm font-medium text-muted-foreground'>No client data yet</p>
+                  <p className='text-sm font-medium text-muted-foreground'>{t('dashboard.noClients')}</p>
                   <p className='text-xs text-muted-foreground'>
-                    Top clients by spend will appear here.
+                    {t('dashboard.noClientsHint')}
                   </p>
                 </div>
               ) : (

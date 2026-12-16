@@ -53,12 +53,7 @@ import {
   type StartingPoint,
 } from '@/lib/api-client';
 import { pathForOnboardingStep, pendingPin } from '@/lib/onboarding-route';
-import {
-  HttpError,
-  getApiErrorCode,
-  getApiErrorDetails,
-  getApiErrorMessage,
-} from '@/common/network/http-client';
+import { HttpError, getApiErrorCode, getApiErrorDetails, getApiErrorMessage, getApiErrorEnglish } from '@/common/network/http-client';
 import { websiteImportNote } from '@/lib/onboarding-chat-notes';
 import { cn } from '@/lib/utils';
 import servixLogo from '@/assets/servix-logo.png';
@@ -248,11 +243,11 @@ const OnboardingWorkspace = () => {
         return;
       }
       const message = getApiErrorMessage(err);
-      if (err instanceof HttpError && err.status === 400 && /categor/i.test(message)) {
+      if (err instanceof HttpError && err.status === 400 && /categor/i.test(getApiErrorEnglish(err))) {
         setCategoryPickerOpen(true);
         return;
       }
-      if (err instanceof HttpError && err.status === 400 && /\bpin\b/i.test(message)) {
+      if (err instanceof HttpError && err.status === 400 && /\bpin\b/i.test(getApiErrorEnglish(err))) {
         toast.error('Set your security PIN first');
         router.replace('/signup');
         return;

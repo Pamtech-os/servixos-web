@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/sonner';
-import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
+import { HttpError, getApiErrorMessage, getApiErrorEnglish } from '@/common/network/http-client';
 import { useAccess } from '@/hooks/permissions/use-access';
 import {
   useResendRequestConfirmation,
@@ -97,7 +97,8 @@ const RequestEmailPanel = ({
           // Linked to a client or already confirmed: our copy is stale, so refetch. The panel
           // then offers "Correct email on client" if a client is now linked.
           const isStale =
-            message.includes(LINKED_TO_CLIENT_MESSAGE) || message.includes(ALREADY_CONFIRMED_MESSAGE);
+            getApiErrorEnglish(err).includes(LINKED_TO_CLIENT_MESSAGE) ||
+            getApiErrorEnglish(err).includes(ALREADY_CONFIRMED_MESSAGE);
           if (status === 400 && isStale) {
             setIsEditing(false);
             onStale();

@@ -27,6 +27,7 @@ import type {
   TaskStage,
 } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/I18nProvider';
 
 const TYPE_ICONS: Record<PriorityItemType, typeof Inbox> = {
   request: Inbox,
@@ -34,17 +35,13 @@ const TYPE_ICONS: Record<PriorityItemType, typeof Inbox> = {
   task: ClipboardList,
 };
 
-const PRIORITY_STYLES: Record<SuggestionPriority, { label: string; className: string }> = {
-  high: { label: 'High', className: 'bg-rose-500/10 text-rose-600 dark:text-rose-400' },
-  medium: { label: 'Medium', className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
-  low: { label: 'Low', className: 'bg-muted text-muted-foreground' },
+const PRIORITY_STYLES: Record<SuggestionPriority, string> = {
+  high: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  medium: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  low: 'bg-muted text-muted-foreground',
 };
 
-const STAGE_LABELS: Record<TaskStage, string> = {
-  todo: 'To Do',
-  in_progress: 'In Progress',
-  completed: 'Completed',
-};
+const TASK_STAGES: TaskStage[] = ['todo', 'in_progress', 'completed'];
 
 // Same query as the Teams board, so both read and update one cached list.
 const BOARD_TASKS_QUERY = { limit: 100 };
@@ -66,7 +63,7 @@ const PriorityRow = ({
   onStageChange: (item: PriorityItem, stage: TaskStage) => void;
 }) => {
   const Icon = TYPE_ICONS[item.type] ?? Target;
-  const priority = PRIORITY_STYLES[item.priority];
+  const t = useT();
 
   return (
     <motion.li
@@ -81,8 +78,8 @@ const PriorityRow = ({
       <div className='min-w-0 flex-1 space-y-1.5'>
         <div className='flex flex-wrap items-center gap-2'>
           <p className='text-sm font-semibold'>{item.title}</p>
-          <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-medium', priority.className)}>
-            {priority.label}
+          <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-medium', PRIORITY_STYLES[item.priority])}>
+            {t(`priority.${item.priority}`)}
           </span>
         </div>
         <p className='text-xs leading-relaxed text-muted-foreground'>{item.why}</p>
@@ -100,13 +97,13 @@ const PriorityRow = ({
       <div className='flex shrink-0 flex-wrap gap-2 self-start'>
         {stage && (
           <Select value={stage} onValueChange={(v) => onStageChange(item, v as TaskStage)}>
-            <SelectTrigger className='h-8 w-[130px] text-xs' aria-label='Task status'>
+            <SelectTrigger className='h-8 w-[130px] text-xs' aria-label={t('priorities.taskStatus')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(Object.keys(STAGE_LABELS) as TaskStage[]).map((key) => (
+              {TASK_STAGES.map((key) => (
                 <SelectItem key={key} value={key} className='text-xs'>
-                  {STAGE_LABELS[key]}
+                  {t(`taskStage.${key}`)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -130,13 +127,14 @@ const PrioritiesCard = () => {
   const { data, isLoading, isError } = useAiPriorities();
   const { canViewTasks, canEditTasks } = useAccess();
   const updateTask = useUpdateTask();
+  const t = useT();
 
   const hasTaskItems = !!data?.items.some((item) => item.type === 'task');
   const { data: tasksData } = useTasks(BOARD_TASKS_QUERY, {
     enabled: hasTaskItems && canViewTasks && canEditTasks,
   });
   // O(n) once per render, then O(1) stage lookups per row.
-  const stageById = new Map((tasksData?.data ?? []).map((t) => [t._id, t.stage]));
+  const stageById = new Map((tasksData?.data ?? []).map((task) => [task._id, task.stage]));
 
   if (isError) return null;
   if (isLoading || !data) return <Skeleton className='h-48 rounded-2xl' />;
@@ -154,11 +152,11 @@ const PrioritiesCard = () => {
       { id: action.targetId, input: { stage } },
       {
         onSuccess: () => {
-          toast.success(`Task moved to ${STAGE_LABELS[stage]}`);
+          toast.success(t('priorities.taskMoved', { stage: t(`taskStage.${stage}`) }));
           // A completed task drops off the list.
           void queryClient.invalidateQueries({ queryKey: [AI_PRIORITIES_KEY] });
         },
-        onError: () => toast.error('Failed to update task.'),
+        onError: () => toast.error(t('priorities.taskUpdateFailed')),
       }
     );
   };
@@ -177,7 +175,7 @@ const PrioritiesCard = () => {
             <Target size={16} />
           </span>
           <div>
-            <h2 className='font-display text-lg font-bold'>Your priorities today</h2>
+            <h2 className='font-display text-lg font-bold'>{t('priorities.title')}</h2>
             <p className='text-sm text-muted-foreground'>{data.headline}</p>
           </div>
         </div>
@@ -201,7 +199,7 @@ const PrioritiesCard = () => {
         )}
 
         {remaining > 0 && (
-          <p className='text-xs text-muted-foreground'>and {remaining} more</p>
+          <p className='text-xs text-muted-foreground'>{t('priorities.andMore', { count: remaining })}</p>
         )}
       </CardContent>
     </Card>
