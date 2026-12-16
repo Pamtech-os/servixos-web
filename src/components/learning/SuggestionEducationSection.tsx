@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useT } from '@/i18n/I18nProvider';
 import { ChevronDown, GraduationCap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { SuggestionEducation } from '@/lib/api-client';
@@ -17,6 +18,7 @@ const SuggestionEducationSection = ({
   expanded,
   onToggle,
 }: SuggestionEducationSectionProps) => {
+  const t = useT();
   const bodyId = useId();
 
   return (
@@ -29,10 +31,10 @@ const SuggestionEducationSection = ({
         className='flex w-full items-center justify-between gap-2 px-3 py-2 text-start'
       >
         <span className='flex min-w-0 flex-wrap items-center gap-1.5'>
-          <span className='text-[12px] font-semibold'>Why this matters</span>
+          <span className='text-[12px] font-semibold'>{t('learn.whyMatters')}</span>
           <span className='inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:text-blue-400'>
             <GraduationCap size={11} aria-hidden />
-            <span className='sr-only'>Business concept: </span>
+            <span className='sr-only'>{t('learn.conceptSr')}</span>
             {education.concept.name}
           </span>
         </span>
@@ -46,7 +48,7 @@ const SuggestionEducationSection = ({
         <p className='text-[12px] leading-relaxed text-muted-foreground'>{education.whyItMatters}</p>
         <div className={PRINCIPLE_BOX_CLASS}>
           <p className='mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground'>
-            Established principle
+            {t('learn.principle')}
           </p>
           <p>{education.principle}</p>
         </div>

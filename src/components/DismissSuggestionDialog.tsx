@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import type { TranslationKey } from '@/i18n/translate';
+import { useT } from '@/i18n/I18nProvider';
 import { Loader2 } from 'lucide-react';
 import {
   Dialog,
@@ -15,12 +17,12 @@ import { cn } from '@/lib/utils';
 
 const MAX_NOTE_LENGTH = 500;
 
-const REASONS: Array<{ value: DismissReason; label: string }> = [
-  { value: 'already_handled', label: 'I’ve already dealt with this' },
-  { value: 'not_now', label: 'Remind me later' },
-  { value: 'not_relevant', label: 'Not relevant to my business' },
-  { value: 'incorrect', label: 'The information is wrong' },
-  { value: 'other', label: 'Other' },
+const REASONS: Array<{ value: DismissReason; label: TranslationKey }> = [
+  { value: 'already_handled', label: 'suggestions.reasonHandled' },
+  { value: 'not_now', label: 'suggestions.reasonLater' },
+  { value: 'not_relevant', label: 'suggestions.reasonIrrelevant' },
+  { value: 'incorrect', label: 'suggestions.reasonIncorrect' },
+  { value: 'other', label: 'suggestions.reasonOther' },
 ];
 
 // Only these reasons are read by a person, so only they ask for detail.
@@ -39,6 +41,7 @@ const DismissSuggestionDialog = ({
   onOpenChange,
   onDismiss,
 }: DismissSuggestionDialogProps) => {
+  const t = useT();
   const [reason, setReason] = useState<DismissReason | null>(null);
   const [note, setNote] = useState('');
 
@@ -62,13 +65,13 @@ const DismissSuggestionDialog = ({
     <Dialog open={!!suggestion} onOpenChange={(open) => !isDismissing && onOpenChange(open)}>
       <DialogContent className='max-w-md sm:rounded-2xl'>
         <DialogHeader className='text-start'>
-          <DialogTitle className='font-display text-lg'>Dismiss this suggestion?</DialogTitle>
+          <DialogTitle className='font-display text-lg'>{t('suggestions.dismissTitle')}</DialogTitle>
           <DialogDescription>
-            Telling us why helps the panel suggest things that matter to you.
+            {t('suggestions.dismissBody')}
           </DialogDescription>
         </DialogHeader>
 
-        <div className='grid gap-2' role='radiogroup' aria-label='Reason for dismissing'>
+        <div className='grid gap-2' role='radiogroup' aria-label={t('suggestions.reasonLabel')}>
           {REASONS.map((r) => (
             <button
               key={r.value}
@@ -84,7 +87,7 @@ const DismissSuggestionDialog = ({
                   : 'border-border hover:bg-muted'
               )}
             >
-              {r.label}
+              {t(r.label)}
             </button>
           ))}
         </div>
@@ -96,7 +99,9 @@ const DismissSuggestionDialog = ({
               maxLength={MAX_NOTE_LENGTH}
               onChange={(e) => setNote(e.target.value)}
               placeholder={
-                reason === 'incorrect' ? 'What’s wrong? e.g. Paid in cash on Monday' : 'Anything we should know? (optional)'
+                reason === 'incorrect'
+                  ? t('suggestions.wrongPlaceholder')
+                  : t('suggestions.notePlaceholder')
               }
               rows={3}
               disabled={isDismissing}
@@ -109,11 +114,11 @@ const DismissSuggestionDialog = ({
 
         <DialogFooter className='gap-2 sm:gap-0'>
           <Button variant='ghost' onClick={() => onOpenChange(false)} disabled={isDismissing}>
-            Cancel
+            {t('suggestions.cancel')}
           </Button>
           <Button onClick={submit} disabled={isDismissing}>
             {isDismissing && <Loader2 size={14} className='me-1.5 animate-spin' />}
-            Dismiss
+            {t('suggestions.dismiss')}
           </Button>
         </DialogFooter>
       </DialogContent>
