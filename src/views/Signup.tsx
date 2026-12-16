@@ -45,6 +45,7 @@ import servixLogo from '@/assets/servix-logo.png';
 // Light mode disabled — app is dark-only.
 // import ThemeToggle from '@/components/ThemeToggle';
 import OtpVerify from '@/components/OtpVerify';
+import SuggestPasswordButton from '@/components/SuggestPasswordButton';
 import PhoneInput, {
   emptyPhone,
   getDefaultCountry,
@@ -115,7 +116,7 @@ const getRegistrationErrors = (reg: RegistrationForm, phone: PhoneValue): RegErr
   const phoneErr = getPhoneError(phone);
   if (phoneErr) errs.phone = phoneErr;
   if (!reg.password) errs.password = 'Password is required';
-  else if (reg.password.length < 8) errs.password = 'Minimum 8 characters';
+  else if (reg.password.length < 10) errs.password = 'Minimum 10 characters';
   else if (!/[A-Z]/.test(reg.password)) errs.password = 'Must contain at least one uppercase letter';
   else if (!/\d/.test(reg.password)) errs.password = 'Must contain at least one number';
   if (!reg.confirmPassword) errs.confirmPassword = 'Please confirm your password';
@@ -565,6 +566,16 @@ const Signup = () => {
           )}
         </div>
       </div>
+      <SuggestPasswordButton
+        className='-mt-1'
+        onSuggest={(password) => {
+          setReg((p) => ({ ...p, password, confirmPassword: password }));
+          touch('password');
+          touch('confirmPassword');
+          setShowPassword(true);
+          setShowConfirm(true);
+        }}
+      />
 
       <motion.div whileTap={{ scale: 0.97 }}>
         <Button

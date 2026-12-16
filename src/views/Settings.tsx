@@ -313,7 +313,7 @@ const AccountTab = () => {
         setError('newPassword', { message: msg });
       } else if (msg.includes('number')) {
         setError('newPassword', { message: msg });
-      } else if (msg.includes('8 characters')) {
+      } else if (msg.includes('characters') || msg.includes('too common')) {
         setError('newPassword', { message: msg });
       } else if (msg.toLowerCase().includes('match')) {
         setError('confirmPassword', { message: msg });
@@ -341,7 +341,7 @@ const AccountTab = () => {
           <CardHeader>
             <CardTitle>Update Password</CardTitle>
             <CardDescription>
-              Change your account password. Use a strong password with at least 8 characters.
+              Change your account password. Use a strong password with at least 10 characters.
             </CardDescription>
           </CardHeader>
           <CardContent>
