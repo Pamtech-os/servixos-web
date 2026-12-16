@@ -1,5 +1,7 @@
 'use client';
 
+import type { TranslationKey } from '@/i18n/translate';
+import { useT } from '@/i18n/I18nProvider';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -28,7 +30,7 @@ import { websiteImportNote } from '@/lib/onboarding-chat-notes';
 
 interface Option {
   id: string;
-  label: string;
+  label: TranslationKey;
   icon: typeof Compass;
   input: StartingPointInput;
 }
@@ -36,51 +38,49 @@ interface Option {
 const OPTIONS: Option[] = [
   {
     id: 'website',
-    label: 'Yes, I have a business website',
+    label: 'onboarding.optWebsite',
     icon: Globe,
     input: { startingPoint: 'existing_business', hasWebsite: true },
   },
   {
     id: 'existing',
-    label: 'No, I run a business and need a website',
+    label: 'onboarding.optExisting',
     icon: Building2,
     input: { startingPoint: 'existing_business', hasWebsite: false },
   },
   {
     id: 'idea',
-    label: 'No, I have a business idea',
+    label: 'onboarding.optIdea',
     icon: Lightbulb,
     input: { startingPoint: 'has_idea', hasWebsite: false },
   },
   {
     id: 'exploring',
-    label: 'I’m still exploring my business idea',
+    label: 'onboarding.optExploring',
     icon: Compass,
     input: { startingPoint: 'no_idea', hasWebsite: false },
   },
 ];
 
 // Typed rather than an action: the saved starting point still says "has a website".
-const EXISTING_BUSINESS_MESSAGE = 'I already run a business and want to bring it online with ServixOS.';
 
-const FAILURE_MESSAGES: Record<WebsiteImportFailureCode, string> = {
-  site_unreachable: 'We couldn’t open your website. Check the address, or tell the assistant about your business.',
-  no_business_content:
-    'We couldn’t find information about your business on that site. Tell the assistant about it instead.',
-  ai_unavailable: 'Reading your website isn’t available right now. Try again shortly.',
-  ai_declined: 'We couldn’t read that website. Tell the assistant about your business instead.',
+const FAILURE_MESSAGES: Record<WebsiteImportFailureCode, TranslationKey> = {
+  site_unreachable: 'onboarding.failUnreachable',
+  no_business_content: 'onboarding.failNoContent',
+  ai_unavailable: 'onboarding.failAiUnavailable',
+  ai_declined: 'onboarding.failAiDeclined',
 };
 
-const MISSING_LABELS: Record<WebsiteImportMissing, string> = {
-  business_name: 'business name',
-  description: 'description',
-  industry: 'industry',
-  services: 'services',
-  pricing: 'pricing',
-  target_customers: 'target customers',
-  value_proposition: 'what makes you different',
-  service_areas: 'areas you serve',
-  contact: 'contact details',
+const MISSING_LABELS: Record<WebsiteImportMissing, TranslationKey> = {
+  business_name: 'onboarding.missBusinessName',
+  description: 'onboarding.missDescription',
+  industry: 'onboarding.missIndustry',
+  services: 'onboarding.missServices',
+  pricing: 'onboarding.missPricing',
+  target_customers: 'onboarding.missTargetCustomers',
+  value_proposition: 'onboarding.missValueProposition',
+  service_areas: 'onboarding.missServiceAreas',
+  contact: 'onboarding.missContact',
 };
 
 const Intro = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -107,6 +107,7 @@ interface SetupOpeningProps {
  * who do, reads it to draft the profile before the conversation starts.
  */
 const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProps) => {
+  const t = useT();
   const setStartingPoint = useSetStartingPoint();
   const importWebsite = useImportWebsite();
   const [url, setUrl] = useState('');
@@ -120,7 +121,7 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
     setStartingPoint.mutate(option.input, {
       // The website path stays here to collect the URL; `website_import` follows once it's read.
       onSuccess: () => {
-        if (!option.input.hasWebsite) onAction({ type: 'starting_point' }, `Chose: ${option.label}`);
+        if (!option.input.hasWebsite) onAction({ type: 'starting_point' }, `Chose: ${t(option.label)}`);
       },
       onError: (err) => setError(getApiErrorMessage(err)),
     });
@@ -148,9 +149,8 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
         animate={{ opacity: 1, y: 0 }}
         className='mx-auto flex max-w-md flex-col gap-4 py-8'
       >
-        <Intro title={`Hi${firstName ? ` ${firstName}` : ''}, let’s build your business`}>
-          Do you already have a business website? I&apos;ll draft your concept, brand and services
-          as we go, and you approve each part.
+        <Intro title={firstName ? t('onboarding.hiName', { name: firstName }) : t('onboarding.hi')}>
+          {t('onboarding.openingBody')}
         </Intro>
         <div className='grid gap-2'>
           {OPTIONS.map((option) => {
@@ -170,7 +170,7 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
                 ) : (
                   <Icon className='h-4 w-4 shrink-0 text-primary' />
                 )}
-                {option.label}
+                {t(option.label)}
               </button>
             );
           })}
@@ -184,17 +184,16 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
     return (
       <div className='mx-auto flex max-w-md flex-col items-center gap-3 py-12 text-center'>
         <Loader2 className='h-8 w-8 animate-spin text-primary' />
-        <h2 className='font-display text-lg font-semibold'>Reading your website…</h2>
+        <h2 className='font-display text-lg font-semibold'>{t('onboarding.reading')}</h2>
         <p className='text-sm text-muted-foreground'>
-          We&apos;re reading {websiteImport.domain} and drafting your profile. This usually takes under a
-          minute.
+          {t('onboarding.readingBody', { domain: websiteImport.domain })}
         </p>
       </div>
     );
   }
 
   if (websiteImport?.status === 'ready' || websiteImport?.status === 'partial') {
-    const missing = websiteImport.missing.map((m) => MISSING_LABELS[m] ?? m);
+    const missing = websiteImport.missing.map((m) => (MISSING_LABELS[m] ? t(MISSING_LABELS[m]) : m));
     return (
       <motion.div
         initial={{ opacity: 0, y: 12 }}
@@ -203,14 +202,15 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
       >
         <CheckCircle2 className='h-10 w-10 text-emerald-500' />
         <div className='space-y-1'>
-          <h2 className='font-display text-lg font-semibold'>We read {websiteImport.domain}</h2>
+          <h2 className='font-display text-lg font-semibold'>
+            {t('onboarding.readDone', { domain: websiteImport.domain })}
+          </h2>
           <p className='text-sm text-muted-foreground'>
-            Your profile has been drafted from your website. Check it in the Profile panel: fields
-            marked &ldquo;Please check&rdquo; are our best guess.
+            {t('onboarding.readDoneBody', { check: t('profile.pleaseCheck') })}
           </p>
           {missing.length > 0 && (
             <p className='text-sm text-muted-foreground'>
-              We still need your {missing.join(', ')}. The assistant will ask about these.
+              {t('onboarding.stillNeed', { fields: missing.join(', ') })}
             </p>
           )}
         </div>
@@ -219,7 +219,7 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
           onClick={() => onAction({ type: 'website_import' }, websiteImportNote(websiteImport))}
           className='gradient-bg gap-1.5 text-primary-foreground'
         >
-          Continue with the assistant <ArrowRight className='h-4 w-4' />
+          {t('onboarding.continueAssistant')} <ArrowRight className='h-4 w-4' />
         </Button>
       </motion.div>
     );
@@ -228,7 +228,7 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
   // No import yet, or the last one failed.
   const failure =
     websiteImport?.status === 'failed'
-      ? FAILURE_MESSAGES[websiteImport.failureCode ?? 'site_unreachable']
+      ? t(FAILURE_MESSAGES[websiteImport.failureCode ?? 'site_unreachable'])
       : null;
 
   return (
@@ -237,9 +237,8 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
       animate={{ opacity: 1, y: 0 }}
       className='mx-auto flex max-w-md flex-col gap-4 py-8'
     >
-      <Intro title='Connect your website'>
-        We&apos;ll read your public site and draft your profile from it. We never change or host
-        your website.
+      <Intro title={t('onboarding.connectTitle')}>
+        {t('onboarding.connectBody')}
       </Intro>
       {failure && (
         <p className='rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400'>
@@ -256,21 +255,21 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
           placeholder='www.yourbusiness.com'
           inputMode='url'
           autoComplete='url'
-          aria-label='Website address'
+          aria-label={t('onboarding.websiteAddress')}
           disabled={importWebsite.isPending}
         />
         <Button type='submit' className='shrink-0' disabled={!url.trim() || importWebsite.isPending}>
           {importWebsite.isPending && <Loader2 className='h-4 w-4 animate-spin' />}
-          Read my site
+          {t('onboarding.readSite')}
         </Button>
       </form>
       {errorText}
       <button
         type='button'
-        onClick={() => onSend(EXISTING_BUSINESS_MESSAGE)}
+        onClick={() => onSend(t('onboarding.existingMessage'))}
         className='mx-auto flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline'
       >
-        <Store className='h-3.5 w-3.5' /> Tell the assistant about my business instead
+        <Store className='h-3.5 w-3.5' /> {t('onboarding.tellInstead')}
       </button>
     </motion.div>
   );
