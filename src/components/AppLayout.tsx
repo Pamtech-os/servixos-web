@@ -7,6 +7,8 @@ import AppSidebar from '@/components/AppSidebar';
 import AppHeader from '@/components/AppHeader';
 import AISuggestionsPanel from '@/components/AISuggestionsPanel';
 import ClockInGate from '@/components/ClockInGate';
+import PasswordReminderDialog from '@/components/password/PasswordReminderDialog';
+import PasswordUpdateGate from '@/components/password/PasswordUpdateGate';
 import LearnMoreDrawer from '@/components/learning/LearnMoreDrawer';
 import NotificationPopups from '@/components/notifications/NotificationPopups';
 import NewBusinessBanner from '@/components/NewBusinessBanner';
@@ -20,6 +22,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSubscription } from '@/contexts/SubscriptionContext';
 import { useClock } from '@/contexts/ClockContext';
 import { useAccess } from '@/hooks/permissions/use-access';
+import { ME_KEY, useMe } from '@/hooks/queries/use-me';
+import { useQueryClient } from '@tanstack/react-query';
 import { useUiState } from '@/common/state/ui-context';
 import { cn } from '@/lib/utils';
 import { apiEvents } from '@/lib/api-events';
@@ -72,6 +76,8 @@ const AppLayout = ({ children }: PropsWithChildren) => {
   const { sub, isLoading: isSubscriptionLoading } = useSubscription();
   const { isClockInRequired } = useClock();
   const access = useAccess();
+  const { data: me } = useMe();
+  const queryClient = useQueryClient();
   const pathname = usePathname();
   const router = useRouter();
   const isAIAdvisorRoute = pathname === '/ai-advisor';
@@ -107,6 +113,15 @@ const AppLayout = ({ children }: PropsWithChildren) => {
     router,
   ]);
 
+  // A route refused for an expired password: re-read /me so the gate shows
+  useEffect(
+    () =>
+      apiEvents.on('PASSWORD_EXPIRED', () => {
+        void queryClient.invalidateQueries({ queryKey: [ME_KEY] });
+      }),
+    [queryClient]
+  );
+
   useEffect(
     () =>
       apiEvents.on('ONBOARDING_INCOMPLETE', () => {
@@ -126,7 +141,14 @@ const AppLayout = ({ children }: PropsWithChildren) => {
       // Staff can't upgrade, so the Subscription tab is a dead end for them.
       router.replace(access.isOwner ? '/settings?tab=subscription' : '/dashboard');
     }
-  }, [isHydrated, access.isResolving, access.canViewAiAdvisor, access.isOwner, isAIAdvisorRoute, router]);
+  }, [
+    isHydrated,
+    access.isResolving,
+    access.canViewAiAdvisor,
+    access.isOwner,
+    isAIAdvisorRoute,
+    router,
+  ]);
 
   useEffect(() => {
     setIsRouteLoading(false);
@@ -183,6 +205,11 @@ const AppLayout = ({ children }: PropsWithChildren) => {
     return <AppLayoutSkeleton />;
   }
 
+  // Ahead of every other gate: the API refuses all business routes until it changes
+  if (me?.passwordAge.status === 'expired') {
+    return <PasswordUpdateGate />;
+  }
+
   const isGated = sub?.status === 'incomplete' || isClockInRequired;
 
   // Security stays reachable past the payment and clock-in gates.
@@ -218,6 +245,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
         <div className='route-progress-indicator h-full w-1/3 bg-gradient-to-r from-primary via-secondary to-accent' />
       </div>
       <AppSidebar />
+      <PasswordReminderDialog />
       <div className='md:ml-60'>
         {isAIAdvisorRoute ? (
           <div className='flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden pt-14 md:h-dvh md:pt-0'>

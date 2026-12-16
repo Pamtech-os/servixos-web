@@ -16,17 +16,28 @@ import ConfirmModal from '@/components/ConfirmModal';
 import SubscriptionTab from '@/components/settings/SubscriptionTab';
 import AiLearningTab from '@/components/settings/AiLearningTab';
 import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
+import PasswordUpdateForm from '@/components/password/PasswordUpdateForm';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/components/ui/sonner';
-import { HttpError } from '@/common/network/http-client';
-import { Building2, Bell, Shield, CreditCard, Loader2, Volume2, Sparkles, BadgeCheck } from 'lucide-react';
+import {
+  Building2,
+  Bell,
+  Shield,
+  CreditCard,
+  Loader2,
+  Volume2,
+  Sparkles,
+  BadgeCheck,
+} from 'lucide-react';
 import { useSoundAlerts } from '@/hooks/use-sound-alerts';
 import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
-import { useBusinessProfileSettings, useNotificationPreferences } from '@/hooks/queries/use-settings';
+import {
+  useBusinessProfileSettings,
+  useNotificationPreferences,
+} from '@/hooks/queries/use-settings';
 import {
   useUpdateBusinessProfileMutation,
   useUpdateNotificationsMutation,
-  useUpdatePasswordMutation,
   useDeleteAccountMutation,
 } from '@/hooks/mutations/use-settings';
 import type { NotificationPreferences } from '@/lib/api-client';
@@ -192,7 +203,11 @@ const NotificationsTab = () => {
     }
   };
 
-  const items: { key: keyof NotificationPreferences; label: string; description: string }[] = [
+  const items: {
+    key: keyof NotificationPreferences;
+    label: string;
+    description: string;
+  }[] = [
     {
       key: 'email',
       label: 'Email Notifications',
@@ -273,55 +288,11 @@ const NotificationsTab = () => {
 
 // ─── Account tab ──────────────────────────────────────────────────────────────
 
-interface PasswordForm {
-  currentPassword: string;
-  newPassword: string;
-  confirmPassword: string;
-}
-
 const AccountTab = () => {
   const router = useRouter();
   const { logout } = useAuth();
-  const passwordMutation = useUpdatePasswordMutation();
   const deleteMutation = useDeleteAccountMutation();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setError,
-    formState: { errors },
-  } = useForm<PasswordForm>({
-    defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
-  });
-
-  const onPasswordSubmit = handleSubmit(async (values) => {
-    try {
-      await passwordMutation.mutateAsync(values);
-      toast.success('Password updated');
-      reset();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      const isWrongPassword =
-        (err instanceof HttpError && err.status === 401) ||
-        msg.toLowerCase().includes('incorrect');
-
-      if (isWrongPassword) {
-        setError('currentPassword', { message: 'Current password is incorrect' });
-      } else if (msg.includes('uppercase')) {
-        setError('newPassword', { message: msg });
-      } else if (msg.includes('number')) {
-        setError('newPassword', { message: msg });
-      } else if (msg.includes('characters') || msg.includes('too common')) {
-        setError('newPassword', { message: msg });
-      } else if (msg.toLowerCase().includes('match')) {
-        setError('confirmPassword', { message: msg });
-      } else {
-        toast.error(msg || 'Failed to update password');
-      }
-    }
-  });
 
   const handleDeleteConfirm = async () => {
     setShowDeleteConfirm(false);
@@ -345,55 +316,7 @@ const AccountTab = () => {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={onPasswordSubmit} className='space-y-4'>
-              <div className='space-y-2'>
-                <Label htmlFor='current-pw'>Current Password</Label>
-                <Input
-                  id='current-pw'
-                  type='password'
-                  {...register('currentPassword', { required: 'Current password is required' })}
-                />
-                {errors.currentPassword && (
-                  <p className='text-xs text-destructive'>{errors.currentPassword.message}</p>
-                )}
-              </div>
-              <div className='grid gap-4 sm:grid-cols-2'>
-                <div className='space-y-2'>
-                  <Label htmlFor='new-pw'>New Password</Label>
-                  <Input
-                    id='new-pw'
-                    type='password'
-                    {...register('newPassword', { required: 'New password is required' })}
-                  />
-                  {errors.newPassword && (
-                    <p className='text-xs text-destructive'>{errors.newPassword.message}</p>
-                  )}
-                </div>
-                <div className='space-y-2'>
-                  <Label htmlFor='confirm-pw'>Confirm Password</Label>
-                  <Input
-                    id='confirm-pw'
-                    type='password'
-                    {...register('confirmPassword', { required: 'Please confirm your password' })}
-                  />
-                  {errors.confirmPassword && (
-                    <p className='text-xs text-destructive'>{errors.confirmPassword.message}</p>
-                  )}
-                </div>
-              </div>
-              <div className='flex justify-end'>
-                <Button
-                  type='submit'
-                  className='w-full sm:w-auto'
-                  disabled={passwordMutation.isPending}
-                >
-                  {passwordMutation.isPending && (
-                    <Loader2 size={14} className='mr-2 animate-spin' />
-                  )}
-                  Update Password
-                </Button>
-              </div>
-            </form>
+            <PasswordUpdateForm />
           </CardContent>
         </Card>
 

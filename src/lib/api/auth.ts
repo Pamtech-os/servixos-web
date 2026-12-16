@@ -1,5 +1,6 @@
 import {
   protectedGet,
+  protectedRequest,
   publicCall,
   publicGet,
   requestEnvelope,
@@ -41,6 +42,17 @@ export interface Me {
   isOwner: boolean;
   role: { id: string; name: string } | null;
   permissions: string[];
+  passwordAge: PasswordAge;
+}
+
+/** Monthly password update: `due` prompts (can be put off), `expired` requires the update. */
+export interface PasswordAge {
+  status: 'ok' | 'due' | 'expired';
+  changedAt: string;
+  dueAt: string;
+  forceAt: string;
+  /** Set while "remind me later" is in effect. */
+  snoozedUntil: string | null;
 }
 
 export interface SessionData {
@@ -81,11 +93,7 @@ export interface SetPinInput {
 }
 
 export type OnboardingNextStep =
-  | 'verify_email'
-  | 'set_pin'
-  | 'business_discovery'
-  | 'payment_method'
-  | 'dashboard';
+  'verify_email' | 'set_pin' | 'business_discovery' | 'payment_method' | 'dashboard';
 
 export type BusinessRegistrationStatus = 'pending' | 'verified' | 'not_found' | 'unavailable';
 
@@ -192,6 +200,10 @@ export const auth = {
     const envelope = await protectedGet<Me>('/auth/me', businessId);
     return envelope.data;
   },
+
+  /** "Remind me later" on a due password update; hides it for a day, never past `forceAt`. */
+  snoozePasswordReminder: (businessId: string): Promise<PasswordAge> =>
+    protectedRequest<PasswordAge>('POST', '/auth/password-reminder/snooze', businessId, {}),
 
   refresh: (): Promise<void> =>
     requestEnvelope<{ accessToken: string }>({
