@@ -31,6 +31,8 @@ import { getNotificationTarget } from '@/lib/notification-target';
 import type { NotificationView } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { useOnlineEmployees } from '@/hooks/queries/use-employees';
+import { useI18n, useT } from '@/i18n/I18nProvider';
+import { useDateLocale } from '@/i18n/date-locale';
 
 type OnlineTeamMember = {
   name: string;
@@ -49,13 +51,20 @@ function toInitials(name: string): string {
     .toUpperCase();
 }
 
+const KNOWN_ROLES = ['owner', 'employee', 'staff'] as const;
+
+function isKnownRole(role: string | null | undefined): role is (typeof KNOWN_ROLES)[number] {
+  return KNOWN_ROLES.includes(role as (typeof KNOWN_ROLES)[number]);
+}
+
 function toTitleCase(value: string): string {
-  if (!value) return 'User';
+  if (!value) return '';
   return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 }
 
 const OnlineTeamSection = memo(
   ({ members, isLoading }: { members: OnlineTeamMember[]; isLoading: boolean }) => {
+    const t = useT();
     const visibleTeam = members.slice(0, MAX_VISIBLE_AVATARS);
     const overflowCount = Math.max(0, members.length - MAX_VISIBLE_AVATARS);
 
@@ -89,7 +98,7 @@ const OnlineTeamSection = memo(
               <PopoverContent className='w-64 p-0' align='end'>
                 <div className='border-b border-border px-3 py-2'>
                   <p className='flex items-center gap-1.5 text-xs font-semibold'>
-                    <Users size={12} /> All Online ({members.length})
+                    <Users size={12} /> {t('header.allOnline', { count: members.length })}
                   </p>
                 </div>
                 <div className='max-h-[240px] overflow-y-auto'>
@@ -105,12 +114,12 @@ const OnlineTeamSection = memo(
                           </AvatarFallback>
                         </Avatar>
                         <span className='text-xs'>{member.name}</span>
-                        <Circle size={6} className='ml-auto fill-emerald-500 text-emerald-500' />
+                        <Circle size={6} className='ms-auto fill-emerald-500 text-emerald-500' />
                       </div>
                     ))}
                     {members.length === 0 && !isLoading && (
                       <p className='px-2 py-4 text-center text-xs text-muted-foreground'>
-                        No one is currently clocked in.
+                        {t('header.nobodyClockedIn')}
                       </p>
                     )}
                   </div>
@@ -127,6 +136,8 @@ OnlineTeamSection.displayName = 'OnlineTeamSection';
 
 const NotificationBell = memo(() => {
   const router = useRouter();
+  const { t } = useI18n();
+  const dateLocale = useDateLocale();
   const [open, setOpen] = useState(false);
   const { data: unreadCount = 0 } = useUnreadNotificationCount();
   const { data, isLoading } = useNotifications(open);
@@ -147,14 +158,18 @@ const NotificationBell = memo(() => {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
-          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          aria-label={
+            unreadCount > 0
+              ? t('notifications.unreadLabel', { count: unreadCount })
+              : t('notifications.title')
+          }
           className='relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
         >
           <Bell size={18} />
           {unreadCount > 0 && (
             <Badge
               variant='destructive'
-              className='absolute -top-0.5 -right-0.5 h-4 min-w-4 items-center justify-center rounded-full p-0 px-1 text-[10px] leading-none'
+              className='absolute -top-0.5 -end-0.5 h-4 min-w-4 items-center justify-center rounded-full p-0 px-1 text-[10px] leading-none'
             >
               {unreadCount > 9 ? '9+' : unreadCount}
             </Badge>
@@ -164,7 +179,7 @@ const NotificationBell = memo(() => {
       <PopoverContent className='w-80 p-0' align='end'>
         <div className='flex items-center justify-between gap-2 border-b border-border px-3 py-2'>
           <p className='flex items-center gap-1.5 text-xs font-semibold'>
-            <Bell size={12} /> Notifications
+            <Bell size={12} /> {t('notifications.title')}
           </p>
           <div className='flex items-center gap-1'>
             {unreadCount > 0 && (
@@ -174,7 +189,7 @@ const NotificationBell = memo(() => {
                 disabled={markAllRead.isPending}
                 className='flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-60'
               >
-                <CheckCheck size={12} /> Mark all as read
+                <CheckCheck size={12} /> {t('notifications.markAllRead')}
               </button>
             )}
           </div>
@@ -182,7 +197,9 @@ const NotificationBell = memo(() => {
         <div className='max-h-[360px] overflow-y-auto'>
           <div className='space-y-1 p-2'>
             {isLoading &&
-              Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className='h-12 w-full rounded-md' />)}
+              Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className='h-12 w-full rounded-md' />
+              ))}
             {items.map((notification) => {
               const unread = !notification.readAt;
               return (
@@ -191,16 +208,21 @@ const NotificationBell = memo(() => {
                   type='button'
                   onClick={() => openNotification(notification)}
                   className={cn(
-                    'flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted/60',
+                    'flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-start transition-colors hover:bg-muted/60',
                     unread && 'bg-primary/5'
                   )}
                 >
-                  {unread && <Circle size={6} className='mt-1.5 shrink-0 fill-primary text-primary' />}
-                  <div className={unread ? '' : 'ml-3.5'}>
+                  {unread && (
+                    <Circle size={6} className='mt-1.5 shrink-0 fill-primary text-primary' />
+                  )}
+                  <div className={unread ? '' : 'ms-3.5'}>
                     <p className='text-xs font-medium'>{notification.title}</p>
                     <p className='text-xs text-muted-foreground'>{notification.body}</p>
                     <p className='mt-0.5 text-[10px] text-muted-foreground'>
-                      {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
+                      {formatDistanceToNow(new Date(notification.createdAt), {
+                        addSuffix: true,
+                        locale: dateLocale,
+                      })}
                     </p>
                   </div>
                 </button>
@@ -208,7 +230,7 @@ const NotificationBell = memo(() => {
             })}
             {!isLoading && items.length === 0 && (
               <p className='px-2 py-6 text-center text-xs text-muted-foreground'>
-                No notifications yet. New bookings and signed contracts will show up here.
+                {t('notifications.empty')}
               </p>
             )}
           </div>
@@ -231,16 +253,25 @@ const AppHeader = () => {
     isClockAvailable,
   } = useClock();
   const { auth } = useAuth();
+  const t = useT();
   const onlineEmployeesQuery = useOnlineEmployees();
 
   const user = auth.user;
-  const displayName = user ? `${user.firstName} ${user.lastName}` : 'Business Owner';
+  const displayName = user ? `${user.firstName} ${user.lastName}` : t('common.businessOwner');
   const initials = user
     ? `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase()
     : 'BO';
-  const userRoleLabel = auth.userRole ? toTitleCase(auth.userRole) : 'User';
+  const userRoleLabel = isKnownRole(auth.userRole)
+    ? t(`common.roles.${auth.userRole}`)
+    : auth.userRole
+      ? toTitleCase(auth.userRole)
+      : t('common.user');
   const clockStatusLabel =
-    status === 'clocked_in' ? 'Clocked In' : status === 'on_break' ? 'On Break' : 'Clocked Out';
+    status === 'clocked_in'
+      ? t('header.clockedIn')
+      : status === 'on_break'
+        ? t('header.onBreak')
+        : t('header.clockedOut');
 
   const onlineTeamMembers = useMemo(() => {
     const employees = Array.isArray(onlineEmployeesQuery.data) ? onlineEmployeesQuery.data : [];
@@ -291,7 +322,7 @@ const AppHeader = () => {
             >
               <Button
                 size='sm'
-                aria-label='Clock in'
+                aria-label={t('header.clockIn')}
                 className='gap-1.5 whitespace-nowrap bg-emerald-600 px-2 text-primary-foreground hover:bg-emerald-700 sm:px-3'
                 onClick={clockIn}
                 disabled={controlsDisabled}
@@ -301,7 +332,7 @@ const AppHeader = () => {
                 ) : (
                   <Clock size={14} />
                 )}
-                <span className='hidden sm:inline'>Clock In</span>
+                <span className='hidden sm:inline'>{t('header.clockIn')}</span>
               </Button>
             </motion.div>
           ) : (
@@ -316,7 +347,7 @@ const AppHeader = () => {
                 <Button
                   size='sm'
                   variant='outline'
-                  aria-label='Take break'
+                  aria-label={t('header.takeBreak')}
                   className='gap-1.5 whitespace-nowrap px-2 sm:px-3'
                   onClick={startBreak}
                   disabled={controlsDisabled}
@@ -326,13 +357,13 @@ const AppHeader = () => {
                   ) : (
                     <Coffee size={14} />
                   )}
-                  <span className='hidden sm:inline'>Take Break</span>
+                  <span className='hidden sm:inline'>{t('header.takeBreak')}</span>
                 </Button>
               ) : (
                 <Button
                   size='sm'
                   variant='outline'
-                  aria-label='End break'
+                  aria-label={t('header.endBreak')}
                   className='gap-1.5 whitespace-nowrap border-amber-500/50 px-2 text-amber-600 sm:px-3'
                   onClick={endBreak}
                   disabled={controlsDisabled}
@@ -342,13 +373,13 @@ const AppHeader = () => {
                   ) : (
                     <Coffee size={14} />
                   )}
-                  <span className='hidden sm:inline'>End Break</span>
+                  <span className='hidden sm:inline'>{t('header.endBreak')}</span>
                 </Button>
               )}
               <Button
                 size='sm'
                 variant='outline'
-                aria-label='Clock out'
+                aria-label={t('header.clockOut')}
                 className='gap-1.5 whitespace-nowrap border-destructive/50 px-2 text-destructive hover:bg-destructive/10 sm:px-3'
                 onClick={clockOut}
                 disabled={controlsDisabled}
@@ -358,7 +389,7 @@ const AppHeader = () => {
                 ) : (
                   <LogOutIcon size={14} />
                 )}
-                <span className='hidden sm:inline'>Clock Out</span>
+                <span className='hidden sm:inline'>{t('header.clockOut')}</span>
               </Button>
             </motion.div>
           )}
@@ -374,9 +405,9 @@ const AppHeader = () => {
         <OnlineTeamSection members={onlineTeamMembers} isLoading={onlineEmployeesQuery.isLoading} />
       </div>
 
-      <div className='ml-2 flex shrink-0 items-center gap-2 sm:gap-3'>
+      <div className='ms-2 flex shrink-0 items-center gap-2 sm:gap-3'>
         <NotificationBell />
-        <div className='hidden text-right sm:block'>
+        <div className='hidden text-end sm:block'>
           <p className='text-sm font-semibold'>{displayName}</p>
           <p className='text-xs text-muted-foreground'>
             {userRoleLabel}

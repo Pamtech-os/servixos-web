@@ -1,5 +1,7 @@
 'use client';
 
+import { rich } from '@/i18n/rich';
+import { useI18n } from '@/i18n/I18nProvider';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMemo } from 'react';
 import {
@@ -41,7 +43,7 @@ const GracePeriodModal = ({
   open,
   onOpenChange,
   planName = 'Pro',
-  billingCycle = 'Monthly',
+  billingCycle,
   renewalAmount = 49,
   currency = 'USD',
   daysRemaining = 7,
@@ -51,6 +53,7 @@ const GracePeriodModal = ({
   onPayNow,
   onCancel,
 }: GracePeriodModalProps) => {
+  const { t, language } = useI18n();
   const particles = useMemo(
     () =>
       Array.from({ length: 14 }).map((_, i) => ({
@@ -64,7 +67,7 @@ const GracePeriodModal = ({
     [],
   );
 
-  const formattedAmount = new Intl.NumberFormat('en-US', {
+  const formattedAmount = new Intl.NumberFormat(language, {
     style: 'currency',
     currency,
     minimumFractionDigits: 2,
@@ -80,10 +83,9 @@ const GracePeriodModal = ({
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
-        <DialogTitle className='sr-only'>Subscription grace period</DialogTitle>
+        <DialogTitle className='sr-only'>{t('subModals.graceTitle')}</DialogTitle>
         <DialogDescription className='sr-only'>
-          Your {planName} subscription payment is overdue. {daysRemaining} days
-          left in grace period.
+          {t('subModals.graceSr', { plan: planName, days: daysRemaining })}
         </DialogDescription>
 
         <AnimatePresence>
@@ -97,8 +99,8 @@ const GracePeriodModal = ({
             >
               <button
                 onClick={() => onOpenChange(false)}
-                className='absolute top-4 right-4 z-30 w-8 h-8 rounded-full flex items-center justify-center bg-background/60 backdrop-blur-md border border-border/50 text-muted-foreground hover:text-foreground hover:bg-background/90 transition-all hover:scale-110'
-                aria-label='Close'
+                className='absolute top-4 end-4 z-30 w-8 h-8 rounded-full flex items-center justify-center bg-background/60 backdrop-blur-md border border-border/50 text-muted-foreground hover:text-foreground hover:bg-background/90 transition-all hover:scale-110'
+                aria-label={t('subModals.close')}
               >
                 <X className='w-4 h-4' />
               </button>
@@ -181,7 +183,7 @@ const GracePeriodModal = ({
                         <Clock className='w-10 h-10 text-white drop-shadow-lg' />
                       </motion.div>
                       <motion.div
-                        className='absolute -top-3 -right-3 w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-lg'
+                        className='absolute -top-3 -end-3 w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-lg'
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         transition={{ delay: 0.6, type: 'spring', damping: 10 }}
@@ -217,8 +219,9 @@ const GracePeriodModal = ({
                 >
                   <span className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500 text-white shadow-sm'>
                     <Clock className='w-3 h-3' />
-                    Grace period • {daysRemaining} day
-                    {daysRemaining === 1 ? '' : 's'} left
+                    {t(daysRemaining === 1 ? 'subModals.graceBadgeOne' : 'subModals.graceBadgeOther', {
+                      count: daysRemaining,
+                    })}
                   </span>
                 </motion.div>
 
@@ -228,10 +231,13 @@ const GracePeriodModal = ({
                   transition={{ delay: 0.3 }}
                   className='text-2xl font-bold tracking-tight mb-2'
                 >
-                  Your payment is{' '}
-                  <span className='bg-gradient-to-r from-amber-500 to-red-500 bg-clip-text text-transparent'>
-                    overdue
-                  </span>
+                  {rich(t('subModals.paymentIs'), {
+                    overdue: (
+                      <span className='bg-gradient-to-r from-amber-500 to-red-500 bg-clip-text text-transparent'>
+                        {t('subModals.overdue')}
+                      </span>
+                    ),
+                  })}
                 </motion.h2>
 
                 <motion.p
@@ -240,13 +246,16 @@ const GracePeriodModal = ({
                   transition={{ delay: 0.35 }}
                   className='text-sm text-muted-foreground leading-relaxed mb-5'
                 >
-                  We couldn&apos;t renew your{' '}
-                  <strong className='text-foreground'>{planName}</strong>{' '}
-                  subscription. Pay within{' '}
-                  <strong className='text-foreground'>
-                    {daysRemaining} day{daysRemaining === 1 ? '' : 's'}
-                  </strong>{' '}
-                  to keep your access uninterrupted.
+                  {rich(t('subModals.graceBody'), {
+                    plan: <strong className='text-foreground'>{planName}</strong>,
+                    days: (
+                      <strong className='text-foreground'>
+                        {t(daysRemaining === 1 ? 'subModals.dayCountOne' : 'subModals.dayCountOther', {
+                          count: daysRemaining,
+                        })}
+                      </strong>
+                    ),
+                  })}
                 </motion.p>
 
                 <motion.div
@@ -256,9 +265,9 @@ const GracePeriodModal = ({
                   className='mb-5'
                 >
                   <div className='flex items-center justify-between text-xs text-muted-foreground mb-1.5'>
-                    <span>Grace period</span>
+                    <span>{t('subModals.gracePeriod')}</span>
                     <span className='font-semibold text-foreground'>
-                      {daysRemaining} of 5 days
+                      {t('subModals.daysOfFive', { count: daysRemaining })}
                     </span>
                   </div>
                   <div className='h-2 rounded-full bg-muted overflow-hidden'>
@@ -283,7 +292,7 @@ const GracePeriodModal = ({
                 >
                   <div className='flex items-center justify-between text-sm'>
                     <span className='flex items-center gap-2 text-muted-foreground'>
-                      <Zap className='w-4 h-4' /> Plan
+                      <Zap className='w-4 h-4' /> {t('subModals.plan')}
                     </span>
                     <span className='font-semibold text-foreground'>
                       {planName}
@@ -291,16 +300,16 @@ const GracePeriodModal = ({
                   </div>
                   <div className='flex items-center justify-between text-sm'>
                     <span className='flex items-center gap-2 text-muted-foreground'>
-                      <Calendar className='w-4 h-4' /> Billing
+                      <Calendar className='w-4 h-4' /> {t('subModals.billing')}
                     </span>
                     <span className='font-semibold text-foreground'>
-                      {billingCycle}
+                      {billingCycle ?? t('subModals.monthly')}
                     </span>
                   </div>
                   {dueDate && (
                     <div className='flex items-center justify-between text-sm'>
                       <span className='flex items-center gap-2 text-muted-foreground'>
-                        <Clock className='w-4 h-4' /> Due
+                        <Clock className='w-4 h-4' /> {t('subModals.due')}
                       </span>
                       <span className='font-semibold text-foreground'>
                         {dueDate}
@@ -310,7 +319,7 @@ const GracePeriodModal = ({
                   <div className='h-px bg-border/60 my-1' />
                   <div className='flex items-center justify-between'>
                     <span className='flex items-center gap-2 text-sm text-muted-foreground'>
-                      <Receipt className='w-4 h-4' /> Renewal amount
+                      <Receipt className='w-4 h-4' /> {t('subModals.renewalAmount')}
                     </span>
                     <span className='text-lg font-bold gradient-text'>
                       {formattedAmount}
@@ -320,7 +329,7 @@ const GracePeriodModal = ({
 
                 {!canPay && (
                   <p className='mb-4 rounded-xl border border-border/60 bg-muted/40 px-4 py-3 text-sm text-muted-foreground'>
-                    Your subscription needs attention. Ask the business owner to update payment.
+                    {t('subModals.askOwnerPayment')}
                   </p>
                 )}
 
@@ -338,7 +347,7 @@ const GracePeriodModal = ({
                     }}
                     className='sm:flex-1'
                   >
-                    {canPay ? 'Cancel' : 'Close'}
+                    {canPay ? t('subModals.cancel') : t('subModals.close')}
                   </Button>
 
                   {canPay && (
@@ -353,7 +362,9 @@ const GracePeriodModal = ({
                         ) : (
                           <CreditCard className='w-4 h-4' />
                         )}
-                        {isPending ? 'Preparing payment...' : `Pay ${formattedAmount} now`}
+                        {isPending
+                          ? t('subModals.preparing')
+                          : t('subModals.payNow', { amount: formattedAmount })}
                         {!isPending && (
                           <motion.span
                             animate={{ x: [0, 4, 0] }}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowUp, Check, Loader2, Mic, Square, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -35,8 +36,8 @@ const Bubble = ({
       className={cn(
         'max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
         role === 'user'
-          ? 'rounded-br-md bg-primary text-primary-foreground'
-          : 'rounded-bl-md border border-border bg-muted/40'
+          ? 'rounded-ee-md bg-primary text-primary-foreground'
+          : 'rounded-es-md border border-border bg-muted/40'
       )}
     >
       {children}
@@ -66,6 +67,7 @@ const OnboardingChat = ({
   onSend,
   onStop,
 }: OnboardingChatProps) => {
+  const t = useT();
   const [draft, setDraft] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const tts = useSpeechSynthesis();
@@ -151,7 +153,7 @@ const OnboardingChat = ({
                         size='icon'
                         variant='ghost'
                         onClick={() => toggleSpeaking(id, m.content)}
-                        aria-label={isSpeaking ? 'Stop reading aloud' : 'Read aloud'}
+                        aria-label={isSpeaking ? t('onboarding.stopReading') : t('onboarding.readAloud')}
                         className={cn(
                           'h-7 w-7 shrink-0 text-muted-foreground',
                           isSpeaking && 'text-primary'
@@ -193,10 +195,10 @@ const OnboardingChat = ({
             readOnly={voice.isListening}
             placeholder={
               voice.isListening
-                ? 'Listening… tap the mic again when you’re done'
+                ? t('onboarding.listening')
                 : isStreaming
-                  ? 'Waiting for the reply…'
-                  : 'Message your AI business advisor…'
+                  ? t('onboarding.waiting')
+                  : t('onboarding.messagePlaceholder')
             }
             rows={1}
             className='max-h-40 min-h-[40px] flex-1 resize-none border-0 bg-transparent p-2 shadow-none focus-visible:ring-0'
@@ -208,7 +210,7 @@ const OnboardingChat = ({
               variant={voice.isListening ? 'destructive' : 'ghost'}
               onClick={toggleListening}
               disabled={isStreaming && !voice.isListening}
-              aria-label={voice.isListening ? 'Stop recording and send' : 'Speak your message'}
+              aria-label={voice.isListening ? t('onboarding.stopRecording') : t('onboarding.speak')}
               aria-pressed={voice.isListening}
               className={cn('shrink-0', voice.isListening && 'animate-pulse')}
             >
@@ -216,7 +218,7 @@ const OnboardingChat = ({
             </Button>
           )}
           {isStreaming ? (
-            <Button type='button' size='icon' variant='outline' onClick={onStop} aria-label='Stop reply'>
+            <Button type='button' size='icon' variant='outline' onClick={onStop} aria-label={t('onboarding.stopReply')}>
               <Square className='h-4 w-4' />
             </Button>
           ) : (
@@ -225,7 +227,7 @@ const OnboardingChat = ({
               size='icon'
               onClick={submit}
               disabled={!draft.trim() || overLimit || voice.isListening}
-              aria-label='Send message'
+              aria-label={t('onboarding.send')}
               className='gradient-bg text-primary-foreground'
             >
               <ArrowUp className='h-4 w-4' />
@@ -233,7 +235,7 @@ const OnboardingChat = ({
           )}
         </div>
         {overLimit && (
-          <p className='mt-1 text-right text-[10px] text-destructive'>
+          <p className='mt-1 text-end text-[10px] text-destructive'>
             {draft.length}/{MAX_CHAT_MESSAGE_LENGTH} characters
           </p>
         )}

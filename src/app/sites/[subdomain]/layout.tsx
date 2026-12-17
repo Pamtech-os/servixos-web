@@ -133,6 +133,10 @@ export default async function SiteLayout({
           } as React.CSSProperties
         }
         className='min-h-screen bg-white text-gray-900'
+        // A business's public site keeps its own language and direction,
+        // whatever language the visitor's ServixOS account or browser uses
+        data-public-site=''
+        dir='ltr'
       >
         {isPreview && (
           <div className='bg-amber-400 px-4 py-2 text-center text-sm font-semibold text-amber-950'>

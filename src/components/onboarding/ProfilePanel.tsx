@@ -1,5 +1,7 @@
 'use client';
 
+import type { TranslationKey } from '@/i18n/translate';
+import { useT } from '@/i18n/I18nProvider';
 import { useMemo, useState } from 'react';
 import { Check, CheckCircle2, Globe, HelpCircle, Loader2, Pencil, Sparkles, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,6 +11,7 @@ import {
   type FieldProvenance,
   type OnboardingProfile,
   type ProfileSectionKey,
+  type PriceUnit,
   type ProfileSectionMap,
   type SectionMeta,
   type StoredSection,
@@ -22,7 +25,7 @@ import type { SendChatAction } from '@/hooks/use-onboarding-chat';
 import {
   BrandEditor,
   ConceptEditor,
-  PRICE_UNIT_LABELS,
+  PRICE_UNIT_SUFFIX_KEYS,
   ServicesEditor,
 } from '@/components/onboarding/ProfileSectionEditors';
 import { cn } from '@/lib/utils';
@@ -38,15 +41,15 @@ const SECTION_ORDER: ProfileSectionKey[] = [
   'plan',
 ];
 
-export const SECTION_LABELS: Record<ProfileSectionKey, string> = {
-  person: 'About you',
-  existingBusiness: 'Your current business',
-  opportunities: 'Opportunities',
-  concept: 'Business concept',
-  brand: 'Brand',
-  services: 'Services & pricing',
-  workflows: 'Workflows',
-  plan: 'Launch plan',
+export const SECTION_LABEL_KEYS: Record<ProfileSectionKey, TranslationKey> = {
+  person: 'profile.person',
+  existingBusiness: 'profile.existingBusiness',
+  opportunities: 'profile.opportunities',
+  concept: 'profile.concept',
+  brand: 'profile.brand',
+  services: 'profile.services',
+  workflows: 'profile.workflows',
+  plan: 'profile.plan',
 };
 
 const REQUIRED = new Set<ProfileSectionKey>(REQUIRED_SECTIONS);
@@ -91,26 +94,36 @@ const groupProvenance = (entries: FieldProvenance[]) => {
   return bySection;
 };
 
-const ProvenanceBadges = ({ provenance }: { provenance: SectionProvenance }) => (
-  <div className='flex flex-wrap gap-1.5'>
-    {provenance.website.length > 0 && (
-      <span
-        className='inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] text-sky-600 dark:text-sky-400'
-        title={provenance.website.join(', ')}
-      >
-        <Globe className='h-3 w-3' /> From your website: {provenance.website.join(', ')}
-      </span>
-    )}
-    {provenance.inferred.length > 0 && (
-      <span
-        className='inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-600 dark:text-amber-400'
-        title={provenance.inferred.join(', ')}
-      >
-        <HelpCircle className='h-3 w-3' /> Please check: {provenance.inferred.join(', ')}
-      </span>
-    )}
-  </div>
-);
+const ProvenanceBadges = ({ provenance }: { provenance: SectionProvenance }) => {
+  const t = useT();
+  return (
+      <div className='flex flex-wrap gap-1.5'>
+        {provenance.website.length > 0 && (
+          <span
+            className='inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] text-sky-600 dark:text-sky-400'
+            title={provenance.website.join(', ')}
+          >
+            <Globe className='h-3 w-3' />{' '}
+            {t('profile.fromWebsite', { fields: provenance.website.join(', ') })}
+          </span>
+        )}
+        {provenance.inferred.length > 0 && (
+          <span
+            className='inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-600 dark:text-amber-400'
+            title={provenance.inferred.join(', ')}
+          >
+            <HelpCircle className='h-3 w-3' />{' '}
+            {t('profile.pleaseCheckFields', { fields: provenance.inferred.join(', ') })}
+          </span>
+        )}
+      </div>
+  );
+};
+
+const priceSuffix = (unit: PriceUnit | undefined, t: ReturnType<typeof useT>) => {
+  const key = PRICE_UNIT_SUFFIX_KEYS[unit ?? 'fixed'];
+  return key ? t(key) : '';
+};
 
 // ─── Read-only views ──────────────────────────────────────────────────────────
 
@@ -144,6 +157,7 @@ const SectionView = ({
   onSelectOpportunity: (index: number) => void;
   selecting: boolean;
 }) => {
+  const t = useT();
   if (!section) return null;
 
   switch (sectionKey) {
@@ -151,13 +165,13 @@ const SectionView = ({
       const s = section as StoredSection<'person'>;
       return (
         <div className='space-y-2'>
-          <Row label='Interests'><Chips items={s.interests} /></Row>
-          <Row label='Skills'><Chips items={s.skills} /></Row>
-          <Row label='Experience'>{s.experience}</Row>
-          <Row label='Goals'><Chips items={s.goals} /></Row>
-          <Row label='Time available'>{s.weeklyHours != null && `${s.weeklyHours} hours / week`}</Row>
-          <Row label='Budget'>{s.budgetAmount != null && s.budgetAmount.toLocaleString()}</Row>
-          <Row label='Concerns'><Chips items={s.concerns} /></Row>
+          <Row label={t('profile.interests')}><Chips items={s.interests} /></Row>
+          <Row label={t('profile.skills')}><Chips items={s.skills} /></Row>
+          <Row label={t('profile.experience')}>{s.experience}</Row>
+          <Row label={t('profile.goals')}><Chips items={s.goals} /></Row>
+          <Row label={t('profile.timeAvailable')}>{s.weeklyHours != null && t('profile.hoursPerWeek', { hours: s.weeklyHours })}</Row>
+          <Row label={t('profile.budget')}>{s.budgetAmount != null && s.budgetAmount.toLocaleString()}</Row>
+          <Row label={t('profile.concerns')}><Chips items={s.concerns} /></Row>
         </div>
       );
     }
@@ -165,14 +179,14 @@ const SectionView = ({
       const s = section as StoredSection<'existingBusiness'>;
       return (
         <div className='space-y-2'>
-          <Row label='Description'>{s.description}</Row>
-          <Row label='Customers'>{s.customers}</Row>
-          <Row label='Current services'><Chips items={s.currentServices} /></Row>
-          <Row label='Current pricing'>{s.currentPricing}</Row>
-          <Row label='Challenges'><Chips items={s.challenges} /></Row>
-          <Row label='Growth goals'><Chips items={s.growthGoals} /></Row>
-          <Row label='Service areas'><Chips items={s.serviceAreas} /></Row>
-          <Row label='Public contact'>{s.publicContact}</Row>
+          <Row label={t('profile.description')}>{s.description}</Row>
+          <Row label={t('profile.customers')}>{s.customers}</Row>
+          <Row label={t('profile.currentServices')}><Chips items={s.currentServices} /></Row>
+          <Row label={t('profile.currentPricing')}>{s.currentPricing}</Row>
+          <Row label={t('profile.challenges')}><Chips items={s.challenges} /></Row>
+          <Row label={t('profile.growthGoals')}><Chips items={s.growthGoals} /></Row>
+          <Row label={t('profile.serviceAreas')}><Chips items={s.serviceAreas} /></Row>
+          <Row label={t('profile.publicContact')}>{s.publicContact}</Row>
         </div>
       );
     }
@@ -194,7 +208,7 @@ const SectionView = ({
                   <p className='text-sm font-semibold'>{item.title}</p>
                   {selected ? (
                     <span className='flex items-center gap-1 text-xs text-primary'>
-                      <Check className='h-3.5 w-3.5' /> Chosen
+                      <Check className='h-3.5 w-3.5' /> {t('profile.chosen')}
                     </span>
                   ) : (
                     <Button
@@ -204,19 +218,23 @@ const SectionView = ({
                       disabled={selecting}
                       onClick={() => onSelectOpportunity(index)}
                     >
-                      Choose
+                      {t('profile.choose')}
                     </Button>
                   )}
                 </div>
                 <p className='text-xs text-muted-foreground'>{item.summary}</p>
-                {item.whyItFits && <p className='text-xs'>Why it fits: {item.whyItFits}</p>}
+                {item.whyItFits && (
+                  <p className='text-xs'>{t('profile.whyItFits', { reason: item.whyItFits })}</p>
+                )}
                 {item.estimatedStartupCost && (
                   <p className='text-xs text-muted-foreground'>
-                    Estimated startup cost (suggestion): {item.estimatedStartupCost}
+                    {t('profile.startupCost', { cost: item.estimatedStartupCost })}
                   </p>
                 )}
                 {item.risks.length > 0 && (
-                  <p className='text-xs text-muted-foreground'>Risks: {item.risks.join(' · ')}</p>
+                  <p className='text-xs text-muted-foreground'>
+                    {t('profile.risks', { risks: item.risks.join(' · ') })}
+                  </p>
                 )}
               </div>
             );
@@ -228,10 +246,10 @@ const SectionView = ({
       const s = section as StoredSection<'concept'>;
       return (
         <div className='space-y-2'>
-          <Row label='Summary'>{s.summary}</Row>
-          <Row label='Value proposition'>{s.valueProposition}</Row>
-          <Row label='Target customers'><Chips items={s.targetCustomers} /></Row>
-          <Row label='Industry'>{s.industry}</Row>
+          <Row label={t('profile.summary')}>{s.summary}</Row>
+          <Row label={t('profile.valueProposition')}>{s.valueProposition}</Row>
+          <Row label={t('profile.targetCustomers')}><Chips items={s.targetCustomers} /></Row>
+          <Row label={t('profile.industry')}>{s.industry}</Row>
         </div>
       );
     }
@@ -252,7 +270,7 @@ const SectionView = ({
             ))}
             <span>· {s.font}</span>
           </div>
-          <Row label='Tone'>{s.tone}</Row>
+          <Row label={t('profile.tone')}>{s.tone}</Row>
         </div>
       );
     }
@@ -272,14 +290,14 @@ const SectionView = ({
                 <span className='shrink-0 text-sm font-semibold'>
                   {formatPrice(item.price, s.currency)}
                   <span className='text-xs font-normal text-muted-foreground'>
-                    {PRICE_UNIT_LABELS[item.priceUnit ?? 'fixed']}
+                    {priceSuffix(item.priceUnit, t)}
                   </span>
                 </span>
               )}
             </div>
           ))}
           <p className='text-[11px] text-muted-foreground'>
-            Prices are AI suggestions — adjust them to your market.
+            {t('profile.aiPrices')}
           </p>
         </div>
       );
@@ -291,7 +309,7 @@ const SectionView = ({
           {s.items.map((wf) => (
             <div key={wf.name}>
               <p className='text-sm font-medium'>{wf.name}</p>
-              <ol className='ml-4 list-decimal text-xs text-muted-foreground'>
+              <ol className='ms-4 list-decimal text-xs text-muted-foreground'>
                 {wf.steps.map((step) => (
                   <li key={step}>{step}</li>
                 ))}
@@ -305,7 +323,7 @@ const SectionView = ({
       const s = section as StoredSection<'plan'>;
       return (
         <div className='space-y-2'>
-          <Row label='Goals'><Chips items={s.goals} /></Row>
+          <Row label={t('profile.goals')}><Chips items={s.goals} /></Row>
           <ul className='space-y-1.5'>
             {s.actions.map((action) => (
               <li key={action.title} className='text-sm'>
@@ -343,19 +361,22 @@ const SectionCard = ({
   const [editing, setEditing] = useState(false);
   const updateMutation = useUpdateProfileSection();
   const approveMutation = useApproveProfileSection();
+  const t = useT();
   const required = REQUIRED.has(sectionKey);
 
-  const label = SECTION_LABELS[sectionKey];
+  const label = t(SECTION_LABEL_KEYS[sectionKey]);
 
   const save = async (
     data: ProfileSectionMap[ProfileSectionKey],
-    note = `Edited the ${label} section`
+    note = t('chatNote.sectionEdited', { section: label })
   ) => {
     try {
       await updateMutation.mutateAsync({ section: sectionKey, data });
       setEditing(false);
       onAction({ type: 'section_updated', section: sectionKey }, note);
-      toast.success(`${SECTION_LABELS[sectionKey]} saved`, { description: 'Approve it when you are happy.' });
+      toast.success(t('profile.saved', { section: t(SECTION_LABEL_KEYS[sectionKey]) }), {
+        description: t('profile.approveWhenHappy'),
+      });
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
@@ -364,7 +385,7 @@ const SectionCard = ({
   const approve = async () => {
     try {
       await approveMutation.mutateAsync(sectionKey);
-      onAction({ type: 'section_approved', section: sectionKey }, `Approved the ${label} section`);
+      onAction({ type: 'section_approved', section: sectionKey }, t('chatNote.sectionApproved', { section: label }));
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
@@ -373,7 +394,7 @@ const SectionCard = ({
   const selectOpportunity = (index: number) => {
     if (!section) return;
     const data = stripMeta(section as StoredSection<'opportunities'>);
-    void save({ ...data, selectedIndex: index }, `Chose the opportunity "${data.items[index]?.title}"`);
+    void save({ ...data, selectedIndex: index }, t('chatNote.opportunityChosen', { title: data.items[index]?.title ?? '' }));
   };
 
   const approved = section?.status === 'approved';
@@ -390,10 +411,10 @@ const SectionCard = ({
     >
       <div className='flex items-center justify-between gap-2'>
         <div className='flex items-center gap-2'>
-          <h3 className='font-semibold'>{SECTION_LABELS[sectionKey]}</h3>
+          <h3 className='font-semibold'>{t(SECTION_LABEL_KEYS[sectionKey])}</h3>
           {required && !approved && (
             <span className='rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-500'>
-              Required
+              {t('profile.required')}
             </span>
           )}
         </div>
@@ -406,15 +427,15 @@ const SectionCard = ({
           >
             {approved ? (
               <>
-                <CheckCircle2 className='h-3.5 w-3.5' /> Approved
+                <CheckCircle2 className='h-3.5 w-3.5' /> {t('profile.approved')}
               </>
             ) : section.updatedBy === 'ai' ? (
               <>
-                <Sparkles className='h-3.5 w-3.5' /> AI draft
+                <Sparkles className='h-3.5 w-3.5' /> {t('profile.aiDraft')}
               </>
             ) : (
               <>
-                <User className='h-3.5 w-3.5' /> Your draft
+                <User className='h-3.5 w-3.5' /> {t('profile.yourDraft')}
               </>
             )}
           </span>
@@ -423,7 +444,7 @@ const SectionCard = ({
 
       {!section ? (
         <p className='text-xs text-muted-foreground'>
-          The AI will draft this as you chat.
+          {t('profile.aiWillDraft')}
         </p>
       ) : editing ? (
         sectionKey === 'concept' ? (
@@ -460,7 +481,7 @@ const SectionCard = ({
           <div className='flex flex-wrap justify-end gap-2'>
             {EDITABLE.has(sectionKey) && (
               <Button size='sm' variant='ghost' onClick={() => setEditing(true)}>
-                <Pencil className='h-3.5 w-3.5' /> Edit
+                <Pencil className='h-3.5 w-3.5' /> {t('profile.edit')}
               </Button>
             )}
             {!approved && (
@@ -470,7 +491,7 @@ const SectionCard = ({
                 ) : (
                   <Check className='h-3.5 w-3.5' />
                 )}
-                Approve
+                {t('profile.approve')}
               </Button>
             )}
           </div>
@@ -491,6 +512,7 @@ interface ProfilePanelProps {
 }
 
 const ProfilePanel = ({ profile, highlighted, provenance, onAction }: ProfilePanelProps) => {
+  const t = useT();
   const provenanceBySection = useMemo(() => groupProvenance(provenance ?? []), [provenance]);
   // Drafted sections in journey order, plus placeholders for required ones not drafted yet.
   const visible = SECTION_ORDER.filter((key) => profile[key] || REQUIRED.has(key));
@@ -498,8 +520,7 @@ const ProfilePanel = ({ profile, highlighted, provenance, onAction }: ProfilePan
   return (
     <div className='space-y-3'>
       <p className='text-xs text-muted-foreground'>
-        Edit anything that isn&apos;t quite right, or ask the AI to change it in the chat. Approve
-        the concept, brand and services to launch.
+        {t('profile.panelIntro')}
       </p>
       {visible.map((key) => (
         <SectionCard

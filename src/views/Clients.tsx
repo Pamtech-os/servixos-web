@@ -13,6 +13,7 @@ import type { Client } from '@/lib/api-client';
 import ConfirmModal from '@/components/ConfirmModal';
 import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
+import { useT } from '@/i18n/I18nProvider';
 
 const Clients = () => {
   // `?search=` lets other screens (e.g. a duplicate-email hint) open a filtered list.
@@ -23,6 +24,7 @@ const Clients = () => {
   );
   const [deleteTarget, setDeleteTarget] = useState<Client | null>(null);
   const router = useRouter();
+  const t = useT();
 
   const { data, isLoading } = useClients({ search: search || undefined });
   const deleteClient = useDeleteClient();
@@ -33,13 +35,13 @@ const Clients = () => {
     if (!deleteTarget) return;
     deleteClient.mutate(deleteTarget._id, {
       onSuccess: () => {
-        toast.success('Client deleted', {
-          description: `"${deleteTarget.name}" has been removed.`,
+        toast.success(t('clients.deleted'), {
+          description: t('clients.deletedDescription', { name: deleteTarget.name }),
         });
         setDeleteTarget(null);
       },
       onError: (err) => {
-        toast.error('Failed to delete', { description: getApiErrorMessage(err) });
+        toast.error(t('actions.deleteFailed'), { description: getApiErrorMessage(err) });
       },
     });
   };
@@ -48,23 +50,24 @@ const Clients = () => {
     <div className='space-y-4 sm:space-y-6'>
       <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
         <div>
-          <h1 className='font-display text-xl font-bold sm:text-2xl md:text-3xl'>Clients</h1>
-          <p className='text-sm text-muted-foreground'>Manage your client base</p>
+          <h1 className='font-display text-xl font-bold sm:text-2xl md:text-3xl'>
+            {t('clients.title')}
+          </h1>
+          <p className='text-sm text-muted-foreground'>{t('clients.subtitle')}</p>
           <p className='mt-0.5 text-xs text-muted-foreground'>
-            Website bookers appear here once they confirm their email, or when you accept their
-            booking or open its chat. Until then, find them under Requests.
+            {t('clients.bookersHint')}
           </p>
         </div>
         <div className='relative w-full sm:w-72'>
           <Search
             size={16}
-            className='absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground'
+            className='absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground'
           />
           <Input
-            placeholder='Search clients...'
+            placeholder={t('clients.search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className='pl-9'
+            className='ps-9'
           />
         </div>
       </div>
@@ -73,7 +76,9 @@ const Clients = () => {
         <CardHeader className='pb-3 sm:pb-6'>
           <CardTitle className='flex items-center gap-2 text-base'>
             <Users size={18} className='text-primary' />
-            All Clients ({isLoading ? '...' : (data?.meta.total ?? clientList.length)})
+            {t('clients.allClients', {
+              count: isLoading ? '...' : (data?.meta.total ?? clientList.length),
+            })}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -124,14 +129,14 @@ const Clients = () => {
                     <button
                       onClick={() => router.push(`/clients/${client._id}`)}
                       className='rounded-lg p-2 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary'
-                      title='View'
+                      title={t('actions.view')}
                     >
                       <Eye size={16} />
                     </button>
                     <button
                       onClick={() => setDeleteTarget(client)}
                       className='rounded-lg p-2 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive'
-                      title='Delete'
+                      title={t('actions.delete')}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -139,7 +144,9 @@ const Clients = () => {
                 </motion.div>
               ))}
               {clientList.length === 0 && (
-                <p className='py-8 text-center text-sm text-muted-foreground'>No clients found.</p>
+                <p className='py-8 text-center text-sm text-muted-foreground'>
+                  {t('clients.none')}
+                </p>
               )}
             </div>
           )}
@@ -149,9 +156,9 @@ const Clients = () => {
       <ConfirmModal
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title='Delete Client'
-        description={`Are you sure you want to delete "${deleteTarget?.name}"? This action cannot be undone.`}
-        confirmLabel='Delete'
+        title={t('clients.deleteTitle')}
+        description={t('clients.deleteConfirm', { name: deleteTarget?.name ?? '' })}
+        confirmLabel={t('actions.delete')}
         onConfirm={handleDelete}
       />
     </div>

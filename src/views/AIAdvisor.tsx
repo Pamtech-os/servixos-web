@@ -1,5 +1,8 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
+import type { TranslationKey } from '@/i18n/translate';
+import { format } from 'date-fns';
 import { useState, useRef, useEffect, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -35,39 +38,37 @@ interface Message {
 }
 
 const quickTopics: {
-  label: string;
+  label: TranslationKey;
   topic: AdvisorTopic;
   icon: IconComponent;
-  prompt: string;
+  prompt: TranslationKey;
   iconGradient: string;
   bg: string;
   textColor: string;
 }[] = [
   {
-    label: 'Pricing Strategy',
+    label: 'advisor.topicPricing',
     topic: 'pricing',
     icon: CurrencyIcon,
-    prompt:
-      'Analyze my current pricing strategy and suggest improvements based on my business data.',
+    prompt: 'advisor.promptPricing',
     iconGradient: 'linear-gradient(135deg, rgb(16 185 129), rgb(5 150 105))',
     bg: 'bg-emerald-500/10',
     textColor: 'text-emerald-600',
   },
   {
-    label: 'Marketing',
+    label: 'advisor.topicMarketing',
     topic: 'marketing',
     icon: Megaphone,
-    prompt:
-      'Give me marketing recommendations to grow my client base based on my current business performance.',
+    prompt: 'advisor.promptMarketing',
     iconGradient: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
     bg: 'bg-primary/10',
     textColor: 'text-primary',
   },
   {
-    label: 'Operations',
+    label: 'advisor.topicOperations',
     topic: 'operations',
     icon: Settings2,
-    prompt: 'How can I optimize my business operations to improve efficiency and reduce costs?',
+    prompt: 'advisor.promptOperations',
     iconGradient: 'linear-gradient(135deg, rgb(139 92 246), rgb(124 58 237))',
     bg: 'bg-violet-500/10',
     textColor: 'text-violet-600',
@@ -75,7 +76,7 @@ const quickTopics: {
 ];
 
 function timestamp() {
-  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return format(new Date(), 'p');
 }
 
 function capitalize(value: string) {
@@ -83,6 +84,7 @@ function capitalize(value: string) {
 }
 
 const AIAdvisor = () => {
+  const t = useT();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -125,14 +127,14 @@ const AIAdvisor = () => {
       if (subscriptionInfo) {
         const upgradeUrl = subscriptionInfo.upgradeUrl || '/settings?tab=subscription';
         showUpgradeModal({
-          featureName: 'AI Advisor',
+          featureName: t('advisor.featureName'),
           currentPlan: capitalize(subscriptionInfo.currentPlan) || undefined,
           requiredPlan: capitalize(subscriptionInfo.requiredPlan) || 'Pro',
           onUpgrade: () => router.push(upgradeUrl),
         });
         return;
       }
-      toast.error('Failed to get advice', { description: getApiErrorMessage(err) });
+      toast.error(t('advisor.failed'), { description: getApiErrorMessage(err) });
     }
   };
 
@@ -152,10 +154,10 @@ const AIAdvisor = () => {
         <div>
           <h1 className='font-display flex items-center gap-2 text-xl font-bold md:text-2xl'>
             <Bot size={24} className='text-primary' />
-            AI Business Advisor
+            {t('advisor.title')}
           </h1>
           <p className='text-xs text-muted-foreground'>
-            Get AI-powered advice on pricing, marketing, and operations.
+            {t('advisor.subtitle')}
           </p>
         </div>
         <LearningModeSwitch className='shrink-0' />
@@ -174,11 +176,10 @@ const AIAdvisor = () => {
                 <Sparkles size={32} />
               </div>
               <h2 className='mb-2 font-display text-lg font-bold sm:text-xl'>
-                How can I help your business?
+                {t('advisor.welcome')}
               </h2>
               <p className='mb-6 max-w-md text-xs text-muted-foreground sm:mb-8 sm:text-sm'>
-                Ask me about pricing, marketing strategies, or operations optimization. I will
-                analyze your business data and provide actionable insights.
+                {t('advisor.welcomeBody')}
               </p>
               <div className='grid w-full max-w-lg gap-2 sm:grid-cols-3 sm:gap-3'>
                 {quickTopics.map((topic) => (
@@ -186,8 +187,8 @@ const AIAdvisor = () => {
                     key={topic.label}
                     whileHover={{ scale: 1.03 }}
                     whileTap={{ scale: 0.97 }}
-                    onClick={() => void handleSend(topic.prompt, topic.topic)}
-                    className={`flex items-center justify-start gap-3 rounded-xl border border-border p-3 text-left transition-all hover:shadow-md sm:flex-col sm:items-center sm:p-5 sm:text-center ${topic.bg}`}
+                    onClick={() => void handleSend(t(topic.prompt), topic.topic)}
+                    className={`flex items-center justify-start gap-3 rounded-xl border border-border p-3 text-start transition-all hover:shadow-md sm:flex-col sm:items-center sm:p-5 sm:text-center ${topic.bg}`}
                   >
                     <div
                       className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-primary-foreground shadow-sm sm:h-11 sm:w-11'
@@ -196,7 +197,7 @@ const AIAdvisor = () => {
                       <topic.icon size={20} />
                     </div>
                     <span className={`text-sm font-semibold ${topic.textColor}`}>
-                      {topic.label}
+                      {t(topic.label)}
                     </span>
                   </motion.button>
                 ))}
@@ -231,8 +232,8 @@ const AIAdvisor = () => {
                   <div
                     className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                       msg.role === 'user'
-                        ? 'bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-br-md'
-                        : 'bg-muted text-foreground rounded-bl-md'
+                        ? 'bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-ee-md'
+                        : 'bg-muted text-foreground rounded-es-md'
                     }`}
                   >
                     {msg.role === 'assistant' ? (
@@ -255,7 +256,7 @@ const AIAdvisor = () => {
                     )}
                     {msg.role === 'assistant' && msg.concepts && msg.concepts.length > 0 && (
                       <div className='mt-3 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2'>
-                        <span className='text-[11px] text-muted-foreground'>Learn about:</span>
+                        <span className='text-[11px] text-muted-foreground'>{t('advisor.learnAbout')}</span>
                         {msg.concepts.map((concept) => (
                           <button
                             key={concept.key}
@@ -286,7 +287,7 @@ const AIAdvisor = () => {
               </div>
               <div className='flex items-center gap-2 rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground'>
                 <Loader2 size={14} className='animate-spin' />
-                Analyzing your business data...
+                {t('advisor.analyzing')}
               </div>
             </motion.div>
           )}
@@ -302,11 +303,11 @@ const AIAdvisor = () => {
                   variant='outline'
                   size='sm'
                   className='gap-1.5 text-xs'
-                  onClick={() => void handleSend(topic.prompt, topic.topic)}
+                  onClick={() => void handleSend(t(topic.prompt), topic.topic)}
                   disabled={isPending}
                 >
                   <topic.icon size={12} />
-                  {topic.label}
+                  {t(topic.label)}
                 </Button>
               ))}
             </div>
@@ -316,7 +317,7 @@ const AIAdvisor = () => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder='Ask about your business...'
+              placeholder={t('advisor.placeholder')}
               className='flex-1'
               maxLength={500}
               disabled={isPending}

@@ -16,6 +16,8 @@ import { getApiErrorMessage } from '@/common/network/http-client';
 import { useGetContractPdf } from '@/hooks/mutations/use-contracts';
 import { useContract } from '@/hooks/queries/use-contracts';
 
+import { useT } from '@/i18n/I18nProvider';
+import { useStatusLabel } from '@/i18n/status';
 interface ContractReviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -36,8 +38,10 @@ export default function ContractReviewDialog({
   contractId,
   onSend,
   isSending,
-  sendLabel = 'Send to client',
+  sendLabel,
 }: ContractReviewDialogProps) {
+  const t = useT();
+  const statusLabel = useStatusLabel();
   const contractQuery = useContract(open ? (contractId ?? '') : '');
   const contract = contractQuery.data ?? null;
   const getPdf = useGetContractPdf();
@@ -50,7 +54,7 @@ export default function ContractReviewDialog({
         window.open(url, '_blank', 'noreferrer');
       },
       onError: (err) => {
-        toast.error('Failed to generate PDF', { description: getApiErrorMessage(err) });
+        toast.error(t('contractReview.pdfFailed'), { description: getApiErrorMessage(err) });
       },
     });
   };
@@ -64,10 +68,10 @@ export default function ContractReviewDialog({
       >
         <DialogHeader>
           <DialogTitle className='flex items-center gap-2'>
-            <FileText size={18} className='text-primary' /> Contract ready
+            <FileText size={18} className='text-primary' /> {t('contractReview.ready')}
           </DialogTitle>
           <DialogDescription>
-            Review the contract before sending it to the client for signing.
+            {t('contractReview.reviewHint')}
           </DialogDescription>
         </DialogHeader>
 
@@ -80,7 +84,7 @@ export default function ContractReviewDialog({
 
         {contractQuery.isError && (
           <p className='py-6 text-center text-sm text-muted-foreground'>
-            {getApiErrorMessage(contractQuery.error, 'This contract could not be loaded.')}
+            {getApiErrorMessage(contractQuery.error, t('contractReview.loadFailed'))}
           </p>
         )}
 
@@ -119,12 +123,12 @@ export default function ContractReviewDialog({
                 ) : (
                   <ExternalLink size={14} />
                 )}
-                Get PDF
+                {t('contractReview.getPdf')}
               </Button>
             )}
             {!canSend && (
               <p className='text-xs text-muted-foreground'>
-                This contract is {contract.status}, so it can’t be sent again.
+                {t('contractReview.cannotResend', { status: statusLabel(contract.status) })}
               </p>
             )}
           </div>
@@ -132,11 +136,11 @@ export default function ContractReviewDialog({
 
         <DialogFooter>
           <Button variant='outline' onClick={() => onOpenChange(false)} disabled={isSending}>
-            Close
+            {t('contractReview.close')}
           </Button>
           <Button onClick={onSend} className='gap-2' disabled={isSending || !canSend}>
             {isSending ? <Loader2 size={14} className='animate-spin' /> : <Send size={14} />}
-            {isSending ? 'Sending…' : sendLabel}
+            {isSending ? t('contractReview.sending') : (sendLabel ?? t('contractReview.sendToClient'))}
           </Button>
         </DialogFooter>
       </DialogContent>

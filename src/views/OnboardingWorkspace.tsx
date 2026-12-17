@@ -1,5 +1,7 @@
 'use client';
 
+import type { TranslationKey } from '@/i18n/translate';
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -28,7 +30,7 @@ import {
 } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import OnboardingChat from '@/components/onboarding/OnboardingChat';
-import ProfilePanel, { SECTION_LABELS } from '@/components/onboarding/ProfilePanel';
+import ProfilePanel, { SECTION_LABEL_KEYS } from '@/components/onboarding/ProfilePanel';
 import RegistrationCard from '@/components/onboarding/RegistrationCard';
 import SetupOpening from '@/components/onboarding/SetupOpening';
 import WebsitePreviewPanel from '@/components/onboarding/WebsitePreviewPanel';
@@ -53,12 +55,7 @@ import {
   type StartingPoint,
 } from '@/lib/api-client';
 import { pathForOnboardingStep, pendingPin } from '@/lib/onboarding-route';
-import {
-  HttpError,
-  getApiErrorCode,
-  getApiErrorDetails,
-  getApiErrorMessage,
-} from '@/common/network/http-client';
+import { HttpError, getApiErrorCode, getApiErrorDetails, getApiErrorMessage, getApiErrorEnglish } from '@/common/network/http-client';
 import { websiteImportNote } from '@/lib/onboarding-chat-notes';
 import { cn } from '@/lib/utils';
 import servixLogo from '@/assets/servix-logo.png';
@@ -72,35 +69,38 @@ const JOURNEYS: Record<StartingPoint, ProfileSectionKey[]> = {
   existing_business: ['existingBusiness', 'concept', 'brand', 'services'],
 };
 
-const JOURNEY_LABELS: Record<StartingPoint, string> = {
-  no_idea: 'Finding your idea',
-  has_idea: 'Shaping your idea',
-  existing_business: 'Bringing your business online',
+const JOURNEY_LABELS: Record<StartingPoint, TranslationKey> = {
+  no_idea: 'onboarding.journeyNoIdea',
+  has_idea: 'onboarding.journeyHasIdea',
+  existing_business: 'onboarding.journeyExisting',
 };
 
 const RegistrationBadge = ({ registration }: { registration: OnboardingStatus['businessRegistration'] }) => {
+  const t = useT();
   if (!registration) return null;
   const { status, number, registeredName } = registration;
   const config = {
     verified: {
       icon: BadgeCheck,
-      text: registeredName ? `Verified: ${registeredName}` : `${number} verified`,
+      text: registeredName
+        ? t('onboarding.regVerifiedName', { name: registeredName })
+        : t('onboarding.regVerified', { number }),
       className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500',
     },
     pending: {
       icon: Clock,
-      text: `Checking ${number}…`,
+      text: t('onboarding.regChecking', { number }),
       className: 'border-border bg-muted text-muted-foreground',
     },
     not_found: {
       icon: ShieldAlert,
-      text: `${number} not found in the registry`,
+      text: t('onboarding.regNotFound', { number }),
       className: 'border-amber-500/30 bg-amber-500/10 text-amber-500',
     },
     // The registry couldn't be reached: treat as unverified, not as an error.
     unavailable: {
       icon: Clock,
-      text: `${number} not verified yet`,
+      text: t('onboarding.regUnverified', { number }),
       className: 'border-border bg-muted text-muted-foreground',
     },
   }[status];
@@ -120,6 +120,7 @@ const RegistrationBadge = ({ registration }: { registration: OnboardingStatus['b
 };
 
 const OnboardingWorkspace = () => {
+  const t = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { auth, isHydrated, setSession, completeVerification, logout } = useAuth();
@@ -180,9 +181,9 @@ const OnboardingWorkspace = () => {
     const previous = lastImportStatusRef.current;
     lastImportStatusRef.current = websiteImport?.status;
     if (previous === 'pending' && websiteImport && websiteImport.status !== 'pending') {
-      sendAction({ type: 'website_import' }, websiteImportNote(websiteImport));
+      sendAction({ type: 'website_import' }, websiteImportNote(websiteImport, t));
     }
-  }, [websiteImport, sendAction]);
+  }, [websiteImport, sendAction, t]);
 
   const focusSections = (sections: ProfileSectionKey[]) => {
     setHighlighted(new Set(sections));
@@ -227,33 +228,35 @@ const OnboardingWorkspace = () => {
       });
       setCategoryPickerOpen(false);
       setSession(newSession);
-      toast.success('Welcome to your Online Office!', { description: 'Your business is set up.' });
+      toast.success(t('onboarding.welcome'), { description: t('onboarding.welcomeBody') });
       await finishOnboarding();
     } catch (err) {
       if (getApiErrorCode(err) === 'SETUP_NOT_APPROVED') {
         const missing =
           getApiErrorDetails<{ missingSections?: ProfileSectionKey[] }>(err)?.missingSections ??
           missingRequired;
-        toast.error('Almost there', {
-          description: `Please approve: ${missing.map((k) => SECTION_LABELS[k]).join(', ')}.`,
+        toast.error(t('onboarding.almostThere'), {
+          description: t('onboarding.pleaseApprove', {
+            sections: missing.map((k) => t(SECTION_LABEL_KEYS[k])).join(', '),
+          }),
         });
         focusSections(missing);
         return;
       }
       if (err instanceof HttpError && err.status === 409) {
         // The business already exists; a fresh sign-in returns the full session.
-        toast.info('Your business is already set up', { description: 'Please sign in again.' });
+        toast.info(t('onboarding.alreadySetUp'), { description: t('onboarding.signInAgain') });
         logout();
         router.replace('/login');
         return;
       }
       const message = getApiErrorMessage(err);
-      if (err instanceof HttpError && err.status === 400 && /categor/i.test(message)) {
+      if (err instanceof HttpError && err.status === 400 && /categor/i.test(getApiErrorEnglish(err))) {
         setCategoryPickerOpen(true);
         return;
       }
-      if (err instanceof HttpError && err.status === 400 && /\bpin\b/i.test(message)) {
-        toast.error('Set your security PIN first');
+      if (err instanceof HttpError && err.status === 400 && /\bpin\b/i.test(getApiErrorEnglish(err))) {
+        toast.error(t('onboarding.pinFirst'));
         router.replace('/signup');
         return;
       }
@@ -268,7 +271,7 @@ const OnboardingWorkspace = () => {
           <div className='space-y-3 text-center'>
             <p className='text-sm text-muted-foreground'>{getApiErrorMessage(sessionQuery.error)}</p>
             <Button variant='outline' onClick={() => void sessionQuery.refetch()}>
-              Try again
+              {t('onboarding.tryAgain')}
             </Button>
           </div>
         ) : (
@@ -340,10 +343,12 @@ const OnboardingWorkspace = () => {
         <Image src={servixLogo} alt='Servix OS' width={32} height={32} className='h-8 w-8' />
         <div className='min-w-0 flex-1'>
           <p className='truncate font-display text-sm font-semibold sm:text-base'>
-            AI Business Setup
+            {t('onboarding.title')}
           </p>
           <p className='truncate text-xs text-muted-foreground'>
-            {session?.startingPoint ? JOURNEY_LABELS[session.startingPoint] : 'Step 2 of 3'}
+            {session?.startingPoint
+              ? t(JOURNEY_LABELS[session.startingPoint])
+              : t('onboarding.stepOf')}
           </p>
         </div>
 
@@ -364,7 +369,7 @@ const OnboardingWorkspace = () => {
                     )}
                   >
                     {status === 'approved' && <Check className='h-3 w-3' />}
-                    {SECTION_LABELS[key]}
+                    {t(SECTION_LABEL_KEYS[key])}
                   </span>
                   {i < journey.length - 1 && <span className='h-px w-2 bg-border' />}
                 </li>
@@ -380,17 +385,17 @@ const OnboardingWorkspace = () => {
           disabled={approveMutation.isPending}
           className={cn('shrink-0', canLaunch && 'gradient-bg text-primary-foreground')}
           variant={canLaunch ? 'default' : 'outline'}
-          title={canLaunch ? undefined : 'Approve your concept, brand and services first'}
+          title={canLaunch ? undefined : t('onboarding.approveFirst')}
         >
           {approveMutation.isPending ? (
             <Loader2 className='h-4 w-4 animate-spin' />
           ) : (
             <Rocket className='h-4 w-4' />
           )}
-          <span className='hidden sm:inline'>Launch my business</span>
-          <span className='sm:hidden'>Launch</span>
+          <span className='hidden sm:inline'>{t('onboarding.launch')}</span>
+          <span className='sm:hidden'>{t('onboarding.launchShort')}</span>
         </Button>
-        <Button variant='ghost' size='icon' onClick={logout} aria-label='Sign out'>
+        <Button variant='ghost' size='icon' onClick={logout} aria-label={t('onboarding.signOut')}>
           <LogOut className='h-4 w-4' />
         </Button>
       </header>
@@ -398,10 +403,10 @@ const OnboardingWorkspace = () => {
       {/* Mobile tabs */}
       <div className='flex gap-1 border-b border-border bg-muted/40 p-1 lg:hidden'>
         <button type='button' className={tabButton(mobileTab === 'chat')} onClick={() => setMobileTab('chat')}>
-          <MessageSquare className='h-3.5 w-3.5' /> Chat
+          <MessageSquare className='h-3.5 w-3.5' /> {t('onboarding.tabChat')}
         </button>
         <button type='button' className={tabButton(mobileTab === 'profile')} onClick={() => setMobileTab('profile')}>
-          <LayoutList className='h-3.5 w-3.5' /> Profile
+          <LayoutList className='h-3.5 w-3.5' /> {t('onboarding.tabProfile')}
           {missingRequired.length > 0 && (
             <span className='rounded-full bg-amber-500/20 px-1.5 text-[10px] text-amber-500'>
               {missingRequired.length}
@@ -409,14 +414,14 @@ const OnboardingWorkspace = () => {
           )}
         </button>
         <button type='button' className={tabButton(mobileTab === 'website')} onClick={() => setMobileTab('website')}>
-          <Globe className='h-3.5 w-3.5' /> Website
+          <Globe className='h-3.5 w-3.5' /> {t('onboarding.tabWebsite')}
         </button>
       </div>
 
       <div className='grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]'>
         <section
           className={cn(
-            'min-h-0 border-border lg:flex lg:flex-col lg:border-r',
+            'min-h-0 border-border lg:flex lg:flex-col lg:border-e',
             mobileTab === 'chat' ? 'flex flex-col' : 'hidden'
           )}
         >
@@ -428,15 +433,15 @@ const OnboardingWorkspace = () => {
         >
           <div className='hidden gap-1 border-b border-border bg-muted/40 p-1 lg:flex'>
             <button type='button' className={tabButton(sideTab === 'profile')} onClick={() => setSideTab('profile')}>
-              <LayoutList className='h-3.5 w-3.5' /> Business profile
+              <LayoutList className='h-3.5 w-3.5' /> {t('onboarding.businessProfile')}
               {missingRequired.length > 0 && (
                 <span className='rounded-full bg-amber-500/20 px-1.5 text-[10px] text-amber-500'>
-                  {missingRequired.length} to approve
+                  {t('onboarding.toApprove', { count: missingRequired.length })}
                 </span>
               )}
             </button>
             <button type='button' className={tabButton(sideTab === 'website')} onClick={() => setSideTab('website')}>
-              <Globe className='h-3.5 w-3.5' /> Website preview
+              <Globe className='h-3.5 w-3.5' /> {t('onboarding.websitePreview')}
             </button>
           </div>
           <div className='min-h-0 flex-1 overflow-y-auto p-4'>
@@ -449,15 +454,15 @@ const OnboardingWorkspace = () => {
 
       <Dialog open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
         <DialogContent className='sm:max-w-md'>
-          <DialogTitle>Pick your business category</DialogTitle>
+          <DialogTitle>{t('onboarding.pickCategory')}</DialogTitle>
           <DialogDescription>
-            We couldn&apos;t match your business to a category automatically.
+            {t('onboarding.pickCategoryBody')}
           </DialogDescription>
           <div className='space-y-2'>
-            <Label htmlFor='business-category'>Category</Label>
+            <Label htmlFor='business-category'>{t('onboarding.category')}</Label>
             <Select value={category} onValueChange={setCategory}>
               <SelectTrigger id='business-category'>
-                <SelectValue placeholder='Select a category' />
+                <SelectValue placeholder={t('onboarding.selectCategory')} />
               </SelectTrigger>
               <SelectContent>
                 {categories.map((c) => (
@@ -474,7 +479,7 @@ const OnboardingWorkspace = () => {
             className='gradient-bg text-primary-foreground'
           >
             {approveMutation.isPending && <Loader2 className='h-4 w-4 animate-spin' />}
-            Launch my business
+            {t('onboarding.launch')}
           </Button>
         </DialogContent>
       </Dialog>

@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
+import type { TranslationKey } from '@/i18n/translate';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -21,28 +23,28 @@ import { CurrencyIcon, type IconComponent } from '@/components/CurrencyIcon';
 
 const categoryConfig: Record<
   InsightCategory,
-  { label: string; icon: IconComponent; color: string; bg: string }
+  { label: TranslationKey; icon: IconComponent; color: string; bg: string }
 > = {
   revenue: {
-    label: 'Revenue',
+    label: 'insights.catRevenue',
     icon: CurrencyIcon,
     color: 'text-emerald-600',
     bg: 'bg-emerald-500/10',
   },
   clients: {
-    label: 'Clients',
+    label: 'insights.catClients',
     icon: Users,
     color: 'text-primary',
     bg: 'bg-primary/10',
   },
   operations: {
-    label: 'Operations',
+    label: 'insights.catOperations',
     icon: BarChart3,
     color: 'text-violet-600',
     bg: 'bg-violet-500/10',
   },
   growth: {
-    label: 'Growth',
+    label: 'insights.catGrowth',
     icon: TrendingUp,
     color: 'text-amber-600',
     bg: 'bg-amber-500/10',
@@ -55,7 +57,14 @@ const priorityStyles: Record<InsightSeverity, string> = {
   low: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
 };
 
+const SEVERITY_LABELS: Record<InsightSeverity, TranslationKey> = {
+  high: 'insights.sevHigh',
+  medium: 'insights.sevMedium',
+  low: 'insights.sevLow',
+};
+
 const AIInsights = () => {
+  const t = useT();
   const [activeCategory, setActiveCategory] = useState<InsightCategory | 'all'>('all');
   const { data, isLoading, isError, isFetching, refetch } = useAiInsights();
 
@@ -81,9 +90,9 @@ const AIInsights = () => {
         <div>
           <h1 className='font-display flex items-center gap-2 text-2xl font-bold md:text-3xl'>
             <Sparkles size={28} className='text-primary' />
-            AI Insights
+            {t('insights.title')}
           </h1>
-          <p className='text-sm text-muted-foreground'>Smart suggestions to grow your business</p>
+          <p className='text-sm text-muted-foreground'>{t('insights.subtitle')}</p>
         </div>
         <Button
           variant='outline'
@@ -92,7 +101,7 @@ const AIInsights = () => {
           onClick={() => refetch()}
           disabled={isFetching}
         >
-          <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} /> Refresh
+          <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} /> {t('insights.refresh')}
         </Button>
       </div>
 
@@ -119,7 +128,7 @@ const AIInsights = () => {
                 >
                   <config.icon size={14} className={config.color} />
                 </div>
-                {config.label}
+                {t(config.label)}
                 <span className='font-bold'>{count}</span>
               </motion.button>
             );
@@ -149,7 +158,7 @@ const AIInsights = () => {
         <div className='py-12 text-center'>
           <Sparkles className='mx-auto mb-3 h-10 w-10 text-muted-foreground dark:text-muted-foreground/60' />
           <p className='text-sm text-muted-foreground'>
-            Unable to generate AI insights at this time. Please try again.
+            {t('insights.error')}
           </p>
         </div>
       ) : (
@@ -180,7 +189,7 @@ const AIInsights = () => {
                               priorityStyles[insight.severity]
                             }`}
                           >
-                            {insight.severity}
+                            {t(SEVERITY_LABELS[insight.severity])}
                           </Badge>
                         </div>
                         <p className='text-sm text-muted-foreground leading-relaxed'>
@@ -203,7 +212,7 @@ const AIInsights = () => {
           })}
           {filtered.length === 0 && (
             <p className='py-12 text-center text-sm text-muted-foreground'>
-              No insights in this category.
+              {t('insights.none')}
             </p>
           )}
         </div>

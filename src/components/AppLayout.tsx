@@ -24,6 +24,7 @@ import { useClock } from '@/contexts/ClockContext';
 import { useAccess } from '@/hooks/permissions/use-access';
 import { ME_KEY, useMe } from '@/hooks/queries/use-me';
 import { useQueryClient } from '@tanstack/react-query';
+import { useI18n } from '@/i18n/I18nProvider';
 import { useUiState } from '@/common/state/ui-context';
 import { cn } from '@/lib/utils';
 import { apiEvents } from '@/lib/api-events';
@@ -34,7 +35,7 @@ function AppLayoutSkeleton() {
   return (
     <div className='min-h-screen bg-background'>
       {/* Sidebar placeholder */}
-      <div className='fixed inset-y-0 left-0 hidden w-60 border-r bg-card md:block'>
+      <div className='fixed inset-y-0 start-0 hidden w-60 border-e bg-card md:block'>
         <div className='flex h-14 items-center border-b px-4'>
           <Skeleton className='h-6 w-32' />
         </div>
@@ -45,14 +46,14 @@ function AppLayoutSkeleton() {
         </div>
       </div>
       {/* Header placeholder */}
-      <div className='fixed left-0 right-0 top-0 z-40 flex h-14 items-center border-b bg-card px-4 md:left-60'>
+      <div className='fixed start-0 end-0 top-0 z-40 flex h-14 items-center border-b bg-card px-4 md:start-60'>
         <Skeleton className='h-5 w-40' />
-        <div className='ml-auto flex items-center gap-2'>
+        <div className='ms-auto flex items-center gap-2'>
           <Skeleton className='h-8 w-8 rounded-full' />
         </div>
       </div>
       {/* Content placeholder */}
-      <div className='pt-14 md:ml-60'>
+      <div className='pt-14 md:ms-60'>
         <div className='mx-auto w-full max-w-7xl space-y-6 p-3 sm:p-4 md:p-6 lg:p-8'>
           <div className='space-y-2'>
             <Skeleton className='h-8 w-48' />
@@ -78,6 +79,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
   const access = useAccess();
   const { data: me } = useMe();
   const queryClient = useQueryClient();
+  const { setLanguage } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
   const isAIAdvisorRoute = pathname === '/ai-advisor';
@@ -121,6 +123,12 @@ const AppLayout = ({ children }: PropsWithChildren) => {
       }),
     [queryClient]
   );
+
+  // The account's saved language wins over this device's last one
+  const accountLanguage = me?.language;
+  useEffect(() => {
+    if (accountLanguage) setLanguage(accountLanguage);
+  }, [accountLanguage, setLanguage]);
 
   useEffect(
     () =>
@@ -238,7 +246,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
     >
       <div
         aria-hidden='true'
-        className={`pointer-events-none fixed left-0 right-0 top-0 z-[90] h-1 overflow-hidden transition-opacity duration-200 ${
+        className={`pointer-events-none fixed start-0 end-0 top-0 z-[90] h-1 overflow-hidden transition-opacity duration-200 ${
           isRouteLoading ? 'opacity-100' : 'opacity-0'
         }`}
       >
@@ -246,7 +254,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
       </div>
       <AppSidebar />
       <PasswordReminderDialog />
-      <div className='md:ml-60'>
+      <div className='md:ms-60'>
         {isAIAdvisorRoute ? (
           <div className='flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden pt-14 md:h-dvh md:pt-0'>
             <AppHeader />
@@ -264,7 +272,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
               <div
                 className={cn(
                   'mx-auto h-full min-h-0 w-full max-w-7xl p-3 sm:p-4 md:p-6 lg:p-8',
-                  isAiSuggestionsOpen && 'xl:pr-[420px] 2xl:pr-[440px]'
+                  isAiSuggestionsOpen && 'xl:pe-[420px] 2xl:pe-[440px]'
                 )}
               >
                 {children}
@@ -288,7 +296,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
               <div
                 className={cn(
                   'mx-auto w-full max-w-7xl p-3 sm:p-4 md:p-6 lg:p-8',
-                  isAiSuggestionsOpen && 'xl:pr-[420px] 2xl:pr-[440px]'
+                  isAiSuggestionsOpen && 'xl:pe-[420px] 2xl:pe-[440px]'
                 )}
               >
                 {children}

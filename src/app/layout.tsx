@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { DM_Sans, Space_Grotesk } from 'next/font/google';
+import { DM_Sans, Noto_Sans_Arabic, Space_Grotesk } from 'next/font/google';
 import { AppProviders } from '@/common/providers/app-providers';
 import './globals.css';
 
@@ -14,6 +14,15 @@ const dmSans = DM_Sans({
   subsets: ['latin'],
   variable: '--font-body',
   display: 'swap',
+});
+
+// Fallback for Arabic glyphs only (the Latin fonts have none); not preloaded,
+// so the browser fetches it only when Arabic text is on screen
+const notoArabic = Noto_Sans_Arabic({
+  subsets: ['arabic'],
+  variable: '--font-arabic',
+  display: 'swap',
+  preload: false,
 });
 
 const spaceGrotesk = Space_Grotesk({
@@ -101,11 +110,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang='en' className='dark' style={{ colorScheme: 'dark' }} suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className={`${dmSans.variable} ${spaceGrotesk.variable} min-h-screen bg-background text-foreground antialiased`}
+        className={`${dmSans.variable} ${spaceGrotesk.variable} ${notoArabic.variable} min-h-screen bg-background text-foreground antialiased`}
       >
         <script
           type='application/ld+json'
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationJsonLd),
+          }}
         />
         <AppProviders>{children}</AppProviders>
       </body>

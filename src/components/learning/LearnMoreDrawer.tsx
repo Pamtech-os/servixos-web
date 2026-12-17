@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
@@ -23,7 +24,6 @@ import { useConceptFeedback, useLearn } from '@/hooks/mutations/use-learning';
 import { getApiErrorMessage, HttpError } from '@/common/network/http-client';
 import { LEARN_QUESTION_MAX_LENGTH, type LearnAnswer, type LearnSubject } from '@/lib/api-client';
 
-const RETRY_DIFFERENT_WAY = 'Can you explain it a different way?';
 
 type Feedback = 'understood' | 'unclear';
 
@@ -40,6 +40,8 @@ function toSubject(thread: LearnThreadRequest): LearnSubject {
 }
 
 const LearnThread = ({ thread }: { thread: LearnThreadRequest }) => {
+  // `tr`, not `t`: this component's callbacks already use `t` for a turn.
+  const tr = useT();
   const { closeLearn, setReviewSuggestionId } = useUiActions();
   const learn = useLearn();
   const feedback = useConceptFeedback();
@@ -76,7 +78,7 @@ const LearnThread = ({ thread }: { thread: LearnThreadRequest }) => {
                       message:
                         notFound || isBadRequest
                           ? getApiErrorMessage(err)
-                          : 'Unable to explain this right now. Please try again.',
+                          : tr('learn.unavailable'),
                       retryable: !notFound,
                     },
                   }
@@ -109,7 +111,7 @@ const LearnThread = ({ thread }: { thread: LearnThreadRequest }) => {
       {
         onError: (err) => {
           setTurns((prev) => prev.map((t) => (t.id === turn.id ? { ...t, feedback: undefined } : t)));
-          toast.error('Couldn’t save that', { description: getApiErrorMessage(err) });
+          toast.error(tr('learn.saveFailed'), { description: getApiErrorMessage(err) });
         },
       }
     );
@@ -139,18 +141,18 @@ const LearnThread = ({ thread }: { thread: LearnThreadRequest }) => {
 
   return (
     <>
-      <SheetHeader className='space-y-2 border-b border-border px-5 pb-4 pt-5 text-left'>
+      <SheetHeader className='space-y-2 border-b border-border px-5 pb-4 pt-5 text-start'>
         {firstAnswer && (
           <span className='inline-flex w-fit items-center gap-1 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-medium text-blue-600 dark:text-blue-400'>
             <GraduationCap size={12} aria-hidden />
             {firstAnswer.concept.name}
           </span>
         )}
-        <SheetTitle className='pr-6 font-display text-lg leading-snug'>
-          {firstAnswer?.title ?? 'Learn more'}
+        <SheetTitle className='pe-6 font-display text-lg leading-snug'>
+          {firstAnswer?.title ?? tr('learn.learnMore')}
         </SheetTitle>
         <SheetDescription className='sr-only'>
-          An explanation of the business concept behind this recommendation, using your own data.
+          {tr('learn.srDescription')}
         </SheetDescription>
       </SheetHeader>
 
@@ -159,7 +161,7 @@ const LearnThread = ({ thread }: { thread: LearnThreadRequest }) => {
           <div key={turn.id} className='space-y-3'>
             {turn.question && (
               <div className='flex justify-end'>
-                <p className='max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3 py-2 text-sm text-primary-foreground'>
+                <p className='max-w-[85%] rounded-2xl rounded-ee-md bg-primary px-3 py-2 text-sm text-primary-foreground'>
                   {turn.question}
                 </p>
               </div>
@@ -178,7 +180,7 @@ const LearnThread = ({ thread }: { thread: LearnThreadRequest }) => {
                       disabled={isPending}
                       onClick={() => ask(turn.question, turn.id)}
                     >
-                      <RotateCcw size={12} /> Try again
+                      <RotateCcw size={12} /> {tr('learn.tryAgain')}
                     </Button>
                   )}
                 </div>
@@ -202,7 +204,7 @@ const LearnThread = ({ thread }: { thread: LearnThreadRequest }) => {
         {isPending && (
           <div className='flex items-center gap-2 rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground'>
             <Loader2 size={14} className='animate-spin' />
-            Thinking about your business…
+            {tr('learn.thinking')}
           </div>
         )}
       </div>
@@ -211,17 +213,17 @@ const LearnThread = ({ thread }: { thread: LearnThreadRequest }) => {
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder='Ask a follow-up question…'
+          placeholder={tr('learn.followUpPlaceholder')}
           maxLength={LEARN_QUESTION_MAX_LENGTH}
           disabled={isPending}
-          aria-label='Follow-up question'
+          aria-label={tr('learn.followUpLabel')}
           className='flex-1'
         />
         <Button
           type='submit'
           size='icon'
           disabled={!input.trim() || isPending}
-          aria-label='Send question'
+          aria-label={tr('learn.send')}
           className='gradient-bg h-10 w-10 shrink-0 rounded-full text-primary-foreground'
         >
           <Send size={16} />
@@ -249,89 +251,92 @@ const AnswerBlock = ({
   onFeedback,
   onFollowUp,
   onHelpMeDoThis,
-}: AnswerBlockProps) => (
-  <div className='space-y-3'>
-    <p className='whitespace-pre-line text-sm leading-relaxed'>{answer.answer}</p>
+}: AnswerBlockProps) => {
+  const t = useT();
+  return (
+    <div className='space-y-3'>
+      <p className='whitespace-pre-line text-sm leading-relaxed'>{answer.answer}</p>
 
-    <div className={PRINCIPLE_BOX_CLASS}>
-      <p className='mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground'>
-        Established principle
-      </p>
-      <p>{answer.principle}</p>
-    </div>
+      <div className={PRINCIPLE_BOX_CLASS}>
+        <p className='mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground'>
+          {t('learn.principle')}
+        </p>
+        <p>{answer.principle}</p>
+      </div>
 
-    <div className='rounded-xl border border-border bg-background px-3 py-2 text-[12px] leading-relaxed'>
-      <p className='mb-0.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground'>
-        <Eye size={11} aria-hidden /> Watch for this yourself
-      </p>
-      <p>{answer.watchFor}</p>
-    </div>
+      <div className='rounded-xl border border-border bg-background px-3 py-2 text-[12px] leading-relaxed'>
+        <p className='mb-0.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground'>
+          <Eye size={11} aria-hidden /> {t('learn.watchFor')}
+        </p>
+        <p>{answer.watchFor}</p>
+      </div>
 
-    <div className='flex flex-wrap items-center gap-2'>
-      {feedbackGiven === 'understood' ? (
-        <span className='inline-flex items-center gap-1 text-xs text-muted-foreground'>
-          <Check size={12} /> Thanks
-        </span>
-      ) : feedbackGiven === 'unclear' ? (
-        <Button
-          size='sm'
-          variant='outline'
-          className='h-7 gap-1 rounded-full text-xs'
-          disabled={isPending}
-          onClick={() => onFollowUp(RETRY_DIFFERENT_WAY)}
+      <div className='flex flex-wrap items-center gap-2'>
+        {feedbackGiven === 'understood' ? (
+          <span className='inline-flex items-center gap-1 text-xs text-muted-foreground'>
+            <Check size={12} /> {t('learn.thanks')}
+          </span>
+        ) : feedbackGiven === 'unclear' ? (
+          <Button
+            size='sm'
+            variant='outline'
+            className='h-7 gap-1 rounded-full text-xs'
+            disabled={isPending}
+            onClick={() => onFollowUp(t('learn.differentWay'))}
+          >
+            <HelpCircle size={12} /> {t('learn.explainDifferently')}
+          </Button>
+        ) : (
+          <>
+            <Button
+              size='sm'
+              variant='outline'
+              className='h-7 gap-1 rounded-full text-xs'
+              onClick={() => onFeedback('understood')}
+            >
+              <Check size={12} /> {t('learn.gotIt')}
+            </Button>
+            <Button
+              size='sm'
+              variant='outline'
+              className='h-7 gap-1 rounded-full text-xs'
+              onClick={() => onFeedback('unclear')}
+            >
+              <HelpCircle size={12} /> {t('learn.stillUnclear')}
+            </Button>
+          </>
+        )}
+      </div>
+
+      {isLatest && answer.followUps.length > 0 && (
+        <div className='flex flex-wrap gap-1.5'>
+          {answer.followUps.map((q) => (
+            <button
+              key={q}
+              type='button'
+              disabled={isPending}
+              onClick={() => onFollowUp(q)}
+              className='rounded-full border border-border bg-muted/50 px-3 py-1 text-start text-xs transition-colors hover:bg-muted disabled:opacity-50'
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {isLatest && answer.suggestion?.canExecute && (
+        <button
+          type='button'
+          onClick={() => onHelpMeDoThis(answer.suggestion!.id)}
+          className={`flex h-10 w-full items-center justify-center gap-1.5 text-sm font-medium ${GRADIENT_BUTTON_CLASS}`}
         >
-          <HelpCircle size={12} /> Explain it a different way
-        </Button>
-      ) : (
-        <>
-          <Button
-            size='sm'
-            variant='outline'
-            className='h-7 gap-1 rounded-full text-xs'
-            onClick={() => onFeedback('understood')}
-          >
-            <Check size={12} /> Got it
-          </Button>
-          <Button
-            size='sm'
-            variant='outline'
-            className='h-7 gap-1 rounded-full text-xs'
-            onClick={() => onFeedback('unclear')}
-          >
-            <HelpCircle size={12} /> Still unclear
-          </Button>
-        </>
+          <Wand2 size={14} />
+          {t('learn.helpMeDo', { action: answer.suggestion.executeLabel })}
+        </button>
       )}
     </div>
-
-    {isLatest && answer.followUps.length > 0 && (
-      <div className='flex flex-wrap gap-1.5'>
-        {answer.followUps.map((q) => (
-          <button
-            key={q}
-            type='button'
-            disabled={isPending}
-            onClick={() => onFollowUp(q)}
-            className='rounded-full border border-border bg-muted/50 px-3 py-1 text-left text-xs transition-colors hover:bg-muted disabled:opacity-50'
-          >
-            {q}
-          </button>
-        ))}
-      </div>
-    )}
-
-    {isLatest && answer.suggestion?.canExecute && (
-      <button
-        type='button'
-        onClick={() => onHelpMeDoThis(answer.suggestion!.id)}
-        className={`flex h-10 w-full items-center justify-center gap-1.5 text-sm font-medium ${GRADIENT_BUTTON_CLASS}`}
-      >
-        <Wand2 size={14} />
-        Help me do this: {answer.suggestion.executeLabel}
-      </button>
-    )}
-  </div>
-);
+  );
+};
 
 const LearnMoreDrawer = () => {
   const { learnThread } = useUiState();

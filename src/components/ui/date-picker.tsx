@@ -74,8 +74,8 @@ const CALENDAR_CLASSES: Record<DatePickerTheme, Record<string, string>> = {
     today: '[&>button]:bg-muted [&>button]:font-semibold',
     outside: 'opacity-40',
     disabled: 'opacity-30',
-    button_previous: cn(NAV_BUTTON, 'left-1 border-border text-muted-foreground hover:bg-muted'),
-    button_next: cn(NAV_BUTTON, 'right-1 border-border text-muted-foreground hover:bg-muted'),
+    button_previous: cn(NAV_BUTTON, 'start-1 border-border text-muted-foreground hover:bg-muted'),
+    button_next: cn(NAV_BUTTON, 'end-1 border-border text-muted-foreground hover:bg-muted'),
   },
   site: {
     weekday: 'text-gray-500 rounded-md w-9 font-normal text-[0.8rem]',
@@ -86,8 +86,8 @@ const CALENDAR_CLASSES: Record<DatePickerTheme, Record<string, string>> = {
     today: '[&>button]:bg-gray-100 [&>button]:font-semibold',
     outside: 'opacity-40',
     disabled: 'opacity-30',
-    button_previous: cn(NAV_BUTTON, 'left-1 border-gray-200 text-gray-600 hover:bg-gray-100'),
-    button_next: cn(NAV_BUTTON, 'right-1 border-gray-200 text-gray-600 hover:bg-gray-100'),
+    button_previous: cn(NAV_BUTTON, 'start-1 border-gray-200 text-gray-600 hover:bg-gray-100'),
+    button_next: cn(NAV_BUTTON, 'end-1 border-gray-200 text-gray-600 hover:bg-gray-100'),
   },
 };
 
@@ -161,7 +161,7 @@ export function DatePicker({
             type='button'
             disabled={disabled}
             className={cn(
-              'flex w-full items-center justify-between gap-2 rounded-xl border text-left outline-none transition-colors focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
+              'flex w-full items-center justify-between gap-2 rounded-xl border text-start outline-none transition-colors focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
               TRIGGER_SIZE[size],
               themeStyles.base,
               invalid && 'border-destructive',
@@ -214,7 +214,7 @@ export function DatePicker({
         {clearable && selected && (
           <div
             className={cn(
-              'border-t px-3 py-2 text-right',
+              'border-t px-3 py-2 text-end',
               theme === 'site' ? 'border-gray-200' : 'border-border'
             )}
           >

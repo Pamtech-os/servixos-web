@@ -36,8 +36,9 @@ import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import ChatUI from '@/components/ChatUI';
 import { format } from 'date-fns';
-import type { JobStatus } from '@/lib/api-client';
 import { useMoney } from '@/hooks/use-money';
+import { useT } from '@/i18n/I18nProvider';
+import { useStatusLabel } from '@/i18n/status';
 
 const statusColors: Record<string, string> = {
   paid: 'bg-green-500/10 text-green-600 dark:text-green-400',
@@ -48,21 +49,6 @@ const statusColors: Record<string, string> = {
   cancelled: 'bg-red-500/10 text-red-600 dark:text-red-400',
   signed: 'bg-green-500/10 text-green-600 dark:text-green-400',
 };
-
-const jobStatusLabel = (s: JobStatus) => {
-  switch (s) {
-    case 'pending':
-      return 'Pending';
-    case 'in_progress':
-      return 'In Progress';
-    case 'completed':
-      return 'Completed';
-    case 'cancelled':
-      return 'Cancelled';
-  }
-};
-
-const formatStatus = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 // Mounted only while the Messages tab is active (Radix unmounts inactive TabsContent),
 // so the chat socket connects/disconnects along with tab visibility.
@@ -102,6 +88,8 @@ const formatDate = (value?: string | null) => {
 
 const ClientDetail = () => {
   const money = useMoney();
+  const t = useT();
+  const statusLabel = useStatusLabel();
   const params = useParams<{ id: string }>();
   const id = typeof params?.id === 'string' ? params.id : '';
   const router = useRouter();
@@ -146,15 +134,15 @@ const ClientDetail = () => {
     if (!file) return;
     e.target.value = '';
     uploadFile.mutate(file, {
-      onSuccess: () => toast.success('File uploaded successfully'),
-      onError: (err) => toast.error('Upload failed', { description: getApiErrorMessage(err) }),
+      onSuccess: () => toast.success(t('clientDetail.fileUploaded')),
+      onError: (err) => toast.error(t('clientDetail.uploadFailed'), { description: getApiErrorMessage(err) }),
     });
   };
 
   const handleDeleteFile = (fileId: string) => {
     deleteFile.mutate(fileId, {
-      onSuccess: () => toast.success('File deleted'),
-      onError: (err) => toast.error('Delete failed', { description: getApiErrorMessage(err) }),
+      onSuccess: () => toast.success(t('clientDetail.fileDeleted')),
+      onError: (err) => toast.error(t('clientDetail.deleteFailed'), { description: getApiErrorMessage(err) }),
     });
   };
 
@@ -169,10 +157,12 @@ const ClientDetail = () => {
     exportClient.mutate(id, {
       onSuccess: ({ exportUrl }) => {
         window.open(exportUrl, '_blank', 'noreferrer');
-        toast.success('Export ready', { description: 'Client data has been exported.' });
+        toast.success(t('clientDetail.exportReady'), {
+          description: t('clientDetail.exportReadyDescription'),
+        });
       },
       onError: (err) => {
-        toast.error('Export failed', { description: getApiErrorMessage(err) });
+        toast.error(t('clientDetail.exportFailed'), { description: getApiErrorMessage(err) });
       },
     });
   };
@@ -180,12 +170,12 @@ const ClientDetail = () => {
   if (!client && !clientLoading) {
     return (
       <div className='flex flex-col items-center justify-center py-20'>
-        <p className='text-muted-foreground'>Client not found.</p>
+        <p className='text-muted-foreground'>{t('clientDetail.notFound')}</p>
         <button
           onClick={() => router.push('/clients')}
           className='mt-4 text-sm text-primary hover:underline'
         >
-          Back to Clients
+          {t('clientDetail.back')}
         </button>
       </div>
     );
@@ -193,19 +183,19 @@ const ClientDetail = () => {
 
   const quickStats = [
     {
-      title: 'Jobs',
+      title: t('clientDetail.jobs'),
       value: jobsLoading ? '...' : String(jobsData?.meta.total ?? jobList.length),
       icon: Briefcase,
       iconGradient: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
     },
     {
-      title: 'Invoices',
+      title: t('clientDetail.invoices'),
       value: invoicesLoading ? '...' : String(invoicesData?.meta.total ?? invoiceList.length),
       icon: FileText,
       iconGradient: 'linear-gradient(135deg, rgb(16 185 129), rgb(5 150 105))',
     },
     {
-      title: 'Contracts',
+      title: t('clientDetail.contracts'),
       value: contractsLoading ? '...' : String(contractsData?.meta.total ?? contractList.length),
       icon: ScrollText,
       iconGradient: 'linear-gradient(135deg, rgb(245 158 11), rgb(217 119 6))',
@@ -219,12 +209,12 @@ const ClientDetail = () => {
           onClick={() => router.push('/clients')}
           className='flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground'
         >
-          <ArrowLeft size={16} /> Back to Clients
+          <ArrowLeft size={16} /> {t('clientDetail.back')}
         </button>
         <div className='flex flex-wrap items-center justify-end gap-2'>
           {canEditClients && client && (
             <Button size='sm' variant='outline' className='gap-1.5' onClick={openCorrectEmail}>
-              <UserRoundPen size={14} /> Correct email
+              <UserRoundPen size={14} /> {t('clientDetail.correctEmail')}
             </Button>
           )}
           <Button
@@ -239,7 +229,7 @@ const ClientDetail = () => {
             ) : (
               <ExternalLink size={14} />
             )}{' '}
-            Export Data
+            {t('clientDetail.exportData')}
           </Button>
           {/* <Button
             size='sm'
@@ -313,7 +303,7 @@ const ClientDetail = () => {
               <Card>
                 <CardContent className='relative p-4'>
                   <div
-                    className='absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-primary-foreground shadow-sm'
+                    className='absolute end-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-primary-foreground shadow-sm'
                     style={{ background: stat.iconGradient }}
                   >
                     <stat.icon size={16} />
@@ -335,18 +325,18 @@ const ClientDetail = () => {
       >
         <Tabs defaultValue='jobs'>
           <TabsList className='w-full flex-wrap justify-start'>
-            <TabsTrigger value='jobs'>Jobs</TabsTrigger>
-            <TabsTrigger value='invoices'>Invoices</TabsTrigger>
-            <TabsTrigger value='files'>Files</TabsTrigger>
-            <TabsTrigger value='contracts'>Contracts</TabsTrigger>
-            <TabsTrigger value='messages'>Messages</TabsTrigger>
+            <TabsTrigger value='jobs'>{t('clientDetail.jobs')}</TabsTrigger>
+            <TabsTrigger value='invoices'>{t('clientDetail.invoices')}</TabsTrigger>
+            <TabsTrigger value='files'>{t('clientDetail.files')}</TabsTrigger>
+            <TabsTrigger value='contracts'>{t('clientDetail.contracts')}</TabsTrigger>
+            <TabsTrigger value='messages'>{t('clientDetail.messages')}</TabsTrigger>
           </TabsList>
 
           {/* Jobs */}
           <TabsContent value='jobs'>
             <Card>
               <CardHeader>
-                <CardTitle className='text-base'>Jobs</CardTitle>
+                <CardTitle className='text-base'>{t('clientDetail.jobs')}</CardTitle>
               </CardHeader>
               <CardContent>
                 {jobsLoading ? (
@@ -356,7 +346,9 @@ const ClientDetail = () => {
                     ))}
                   </div>
                 ) : jobList.length === 0 ? (
-                  <p className='py-4 text-center text-sm text-muted-foreground'>No jobs found.</p>
+                  <p className='py-4 text-center text-sm text-muted-foreground'>
+                    {t('clientDetail.noJobs')}
+                  </p>
                 ) : (
                   <div className='space-y-3'>
                     {jobList.map((job) => (
@@ -375,7 +367,7 @@ const ClientDetail = () => {
                             statusColors[job.status]
                           }`}
                         >
-                          {jobStatusLabel(job.status)}
+                          {statusLabel(job.status)}
                         </span>
                       </div>
                     ))}
@@ -389,7 +381,7 @@ const ClientDetail = () => {
           <TabsContent value='invoices'>
             <Card>
               <CardHeader>
-                <CardTitle className='text-base'>Invoices</CardTitle>
+                <CardTitle className='text-base'>{t('clientDetail.invoices')}</CardTitle>
               </CardHeader>
               <CardContent>
                 {invoicesLoading ? (
@@ -400,7 +392,7 @@ const ClientDetail = () => {
                   </div>
                 ) : invoiceList.length === 0 ? (
                   <p className='py-4 text-center text-sm text-muted-foreground'>
-                    No invoices found.
+                    {t('clientDetail.noInvoices')}
                   </p>
                 ) : (
                   <div className='space-y-3'>
@@ -424,7 +416,7 @@ const ClientDetail = () => {
                               statusColors[inv.status]
                             }`}
                           >
-                            {formatStatus(inv.status)}
+                            {statusLabel(inv.status)}
                           </span>
                         </div>
                       </div>
@@ -439,7 +431,7 @@ const ClientDetail = () => {
           <TabsContent value='files'>
             <Card>
               <CardHeader className='flex flex-row items-center justify-between'>
-                <CardTitle className='text-base'>Files</CardTitle>
+                <CardTitle className='text-base'>{t('clientDetail.files')}</CardTitle>
                 <label>
                   <input
                     type='file'
@@ -461,7 +453,7 @@ const ClientDetail = () => {
                       ) : (
                         <Upload size={14} />
                       )}{' '}
-                      Upload File
+                      {t('clientDetail.uploadFile')}
                     </span>
                   </Button>
                 </label>
@@ -474,7 +466,9 @@ const ClientDetail = () => {
                     ))}
                   </div>
                 ) : clientFiles.length === 0 ? (
-                  <p className='py-4 text-center text-sm text-muted-foreground'>No files found.</p>
+                  <p className='py-4 text-center text-sm text-muted-foreground'>
+                    {t('clientDetail.noFiles')}
+                  </p>
                 ) : (
                   <div className='space-y-3'>
                     {clientFiles.map((file) => (
@@ -524,7 +518,7 @@ const ClientDetail = () => {
           <TabsContent value='contracts'>
             <Card>
               <CardHeader>
-                <CardTitle className='text-base'>Contracts</CardTitle>
+                <CardTitle className='text-base'>{t('clientDetail.contracts')}</CardTitle>
               </CardHeader>
               <CardContent>
                 {contractsLoading ? (
@@ -535,7 +529,7 @@ const ClientDetail = () => {
                   </div>
                 ) : contractList.length === 0 ? (
                   <p className='py-4 text-center text-sm text-muted-foreground'>
-                    No contracts found.
+                    {t('clientDetail.noContracts')}
                   </p>
                 ) : (
                   <div className='space-y-3'>
@@ -559,7 +553,7 @@ const ClientDetail = () => {
                               statusColors[contract.status]
                             }`}
                           >
-                            {formatStatus(contract.status)}
+                            {statusLabel(contract.status)}
                           </span>
                           {contract.pdfUrl && (
                             <a
@@ -585,7 +579,7 @@ const ClientDetail = () => {
             <Card>
               <CardContent className='p-0'>
                 <div className='h-[400px] px-4 pb-4 pt-2 sm:h-[440px] sm:px-6 sm:pb-6 sm:pt-3'>
-                  <ClientMessagesPanel clientId={id} clientName={client?.name ?? 'Client'} />
+                  <ClientMessagesPanel clientId={id} clientName={client?.name ?? t('clientDetail.client')} />
                 </div>
               </CardContent>
             </Card>

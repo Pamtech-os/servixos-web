@@ -340,7 +340,7 @@ export function SplitWords({
       variants={{ shown: { transition: { staggerChildren: stagger, delayChildren: delay } } }}
     >
       {words.map((word, i) => (
-        <span key={`${word}-${i}`} className='-mr-[0.12em] inline-block overflow-hidden pb-[0.12em] pr-[0.12em] align-bottom'>
+        <span key={`${word}-${i}`} className='-me-[0.12em] inline-block overflow-hidden pb-[0.12em] pe-[0.12em] align-bottom'>
           <motion.span
             className={`inline-block ${wordClassName ?? ''}`}
             style={wordStyle}

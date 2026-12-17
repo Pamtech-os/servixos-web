@@ -1,5 +1,7 @@
 'use client';
 
+import { format } from 'date-fns';
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -89,11 +91,12 @@ function formatDate(value?: string): string {
   if (!value) return '—';
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return '—';
-  return parsed.toLocaleDateString();
+  return format(parsed, 'PP');
 }
 
 
 const EmployeesTab = () => {
+  const t = useT();
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -165,20 +168,20 @@ const EmployeesTab = () => {
 
   const validateForm = (): { weeklyHoursTarget: number } | null => {
     if (!form.fullName.trim() || !form.email.trim() || !form.roleId) {
-      toast.error('Please fill in all required fields.');
+      toast.error(t('employees.fillRequired'));
       return null;
     }
 
     const weeklyHoursTarget = Number(form.weeklyHoursTarget);
     if (!Number.isFinite(weeklyHoursTarget) || weeklyHoursTarget < 1 || weeklyHoursTarget > 168) {
-      toast.error('Weekly hours target must be between 1 and 168.');
+      toast.error(t('employees.hoursRange'));
       return null;
     }
 
-    const phoneProblem = optionalPhoneError(form.phone);
+    const phoneProblem = optionalPhoneError(form.phone, t);
     setPhoneErr(phoneProblem);
     if (phoneProblem) {
-      toast.error('Please enter a valid phone number.');
+      toast.error(t('employees.validPhone'));
       return null;
     }
 
@@ -200,15 +203,15 @@ const EmployeesTab = () => {
       },
       {
         onSuccess: (employee) => {
-          toast.success('Employee created', {
-            description: `${employee.fullName} has been invited successfully.`,
+          toast.success(t('employees.created'), {
+            description: t('employees.createdBody', { name: employee.fullName }),
           });
           setShowAdd(false);
           resetForm();
           setPage(1);
         },
         onError: (err) => {
-          toast.error('Failed to create employee', { description: getApiErrorMessage(err) });
+          toast.error(t('employees.createFailed'), { description: getApiErrorMessage(err) });
         },
       }
     );
@@ -233,8 +236,8 @@ const EmployeesTab = () => {
       },
       {
         onSuccess: (employee) => {
-          toast.success('Employee updated', {
-            description: `${employee.fullName}'s details were updated.`,
+          toast.success(t('employees.updated'), {
+            description: t('employees.updatedBody', { name: employee.fullName }),
           });
           setShowEdit(null);
           if (showDetail?._id === employee._id) {
@@ -242,7 +245,7 @@ const EmployeesTab = () => {
           }
         },
         onError: (err) => {
-          toast.error('Failed to update employee', { description: getApiErrorMessage(err) });
+          toast.error(t('employees.updateFailed'), { description: getApiErrorMessage(err) });
         },
       }
     );
@@ -253,8 +256,8 @@ const EmployeesTab = () => {
 
     deleteEmployee.mutate(deleteTarget._id, {
       onSuccess: () => {
-        toast.success('Employee deleted', {
-          description: `${deleteTarget.fullName} has been removed from your team.`,
+        toast.success(t('employees.deleted'), {
+          description: t('employees.deletedBody', { name: deleteTarget.fullName }),
         });
         if (showDetail?._id === deleteTarget._id) {
           setShowDetail(null);
@@ -262,7 +265,7 @@ const EmployeesTab = () => {
         setDeleteTarget(null);
       },
       onError: (err) => {
-        toast.error('Failed to delete employee', { description: getApiErrorMessage(err) });
+        toast.error(t('employees.deleteFailed'), { description: getApiErrorMessage(err) });
       },
     });
   };
@@ -274,16 +277,16 @@ const EmployeesTab = () => {
           <div className='relative w-full flex-1 sm:max-w-xs'>
             <Search
               size={16}
-              className='absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground'
+              className='absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground'
             />
             <Input
-              placeholder='Search employees...'
+              placeholder={t('employees.search')}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              className='pl-9'
+              className='ps-9'
             />
           </div>
           <Select
@@ -294,10 +297,10 @@ const EmployeesTab = () => {
             }}
           >
             <SelectTrigger className='w-full sm:w-48'>
-              <SelectValue placeholder='Filter by role' />
+              <SelectValue placeholder={t('employees.filterRole')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='all'>All roles</SelectItem>
+              <SelectItem value='all'>{t('employees.allRoles')}</SelectItem>
               {roleList.map((role) => (
                 <SelectItem key={role._id} value={role._id}>
                   {role.name}
@@ -307,7 +310,7 @@ const EmployeesTab = () => {
           </Select>
         </div>
         <Button size='sm' className='gap-1.5' onClick={openAddDialog}>
-          <Plus size={14} /> Add Employee
+          <Plus size={14} /> {t('employees.add')}
         </Button>
       </div>
 
@@ -366,13 +369,13 @@ const EmployeesTab = () => {
                     </div>
                     <div className='flex items-center gap-2'>
                       <Badge variant='outline' className='gap-1'>
-                        <ShieldCheck size={12} /> {roleNameById[employee.roleId] ?? 'Unknown role'}
+                        <ShieldCheck size={12} /> {roleNameById[employee.roleId] ?? t('employees.unknownRole')}
                       </Badge>
                       <Button
                         size='icon'
                         variant='ghost'
                         onClick={() => setShowDetail(employee)}
-                        title='View employee'
+                        title={t('employees.view')}
                       >
                         <Eye size={14} />
                       </Button>
@@ -380,7 +383,7 @@ const EmployeesTab = () => {
                         size='icon'
                         variant='ghost'
                         onClick={() => openEditDialog(employee)}
-                        title='Edit employee'
+                        title={t('employees.editLabel')}
                       >
                         <Pencil size={14} />
                       </Button>
@@ -389,7 +392,7 @@ const EmployeesTab = () => {
                         variant='ghost'
                         className='text-destructive hover:text-destructive'
                         onClick={() => setDeleteTarget(employee)}
-                        title='Delete employee'
+                        title={t('employees.deleteLabel')}
                       >
                         <Trash2 size={14} />
                       </Button>
@@ -399,7 +402,7 @@ const EmployeesTab = () => {
               </motion.div>
             ))}
             {employees.length === 0 && (
-              <p className='py-8 text-center text-sm text-muted-foreground'>No employees found.</p>
+              <p className='py-8 text-center text-sm text-muted-foreground'>{t('employees.none')}</p>
             )}
           </div>
 
@@ -416,19 +419,19 @@ const EmployeesTab = () => {
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
         <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-md'>
           <DialogHeader>
-            <DialogTitle>Add New Employee</DialogTitle>
+            <DialogTitle>{t('employees.addNew')}</DialogTitle>
           </DialogHeader>
           <div className='space-y-4'>
             <div>
-              <Label>Full Name *</Label>
+              <Label>{t('employees.fullNameReq')}</Label>
               <Input
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                placeholder='John Doe'
+                placeholder={t('employees.namePlaceholder')}
               />
             </div>
             <div>
-              <Label>Email *</Label>
+              <Label>{t('employees.emailReq')}</Label>
               <Input
                 type='email'
                 value={form.email}
@@ -437,7 +440,7 @@ const EmployeesTab = () => {
               />
             </div>
             <div>
-              <Label>Phone</Label>
+              <Label>{t('employees.phone')}</Label>
               <PhoneInput
                 id='add-employee-phone'
                 value={form.phone}
@@ -449,10 +452,10 @@ const EmployeesTab = () => {
               />
             </div>
             <div>
-              <Label>Role *</Label>
+              <Label>{t('employees.roleReq')}</Label>
               <Select value={form.roleId} onValueChange={(value) => setForm({ ...form, roleId: value })}>
                 <SelectTrigger>
-                  <SelectValue placeholder='Select role' />
+                  <SelectValue placeholder={t('employees.selectRole')} />
                 </SelectTrigger>
                 <SelectContent>
                   {roleList.map((role) => (
@@ -464,7 +467,7 @@ const EmployeesTab = () => {
               </Select>
             </div>
             <div>
-              <Label>Weekly Hours Target *</Label>
+              <Label>{t('employees.hoursReq')}</Label>
               <Input
                 type='number'
                 min={1}
@@ -474,7 +477,7 @@ const EmployeesTab = () => {
               />
             </div>
             <div>
-              <Label>Date Joined</Label>
+              <Label>{t('employees.dateJoined')}</Label>
               <DateValuePicker
                 value={form.dateJoined}
                 onChange={(dateJoined) => setForm((prev) => ({ ...prev, dateJoined }))}
@@ -482,16 +485,16 @@ const EmployeesTab = () => {
               />
             </div>
             <p className='rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground'>
-              An invite email will be sent to the employee with account setup instructions.
+              {t('employees.inviteNote')}
             </p>
           </div>
           <DialogFooter>
             <Button variant='outline' onClick={() => setShowAdd(false)} disabled={isSubmitting}>
-              Cancel
+              {t('employees.cancel')}
             </Button>
             <Button onClick={handleCreate} disabled={isSubmitting || rolesQuery.isLoading || roleList.length === 0}>
-              {isSubmitting ? <Loader2 size={14} className='mr-1 animate-spin' /> : null}
-              Add Employee
+              {isSubmitting ? <Loader2 size={14} className='me-1 animate-spin' /> : null}
+              {t('employees.add')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -500,19 +503,19 @@ const EmployeesTab = () => {
       <Dialog open={!!showEdit} onOpenChange={(open) => !open && setShowEdit(null)}>
         <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-md'>
           <DialogHeader>
-            <DialogTitle>Edit Employee</DialogTitle>
+            <DialogTitle>{t('employees.edit')}</DialogTitle>
           </DialogHeader>
           <div className='space-y-4'>
             <div>
-              <Label>Full Name *</Label>
+              <Label>{t('employees.fullNameReq')}</Label>
               <Input
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                placeholder='John Doe'
+                placeholder={t('employees.namePlaceholder')}
               />
             </div>
             <div>
-              <Label>Email *</Label>
+              <Label>{t('employees.emailReq')}</Label>
               <Input
                 type='email'
                 value={form.email}
@@ -521,7 +524,7 @@ const EmployeesTab = () => {
               />
             </div>
             <div>
-              <Label>Phone</Label>
+              <Label>{t('employees.phone')}</Label>
               <PhoneInput
                 id='edit-employee-phone'
                 value={form.phone}
@@ -533,10 +536,10 @@ const EmployeesTab = () => {
               />
             </div>
             <div>
-              <Label>Role *</Label>
+              <Label>{t('employees.roleReq')}</Label>
               <Select value={form.roleId} onValueChange={(value) => setForm({ ...form, roleId: value })}>
                 <SelectTrigger>
-                  <SelectValue placeholder='Select role' />
+                  <SelectValue placeholder={t('employees.selectRole')} />
                 </SelectTrigger>
                 <SelectContent>
                   {roleList.map((role) => (
@@ -548,7 +551,7 @@ const EmployeesTab = () => {
               </Select>
             </div>
             <div>
-              <Label>Weekly Hours Target *</Label>
+              <Label>{t('employees.hoursReq')}</Label>
               <Input
                 type='number'
                 min={1}
@@ -558,7 +561,7 @@ const EmployeesTab = () => {
               />
             </div>
             <div>
-              <Label>Date Joined</Label>
+              <Label>{t('employees.dateJoined')}</Label>
               <DateValuePicker
                 value={form.dateJoined}
                 onChange={(dateJoined) => setForm((prev) => ({ ...prev, dateJoined }))}
@@ -568,11 +571,11 @@ const EmployeesTab = () => {
           </div>
           <DialogFooter>
             <Button variant='outline' onClick={() => setShowEdit(null)} disabled={isSubmitting}>
-              Cancel
+              {t('employees.cancel')}
             </Button>
             <Button onClick={handleUpdate} disabled={isSubmitting || rolesQuery.isLoading || roleList.length === 0}>
-              {isSubmitting ? <Loader2 size={14} className='mr-1 animate-spin' /> : null}
-              Save Changes
+              {isSubmitting ? <Loader2 size={14} className='me-1 animate-spin' /> : null}
+              {t('employees.saveChanges')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -581,7 +584,7 @@ const EmployeesTab = () => {
       <Dialog open={!!showDetail} onOpenChange={(open) => !open && setShowDetail(null)}>
         <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-lg'>
           <DialogHeader>
-            <DialogTitle>Employee Details</DialogTitle>
+            <DialogTitle>{t('employees.details')}</DialogTitle>
           </DialogHeader>
           {showDetail && (
             <div className='space-y-4'>
@@ -594,28 +597,28 @@ const EmployeesTab = () => {
                     {showDetail.fullName}
                   </h3>
                   <Badge variant='outline'>
-                    {roleNameById[showDetail.roleId] ?? 'Unknown role'}
+                    {roleNameById[showDetail.roleId] ?? t('employees.unknownRole')}
                   </Badge>
                 </div>
               </div>
               <div className='grid grid-cols-1 gap-3 rounded-lg border border-border p-4 sm:grid-cols-2'>
                 <div className='min-w-0'>
-                  <p className='text-xs text-muted-foreground'>Email</p>
+                  <p className='text-xs text-muted-foreground'>{t('employees.email')}</p>
                   <p className='text-sm font-medium [overflow-wrap:anywhere]'>{showDetail.email}</p>
                 </div>
                 <div className='min-w-0'>
-                  <p className='text-xs text-muted-foreground'>Phone</p>
+                  <p className='text-xs text-muted-foreground'>{t('employees.phone')}</p>
                   <p className='text-sm font-medium [overflow-wrap:anywhere]'>
                     {showDetail.phone ?? '—'}
                   </p>
                 </div>
                 <div>
-                  <p className='text-xs text-muted-foreground'>Date Joined</p>
+                  <p className='text-xs text-muted-foreground'>{t('employees.dateJoined')}</p>
                   <p className='text-sm font-medium'>{formatDate(showDetail.dateJoined)}</p>
                 </div>
                 <div>
-                  <p className='text-xs text-muted-foreground'>Weekly Hours Target</p>
-                  <p className='text-sm font-medium'>{showDetail.weeklyHoursTarget}h</p>
+                  <p className='text-xs text-muted-foreground'>{t('employees.hoursTarget')}</p>
+                  <p className='text-sm font-medium'>{t('employees.hoursValue', { hours: showDetail.weeklyHoursTarget })}</p>
                 </div>
               </div>
               <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
@@ -626,7 +629,7 @@ const EmployeesTab = () => {
                     openEditDialog(showDetail);
                   }}
                 >
-                  Edit Employee
+                  {t('employees.edit')}
                 </Button>
                 <Button
                   variant='outline'
@@ -635,7 +638,7 @@ const EmployeesTab = () => {
                     router.push(`/teams/clock-history/${showDetail._id}?from=employees`);
                   }}
                 >
-                  View Clock History
+                  {t('employees.viewClock')}
                 </Button>
               </div>
             </div>
@@ -646,9 +649,9 @@ const EmployeesTab = () => {
       <ConfirmModal
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title='Delete Employee'
-        description={`Are you sure you want to remove "${deleteTarget?.fullName}"? This action cannot be undone.`}
-        confirmLabel='Delete'
+        title={t('employees.deleteTitle')}
+        description={t('employees.deleteConfirm', { name: deleteTarget?.fullName ?? '' })}
+        confirmLabel={t('employees.delete')}
         onConfirm={handleDelete}
       />
     </div>

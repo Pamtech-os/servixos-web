@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
+import { rich } from '@/i18n/rich';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Star, MessageSquare } from 'lucide-react';
@@ -66,6 +68,7 @@ function StatsSkeleton() {
 }
 
 function ReviewStatsCard() {
+  const t = useT();
   const statsQuery = useReviewStats();
   const stats = statsQuery.data;
 
@@ -81,10 +84,12 @@ function ReviewStatsCard() {
           <span className='text-4xl font-bold tracking-tight'>
             {stats.average > 0 ? stats.average.toFixed(1) : '—'}
           </span>
-          <span className='mt-0.5 text-sm text-muted-foreground'>out of 5</span>
+          <span className='mt-0.5 text-sm text-muted-foreground'>{t('reviews.outOf5')}</span>
           <StarRating rating={Math.round(stats.average)} />
           <span className='mt-1 text-xs text-muted-foreground'>
-            {stats.count} {stats.count === 1 ? 'review' : 'reviews'}
+            {stats.count === 1
+              ? t('reviews.countOne')
+              : t('reviews.countOther', { count: stats.count })}
           </span>
         </div>
         <div className='flex-1 space-y-1.5'>
@@ -93,7 +98,7 @@ function ReviewStatsCard() {
             const pct = stats.count > 0 ? Math.round((count / stats.count) * 100) : 0;
             return (
               <div key={star} className='flex items-center gap-2 text-sm'>
-                <span className='w-8 text-right text-muted-foreground'>{star}★</span>
+                <span className='w-8 text-end text-muted-foreground'>{star}★</span>
                 <div className='h-2 flex-1 overflow-hidden rounded-full bg-muted'>
                   <div
                     className='h-full rounded-full bg-yellow-400 transition-all duration-500'
@@ -111,6 +116,7 @@ function ReviewStatsCard() {
 }
 
 function ReviewRow({ review, index }: { review: Review; index: number }) {
+  const t = useT();
   return (
     <motion.tr
       initial={{ opacity: 0, y: 8 }}
@@ -125,7 +131,7 @@ function ReviewRow({ review, index }: { review: Review; index: number }) {
         {review.comment ? (
           <span className='line-clamp-2 text-sm'>{review.comment}</span>
         ) : (
-          <span className='text-xs text-muted-foreground'>No comment</span>
+          <span className='text-xs text-muted-foreground'>{t('reviews.noComment')}</span>
         )}
       </TableCell>
       <TableCell>
@@ -138,6 +144,7 @@ function ReviewRow({ review, index }: { review: Review; index: number }) {
 }
 
 function ReviewCard({ review, index }: { review: Review; index: number }) {
+  const t = useT();
   return (
     <motion.div
       key={review._id}
@@ -151,10 +158,12 @@ function ReviewCard({ review, index }: { review: Review; index: number }) {
           {review.comment ? (
             <p className='text-sm'>{review.comment}</p>
           ) : (
-            <p className='text-xs text-muted-foreground'>No comment</p>
+            <p className='text-xs text-muted-foreground'>{t('reviews.noComment')}</p>
           )}
           <p className='text-xs text-muted-foreground'>
-            Job <span className='font-mono'>{review.jobId.slice(-6)}</span>
+            {rich(t('reviews.job'), {
+              id: <span className='font-mono'>{review.jobId.slice(-6)}</span>,
+            })}
           </p>
         </div>
       </Card>
@@ -163,6 +172,7 @@ function ReviewCard({ review, index }: { review: Review; index: number }) {
 }
 
 const Reviews = () => {
+  const t = useT();
   const [ratingFilter, setRatingFilter] = useState('all');
   const [page, setPage] = useState(1);
 
@@ -178,8 +188,8 @@ const Reviews = () => {
   return (
     <div className='space-y-4 sm:space-y-6'>
       <div>
-        <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>Reviews</h1>
-        <p className='text-sm text-muted-foreground'>Client ratings and feedback for completed jobs</p>
+        <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>{t('reviews.title')}</h1>
+        <p className='text-sm text-muted-foreground'>{t('reviews.subtitle')}</p>
       </div>
 
       <ReviewStatsCard />
@@ -193,13 +203,13 @@ const Reviews = () => {
           }}
         >
           <SelectTrigger className='w-full sm:w-[160px]'>
-            <SelectValue placeholder='All Ratings' />
+            <SelectValue placeholder={t('reviews.allRatings')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value='all'>All Ratings</SelectItem>
+            <SelectItem value='all'>{t('reviews.allRatings')}</SelectItem>
             {[5, 4, 3, 2, 1].map((r) => (
               <SelectItem key={r} value={String(r)}>
-                {r} Star{r !== 1 ? 's' : ''}
+                {r === 1 ? t('reviews.starsOne') : t('reviews.starsOther', { count: r })}
               </SelectItem>
             ))}
           </SelectContent>
@@ -218,7 +228,7 @@ const Reviews = () => {
             {reviewList.length === 0 ? (
               <Card className='card-shadow p-6 text-center text-sm text-muted-foreground'>
                 <MessageSquare className='mx-auto mb-2 h-8 w-8 opacity-40' />
-                No reviews found.
+                {t('reviews.none')}
               </Card>
             ) : (
               reviewList.map((review, i) => (
@@ -231,16 +241,16 @@ const Reviews = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className='w-36'>Rating</TableHead>
-                  <TableHead>Comment</TableHead>
-                  <TableHead className='w-28'>Job</TableHead>
+                  <TableHead className='w-36'>{t('reviews.rating')}</TableHead>
+                  <TableHead>{t('reviews.comment')}</TableHead>
+                  <TableHead className='w-28'>{t('reviews.jobCol')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {reviewList.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={3} className='py-10 text-center text-muted-foreground'>
-                      <MessageSquare className='mx-auto mb-2 h-8 w-8 opacity-40' /> No reviews found.
+                      <MessageSquare className='mx-auto mb-2 h-8 w-8 opacity-40' /> {t('reviews.none')}
                     </TableCell>
                   </TableRow>
                 ) : (

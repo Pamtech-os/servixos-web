@@ -1,5 +1,8 @@
 'use client';
 
+import type { TranslationKey } from '@/i18n/translate';
+import { rich } from '@/i18n/rich';
+import { useT } from '@/i18n/I18nProvider';
 import { useCallback, useState } from 'react';
 import {
   ArrowLeft,
@@ -34,29 +37,20 @@ import type { TwoFactorSetup } from '@/lib/api-client';
 type Step = 'intro' | 'password' | 'scan' | 'verify' | 'codes';
 
 const STEP_ORDER: readonly Step[] = ['intro', 'password', 'scan', 'verify', 'codes'];
-const STEP_LABELS = ['Get ready', 'Confirm', 'Scan', 'Verify', 'Save codes'] as const;
+const STEP_LABEL_KEYS = [
+  'twoFactor.stepGetReady',
+  'twoFactor.stepConfirm',
+  'twoFactor.stepScan',
+  'twoFactor.stepVerify',
+  'twoFactor.stepSave',
+] as const satisfies readonly TranslationKey[];
 
-const STEP_COPY: Record<Step, { title: string; description: string }> = {
-  intro: {
-    title: 'Turn on two-factor authentication',
-    description: 'Takes about 2 minutes. Here is what you need before you start.',
-  },
-  password: {
-    title: 'Confirm it’s you',
-    description: 'Enter the password you use to sign in to Servix OS.',
-  },
-  scan: {
-    title: 'Add Servix OS to your authenticator app',
-    description: 'Link your account to the app on your phone.',
-  },
-  verify: {
-    title: 'Enter the code from your app',
-    description: 'This proves the app is set up correctly.',
-  },
-  codes: {
-    title: 'Save your recovery codes',
-    description: 'Last step. Keep these somewhere safe.',
-  },
+const STEP_COPY: Record<Step, { title: TranslationKey; description: TranslationKey }> = {
+  intro: { title: 'twoFactor.introTitle', description: 'twoFactor.introDescription' },
+  password: { title: 'twoFactor.passwordTitle', description: 'twoFactor.passwordDescription' },
+  scan: { title: 'twoFactor.scanTitle', description: 'twoFactor.scanDescription' },
+  verify: { title: 'twoFactor.verifyTitle', description: 'twoFactor.verifyDescription' },
+  codes: { title: 'twoFactor.codesTitle', description: 'twoFactor.codesDescription' },
 };
 
 const AUTHENTICATOR_APPS = ['Google Authenticator', 'Microsoft Authenticator', 'Authy', '1Password'];
@@ -67,6 +61,7 @@ interface SetupTwoFactorDialogProps {
 }
 
 const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps) => {
+  const t = useT();
   const [step, setStep] = useState<Step>('intro');
   const [password, setPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
@@ -94,7 +89,7 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password) {
-      setPasswordError('Enter your current password');
+      setPasswordError(t('twoFactor.enterPassword'));
       return;
     }
     try {
@@ -111,19 +106,19 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
   const handleEnable = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isCompleteCode(code, 'totp')) {
-      setCodeError('Enter the 6-digit code from your authenticator app');
+      setCodeError(t('twoFactor.enterTotp'));
       return;
     }
     try {
       const { recoveryCodes: codes } = await enableMutation.mutateAsync(code);
       setRecoveryCodes(codes);
       setStep('codes');
-      toast.success('Two-factor authentication is on');
+      toast.success(t('twoFactor.enabled'));
     } catch (err) {
       const action = handleError(err);
       if (!action) return;
       if (action.kind === 'restartSetup') {
-        restart('Your setup timed out after 10 minutes. Enter your password to get a new QR code.');
+        restart(t('twoFactor.setupTimedOut'));
         return;
       }
       if (action.kind === 'locked') setIsLocked(true);
@@ -139,7 +134,7 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
       setKeyCopied(true);
       window.setTimeout(() => setKeyCopied(false), 2000);
     } catch {
-      toast.error('Could not copy the key');
+      toast.error(t('twoFactor.copyKeyFailed'));
     }
   };
 
@@ -162,33 +157,34 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
         }
         onEscapeKeyDown={(e) => isShowingCodes && e.preventDefault()}
       >
-        <SetupStepper steps={STEP_LABELS} current={STEP_ORDER.indexOf(step)} />
+        <SetupStepper
+          steps={STEP_LABEL_KEYS.map((key) => t(key))}
+          current={STEP_ORDER.indexOf(step)}
+        />
 
         <DialogHeader>
-          <DialogTitle>{copy.title}</DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
+          <DialogTitle>{t(copy.title)}</DialogTitle>
+          <DialogDescription>{t(copy.description)}</DialogDescription>
         </DialogHeader>
 
         {step === 'intro' && (
           <div className='space-y-4'>
             <ul className='space-y-3'>
-              <IntroItem icon={Smartphone} title='Your phone with an authenticator app'>
-                Any of these free apps work: {AUTHENTICATOR_APPS.join(', ')}. Don&apos;t have
-                one? Install it from the App Store or Google Play first.
+              <IntroItem icon={Smartphone} title={t('twoFactor.needPhone')}>
+                {t('twoFactor.needPhoneBody', { apps: AUTHENTICATOR_APPS.join(', ') })}
               </IntroItem>
-              <IntroItem icon={KeyRound} title='Your Servix OS password'>
-                We ask for it once to confirm it&apos;s really you.
+              <IntroItem icon={KeyRound} title={t('twoFactor.needPassword')}>
+                {t('twoFactor.needPasswordBody')}
               </IntroItem>
-              <IntroItem icon={ShieldCheck} title='A safe place for 10 recovery codes'>
-                A password manager, or a printed copy. They let you in if you lose your phone.
+              <IntroItem icon={ShieldCheck} title={t('twoFactor.needPlace')}>
+                {t('twoFactor.needPlaceBody')}
               </IntroItem>
             </ul>
             <Hint>
-              After this, signing in takes one extra step: your password, then a 6-digit code
-              from the app. Codes change every 30 seconds.
+              {t('twoFactor.afterThis')}
             </Hint>
             <Button className='w-full' onClick={() => setStep('password')}>
-              I&apos;m ready <ArrowRight size={14} />
+              {t('twoFactor.ready')} <ArrowRight size={14} />
             </Button>
           </div>
         )}
@@ -196,7 +192,7 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
         {step === 'password' && (
           <form onSubmit={handlePasswordSubmit} className='space-y-4'>
             <div className='space-y-2'>
-              <Label htmlFor='two-factor-setup-password'>Current password</Label>
+              <Label htmlFor='two-factor-setup-password'>{t('twoFactor.currentPassword')}</Label>
               <PasswordInput
                 id='two-factor-setup-password'
                 autoComplete='current-password'
@@ -212,7 +208,7 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
             </div>
             <div className='flex gap-2'>
               <Button type='button' variant='outline' onClick={() => setStep('intro')}>
-                <ArrowLeft size={14} /> Back
+                <ArrowLeft size={14} /> {t('twoFactor.back')}
               </Button>
               <Button
                 type='submit'
@@ -220,7 +216,7 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
                 disabled={setupMutation.isPending || !password}
               >
                 {setupMutation.isPending && <Loader2 size={14} className='animate-spin' />}
-                Continue
+                {t('twoFactor.continue')}
               </Button>
             </div>
           </form>
@@ -229,19 +225,22 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
         {step === 'scan' && setup && (
           <div className='space-y-4'>
             <ol className='space-y-2 text-sm'>
-              <NumberedLine n={1}>Open your authenticator app on your phone.</NumberedLine>
+              <NumberedLine n={1}>{t('twoFactor.scan1')}</NumberedLine>
               <NumberedLine n={2}>
-                Tap <strong>+</strong> or <strong>Add account</strong>, then choose{' '}
-                <strong>Scan a QR code</strong>.
+                {rich(t('twoFactor.scan2'), {
+                  plus: <strong>+</strong>,
+                  add: <strong>{t('twoFactor.addAccount')}</strong>,
+                  scanQr: <strong>{t('twoFactor.scanQr')}</strong>,
+                })}
               </NumberedLine>
-              <NumberedLine n={3}>Point your camera at the code below.</NumberedLine>
+              <NumberedLine n={3}>{t('twoFactor.scan3')}</NumberedLine>
             </ol>
 
             <div className='flex justify-center'>
               {/* eslint-disable-next-line @next/next/no-img-element -- data URL from the API */}
               <img
                 src={setup.qrCodeDataUrl}
-                alt='QR code for your authenticator app'
+                alt={t('twoFactor.qrAlt')}
                 width={176}
                 height={176}
                 className='h-44 w-44 rounded-lg bg-white p-2'
@@ -250,9 +249,10 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
 
             <div className='space-y-1.5 rounded-lg border border-border bg-muted/30 p-3'>
               <p className='text-xs text-muted-foreground'>
-                <ScanLine size={12} className='mr-1 inline' />
-                Can&apos;t scan? In your app choose <strong>Enter a setup key</strong>, use
-                &ldquo;Servix OS&rdquo; as the account name, and paste this key:
+                <ScanLine size={12} className='me-1 inline' />
+                {rich(t('twoFactor.cantScan'), {
+                  enterKey: <strong>{t('twoFactor.enterSetupKey')}</strong>,
+                })}
               </p>
               <div className='flex items-center gap-2'>
                 <code className='flex-1 break-all rounded-md border border-border bg-background px-3 py-2 font-mono text-xs'>
@@ -263,7 +263,7 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
                   variant='outline'
                   size='icon'
                   onClick={() => void handleCopyKey()}
-                  aria-label='Copy setup key'
+                  aria-label={t('twoFactor.copySetupKey')}
                 >
                   {keyCopied ? <Check size={14} /> : <Copy size={14} />}
                 </Button>
@@ -272,23 +272,20 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
                 href={setup.otpauthUrl}
                 className='inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline sm:hidden'
               >
-                <Smartphone size={12} /> On this phone? Open in authenticator app
+                <Smartphone size={12} /> {t('twoFactor.openOnPhone')}
               </a>
             </div>
 
             <Hint>
-              Already have a Servix OS entry in your app from before? Delete it once you&apos;ve
-              added this one. The old entry stopped working when two-factor authentication was
-              turned off.
+              {t('twoFactor.oldEntry')}
             </Hint>
 
             <Hint>
-              This QR code is valid for {Math.round(setup.expiresIn / 60)} minutes. If it runs
-              out, you&apos;ll just enter your password again.
+              {t('twoFactor.qrValid', { minutes: Math.round(setup.expiresIn / 60) })}
             </Hint>
 
             <Button className='w-full' onClick={() => setStep('verify')}>
-              I&apos;ve added it <ArrowRight size={14} />
+              {t('twoFactor.addedIt')} <ArrowRight size={14} />
             </Button>
           </div>
         )}
@@ -296,12 +293,11 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
         {step === 'verify' && (
           <form onSubmit={handleEnable} className='space-y-4'>
             <p className='text-sm text-muted-foreground'>
-              Your app now shows a 6-digit code next to <strong>Servix OS</strong>. Type it below
-              before it changes.
+              {rich(t('twoFactor.verifyHelp'), { name: <strong>Servix OS</strong> })}
             </p>
 
             <div className='space-y-2'>
-              <Label htmlFor='two-factor-setup-code'>6-digit code</Label>
+              <Label htmlFor='two-factor-setup-code'>{t('twoFactor.sixDigit')}</Label>
               <TwoFactorCodeInput
                 id='two-factor-setup-code'
                 mode='totp'
@@ -318,14 +314,13 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
 
             {codeError && !isLocked && (
               <Hint>
-                Code not working? Wait for the next one to appear (every 30 seconds) and make
-                sure your phone&apos;s time is set automatically.
+                {t('twoFactor.notWorking')}
               </Hint>
             )}
 
             <div className='flex gap-2'>
               <Button type='button' variant='outline' onClick={() => setStep('scan')}>
-                <ArrowLeft size={14} /> Back
+                <ArrowLeft size={14} /> {t('twoFactor.back')}
               </Button>
               <Button
                 type='submit'
@@ -333,7 +328,7 @@ const SetupTwoFactorDialog = ({ open, onOpenChange }: SetupTwoFactorDialogProps)
                 disabled={enableMutation.isPending || isLocked || !isCompleteCode(code, 'totp')}
               >
                 {enableMutation.isPending && <Loader2 size={14} className='animate-spin' />}
-                Verify and turn on
+                {t('twoFactor.verifyAndEnable')}
               </Button>
             </div>
           </form>

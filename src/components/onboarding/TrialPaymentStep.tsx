@@ -1,5 +1,8 @@
 'use client';
 
+import { format } from 'date-fns';
+import { rich } from '@/i18n/rich';
+import { useI18n, useT } from '@/i18n/I18nProvider';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -43,14 +46,8 @@ const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY ?? ''
 
 const DEFAULT_PLAN = 'starter';
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
+// date-fns follows the app language (see applyDateLocale).
+const formatDate = (iso: string) => format(new Date(iso), 'EEE, PPP');
 
 function useStripeElementStyle() {
   const { resolvedTheme, forcedTheme } = useTheme();
@@ -81,37 +78,42 @@ const StripeField = ({ label, children }: { label: string; children: React.React
 
 // ─── Terms ────────────────────────────────────────────────────────────────────
 
-const QuoteSummary = ({ quote }: { quote: TrialQuote }) => (
-  <div className='space-y-4'>
-    <div className='rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4'>
-      <div className='flex items-center gap-2 text-sm font-semibold text-emerald-500'>
-        <Gift className='h-4 w-4' />
-        Your first {quote.trialDays} days are free
+const QuoteSummary = ({ quote }: { quote: TrialQuote }) => {
+  const t = useT();
+  return (
+    <div className='space-y-4'>
+      <div className='rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4'>
+        <div className='flex items-center gap-2 text-sm font-semibold text-emerald-500'>
+          <Gift className='h-4 w-4' />
+          {t('trial.daysFree', { days: quote.trialDays })}
+        </div>
+        <div className='mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1'>
+          <span className='font-display text-2xl font-bold'>{quote.formattedAmount}</span>
+          <span className='text-sm text-muted-foreground'>
+            {quote.billingInterval === 'yearly' ? t('trial.perYearAfter') : t('trial.perMonthAfter')}
+          </span>
+        </div>
+        <p className='mt-2 flex items-center gap-1.5 text-xs text-muted-foreground'>
+          <CalendarClock className='h-3.5 w-3.5 shrink-0' />
+          {rich(t('trial.firstCharge'), {
+            date: <span className='font-medium text-foreground'>{formatDate(quote.firstChargeAt)}</span>,
+          })}
+        </p>
       </div>
-      <div className='mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1'>
-        <span className='font-display text-2xl font-bold'>{quote.formattedAmount}</span>
-        <span className='text-sm text-muted-foreground'>
-          per {quote.billingInterval === 'yearly' ? 'year' : 'month'} after your trial
-        </span>
-      </div>
-      <p className='mt-2 flex items-center gap-1.5 text-xs text-muted-foreground'>
-        <CalendarClock className='h-3.5 w-3.5 shrink-0' />
-        First charge on <span className='font-medium text-foreground'>{formatDate(quote.firstChargeAt)}</span>
-      </p>
-    </div>
 
-    <ul className='space-y-2 text-xs text-muted-foreground'>
-      {[quote.terms.trial, quote.terms.cancellation, quote.terms.reminder, quote.terms.tax].map(
-        (line) => (
-          <li key={line} className='flex gap-2'>
-            <Check className='mt-0.5 h-3.5 w-3.5 shrink-0 text-primary' />
-            <span>{line}</span>
-          </li>
-        )
-      )}
-    </ul>
-  </div>
-);
+      <ul className='space-y-2 text-xs text-muted-foreground'>
+        {[quote.terms.trial, quote.terms.cancellation, quote.terms.reminder, quote.terms.tax].map(
+          (line) => (
+            <li key={line} className='flex gap-2'>
+              <Check className='mt-0.5 h-3.5 w-3.5 shrink-0 text-primary' />
+              <span>{line}</span>
+            </li>
+          )
+        )}
+      </ul>
+    </div>
+  );
+};
 
 // ─── Card form ────────────────────────────────────────────────────────────────
 
@@ -124,6 +126,7 @@ interface CardFormProps {
 }
 
 const CardForm = ({ clientSecret, plan, billingInterval, quote, refetchQuote }: CardFormProps) => {
+  const t = useT();
   const stripe = useStripe();
   const elements = useElements();
   const stripeStyle = useStripeElementStyle();
@@ -160,7 +163,7 @@ const CardForm = ({ clientSecret, plan, billingInterval, quote, refetchQuote }: 
             payment_method: { card },
           });
           if (stripeErr || !setupIntent?.payment_method) {
-            setError(stripeErr?.message ?? 'Card setup failed. Please try again.');
+            setError(stripeErr?.message ?? t('trial.cardSetupFailed'));
             return;
           }
           pmId =
@@ -181,7 +184,7 @@ const CardForm = ({ clientSecret, plan, billingInterval, quote, refetchQuote }: 
           acceptTerms: true,
           termsVersion: quote.termsVersion,
         });
-        toast.success('Your 7-day free trial has started!');
+        toast.success(t('trial.started'));
         await refreshSubscription();
       } catch (err) {
         if (!(err instanceof HttpError)) {
@@ -193,14 +196,14 @@ const CardForm = ({ clientSecret, plan, billingInterval, quote, refetchQuote }: 
           return;
         }
         if (err.status === 503) {
-          setError('Payments are temporarily unavailable. Your card is saved — please try again shortly.');
+          setError(t('trial.paymentsDown'));
           return;
         }
         if (err.status === 400) {
           const { data: latest } = await refetchQuote();
           if (latest && latest.termsVersion !== quote.termsVersion) {
             setAccepted(false);
-            setError('Our terms have been updated. Please review them and accept again.');
+            setError(t('trial.termsUpdated'));
             return;
           }
         }
@@ -209,6 +212,7 @@ const CardForm = ({ clientSecret, plan, billingInterval, quote, refetchQuote }: 
     },
     [
       stripe,
+      t,
       elements,
       quote,
       accepted,
@@ -227,18 +231,18 @@ const CardForm = ({ clientSecret, plan, billingInterval, quote, refetchQuote }: 
       {paymentMethodId ? (
         <div className='flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-3 py-3 text-sm'>
           <CreditCard className='h-4 w-4 text-emerald-500' />
-          Card saved
+          {t('trial.cardSaved')}
         </div>
       ) : (
         <>
-          <StripeField label='Card number'>
+          <StripeField label={t('trial.cardNumber')}>
             <CardNumberElement options={stripeStyle} />
           </StripeField>
           <div className='grid grid-cols-2 gap-3'>
-            <StripeField label='Expiry date'>
+            <StripeField label={t('trial.expiry')}>
               <CardExpiryElement options={stripeStyle} />
             </StripeField>
-            <StripeField label='CVC'>
+            <StripeField label={t('trial.cvc')}>
               <CardCvcElement options={stripeStyle} />
             </StripeField>
           </div>
@@ -254,10 +258,10 @@ const CardForm = ({ clientSecret, plan, billingInterval, quote, refetchQuote }: 
           className='mt-0.5'
         />
         <Label htmlFor='accept-trial-terms' className='text-xs font-normal leading-relaxed'>
-          I agree to the trial terms above. I understand my card will be charged{' '}
-          {quote ? <strong>{quote.formattedAmount}</strong> : 'the plan price'} on{' '}
-          {quote ? formatDate(quote.firstChargeAt) : 'the day my trial ends'} unless I cancel
-          before then.
+          {rich(t('trial.agree'), {
+            amount: quote ? <strong>{quote.formattedAmount}</strong> : t('trial.planPrice'),
+            date: quote ? formatDate(quote.firstChargeAt) : t('trial.trialEnd'),
+          })}
         </Label>
       </div>
 
@@ -273,12 +277,12 @@ const CardForm = ({ clientSecret, plan, billingInterval, quote, refetchQuote }: 
         className='gradient-bg h-11 w-full border-0 font-semibold text-white'
       >
         {isPending ? <Loader2 className='h-4 w-4 animate-spin' /> : <ShieldCheck className='h-4 w-4' />}
-        {isPending ? 'Starting your trial…' : 'Start my 7-day free trial'}
+        {isPending ? t('trial.starting') : t('trial.start')}
       </Button>
 
       <p className='flex items-center justify-center gap-1.5 text-xs text-muted-foreground'>
         <Lock className='h-3 w-3' />
-        Card details go straight to Stripe and never touch ServixOS.
+        {t('trial.stripeNote')}
       </p>
     </form>
   );
@@ -291,6 +295,7 @@ const CardForm = ({ clientSecret, plan, billingInterval, quote, refetchQuote }: 
  * and accept the trial terms before any business route will answer.
  */
 const TrialPaymentStep = () => {
+  const { t, language } = useI18n();
   const { auth, logout } = useAuth();
   const { data: plans, isLoading: plansLoading } = useSubscriptionPlans();
   const [plan, setPlan] = useState(DEFAULT_PLAN);
@@ -324,11 +329,11 @@ const TrialPaymentStep = () => {
         <div className='flex items-center gap-1'>
           <Button variant='ghost' size='sm' asChild>
             <Link href='/security'>
-              <Lock className='h-4 w-4' /> Security
+              <Lock className='h-4 w-4' /> {t('trial.security')}
             </Link>
           </Button>
           <Button variant='ghost' size='sm' onClick={logout}>
-            <LogOut className='h-4 w-4' /> Sign out
+            <LogOut className='h-4 w-4' /> {t('trial.signOut')}
           </Button>
         </div>
       </div>
@@ -339,10 +344,12 @@ const TrialPaymentStep = () => {
         className='mx-auto mt-8 max-w-5xl space-y-2 text-center'
       >
         <h1 className='font-display text-2xl font-bold sm:text-3xl'>
-          {auth.user?.firstName ? `${auth.user.firstName}, your` : 'Your'} Online Office is ready
+          {auth.user?.firstName
+            ? t('trial.readyName', { name: auth.user.firstName })
+            : t('trial.ready')}
         </h1>
         <p className='text-sm text-muted-foreground'>
-          One last step: add a card to start your 7-day free trial. You won&apos;t be charged today.
+          {t('trial.lastStep')}
         </p>
       </motion.div>
 
@@ -350,18 +357,18 @@ const TrialPaymentStep = () => {
         {/* Plan + terms */}
         <section className='space-y-5 rounded-2xl border border-border bg-card/80 p-4 sm:p-6'>
           <div className='flex items-center justify-between gap-3'>
-            <h2 className='font-display text-lg font-semibold'>Choose your plan</h2>
+            <h2 className='font-display text-lg font-semibold'>{t('trial.choosePlan')}</h2>
             <div className='flex items-center gap-2 text-xs'>
               <span className={billingInterval === 'monthly' ? 'text-foreground' : 'text-muted-foreground'}>
-                Monthly
+                {t('trial.monthly')}
               </span>
               <Switch
                 checked={billingInterval === 'yearly'}
                 onCheckedChange={(v) => setBillingInterval(v ? 'yearly' : 'monthly')}
-                aria-label='Bill yearly'
+                aria-label={t('trial.billYearly')}
               />
               <span className={billingInterval === 'yearly' ? 'text-foreground' : 'text-muted-foreground'}>
-                Yearly
+                {t('trial.yearly')}
               </span>
             </div>
           </div>
@@ -375,7 +382,7 @@ const TrialPaymentStep = () => {
                     type='button'
                     onClick={() => setPlan(p.slug)}
                     className={cn(
-                      'rounded-xl border p-3 text-left transition-colors',
+                      'rounded-xl border p-3 text-start transition-colors',
                       plan === p.slug
                         ? 'border-primary bg-primary/10'
                         : 'border-border hover:border-primary/40'
@@ -385,7 +392,7 @@ const TrialPaymentStep = () => {
                       <span className='font-semibold'>{p.name}</span>
                       {p.isPopular && (
                         <span className='rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary'>
-                          Popular
+                          {t('trial.popular')}
                         </span>
                       )}
                     </div>
@@ -411,9 +418,9 @@ const TrialPaymentStep = () => {
             <QuoteSummary quote={quoteQuery.data} />
           ) : (
             <div className='space-y-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive'>
-              <p>{getApiErrorMessage(quoteQuery.error, 'We could not load pricing right now.')}</p>
+              <p>{getApiErrorMessage(quoteQuery.error, t('trial.pricingFailed'))}</p>
               <Button size='sm' variant='outline' onClick={() => void quoteQuery.refetch()}>
-                Try again
+                {t('trial.tryAgain')}
               </Button>
             </div>
           )}
@@ -422,10 +429,10 @@ const TrialPaymentStep = () => {
         {/* Card */}
         <section className='space-y-4 rounded-2xl border border-border bg-card/80 p-4 sm:p-6'>
           <h2 className='flex items-center gap-2 font-display text-lg font-semibold'>
-            <CreditCard className='h-5 w-5 text-primary' /> Payment method
+            <CreditCard className='h-5 w-5 text-primary' /> {t('trial.paymentMethod')}
           </h2>
           {clientSecret ? (
-            <Elements stripe={stripePromise} options={{ clientSecret }}>
+            <Elements key={language} stripe={stripePromise} options={{ clientSecret, locale: language }}>
               <CardForm
                 clientSecret={clientSecret}
                 plan={plan}
@@ -438,7 +445,7 @@ const TrialPaymentStep = () => {
             <div className='space-y-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive'>
               <p>{getApiErrorMessage(setupIntentMutation.error)}</p>
               <Button size='sm' variant='outline' onClick={fetchSetupIntent}>
-                Try again
+                {t('trial.tryAgain')}
               </Button>
             </div>
           ) : (

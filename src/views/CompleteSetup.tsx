@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -22,6 +23,7 @@ const PASSWORD_RULE = /^(?=.*[A-Z])(?=.*\d).{10,64}$/;
 const PIN_RULE = /^\d{4}$/;
 
 const CompleteSetup = () => {
+  const t = useT();
   const router = useRouter();
   const { auth, isHydrated, completeSetup: completeSetupAuth, logout } = useAuth();
   const completeSetupMutation = useCompleteSetup();
@@ -51,27 +53,27 @@ const CompleteSetup = () => {
     const nextErrors: Record<string, string> = {};
 
     if (!newPassword) {
-      nextErrors.newPassword = 'New password is required';
+      nextErrors.newPassword = t('completeSetup.newPasswordRequired');
     } else if (!PASSWORD_RULE.test(newPassword)) {
-      nextErrors.newPassword = 'Must be 10–64 chars with at least 1 uppercase and 1 number';
+      nextErrors.newPassword = t('completeSetup.passwordRule');
     }
 
     if (!confirmPassword) {
-      nextErrors.confirmPassword = 'Please confirm your new password';
+      nextErrors.confirmPassword = t('completeSetup.confirmNewRequired');
     } else if (confirmPassword !== newPassword) {
-      nextErrors.confirmPassword = 'Passwords do not match';
+      nextErrors.confirmPassword = t('auth.mismatch');
     }
 
     if (!pin) {
-      nextErrors.pin = 'PIN is required';
+      nextErrors.pin = t('completeSetup.pinRequired');
     } else if (!PIN_RULE.test(pin)) {
-      nextErrors.pin = 'PIN must be exactly 4 digits';
+      nextErrors.pin = t('completeSetup.pinRule');
     }
 
     if (!confirmPin) {
-      nextErrors.confirmPin = 'Please confirm your PIN';
+      nextErrors.confirmPin = t('completeSetup.confirmPinRequired');
     } else if (confirmPin !== pin) {
-      nextErrors.confirmPin = 'PINs do not match';
+      nextErrors.confirmPin = t('completeSetup.pinsMismatch');
     }
 
     setErrors(nextErrors);
@@ -93,12 +95,12 @@ const CompleteSetup = () => {
       });
 
       completeSetupAuth();
-      toast.success('Setup completed', {
-        description: 'Your password and PIN were updated successfully.',
+      toast.success(t('completeSetup.done'), {
+        description: t('completeSetup.doneBody'),
       });
       router.replace('/pin');
     } catch (err) {
-      toast.error('Unable to complete setup', {
+      toast.error(t('completeSetup.failed'), {
         description: getApiErrorMessage(err),
       });
     }
@@ -150,7 +152,7 @@ const CompleteSetup = () => {
             <div className='relative'>
               <Image src={servixLogo} alt='Servix OS' width={52} height={52} className='h-12 w-12 sm:h-13 sm:w-13' />
               <motion.div
-                className='absolute -right-1 -top-1'
+                className='absolute -end-1 -top-1'
                 animate={{ rotate: [0, 20, -20, 0] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >
@@ -158,29 +160,29 @@ const CompleteSetup = () => {
               </motion.div>
             </div>
             <ShieldCheck className='h-8 w-8 text-primary' />
-            <h1 className='font-display text-xl font-bold'>Complete Your Setup</h1>
+            <h1 className='font-display text-xl font-bold'>{t('completeSetup.title')}</h1>
             <p className='text-center text-sm text-muted-foreground'>
-              Update your temporary password and set your 4-digit PIN before accessing the app.
+              {t('completeSetup.subtitle')}
             </p>
           </motion.div>
 
           <form onSubmit={handleSubmit} className='space-y-4 sm:space-y-5'>
             <div className='space-y-2'>
-              <Label htmlFor='new-password'>New Password</Label>
+              <Label htmlFor='new-password'>{t('auth.newPassword')}</Label>
               <div className='relative'>
                 <Input
                   id='new-password'
                   type={showPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className={errors.newPassword ? 'border-destructive pr-10' : 'pr-10'}
-                  placeholder='Enter new password'
+                  className={errors.newPassword ? 'border-destructive pe-10' : 'pe-10'}
+                  placeholder={t('completeSetup.newPasswordPlaceholder')}
                   disabled={loading}
                 />
                 <button
                   type='button'
                   onClick={() => setShowPassword((v) => !v)}
-                  className='absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                  className='absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -191,21 +193,21 @@ const CompleteSetup = () => {
             </div>
 
             <div className='space-y-2'>
-              <Label htmlFor='confirm-password'>Confirm New Password</Label>
+              <Label htmlFor='confirm-password'>{t('completeSetup.confirmNew')}</Label>
               <div className='relative'>
                 <Input
                   id='confirm-password'
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className={errors.confirmPassword ? 'border-destructive pr-10' : 'pr-10'}
-                  placeholder='Confirm new password'
+                  className={errors.confirmPassword ? 'border-destructive pe-10' : 'pe-10'}
+                  placeholder={t('completeSetup.confirmNewPlaceholder')}
                   disabled={loading}
                 />
                 <button
                   type='button'
                   onClick={() => setShowConfirmPassword((v) => !v)}
-                  className='absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                  className='absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
                 >
                   {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -227,7 +229,7 @@ const CompleteSetup = () => {
 
             <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
               <div className='space-y-2'>
-                <Label htmlFor='pin'>4-Digit PIN</Label>
+                <Label htmlFor='pin'>{t('completeSetup.pin')}</Label>
                 <Input
                   id='pin'
                   type='password'
@@ -243,7 +245,7 @@ const CompleteSetup = () => {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='confirm-pin'>Confirm PIN</Label>
+                <Label htmlFor='confirm-pin'>{t('completeSetup.confirmPin')}</Label>
                 <Input
                   id='confirm-pin'
                   type='password'
@@ -264,8 +266,7 @@ const CompleteSetup = () => {
             </div>
 
             <p className='rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground'>
-              Password must be 10 to 64 characters and include 1 uppercase letter and 1 number.
-              PIN must be exactly 4 digits.
+              {t('completeSetup.rules')}
             </p>
 
             <Button
@@ -282,7 +283,7 @@ const CompleteSetup = () => {
                 />
               ) : (
                 <>
-                  <KeyRound size={16} /> Complete Setup
+                  <KeyRound size={16} /> {t('completeSetup.submit')}
                 </>
               )}
             </Button>
@@ -294,13 +295,13 @@ const CompleteSetup = () => {
                 disabled={loading}
                 className='text-sm text-muted-foreground transition-colors hover:text-destructive disabled:pointer-events-none disabled:opacity-40'
               >
-                Sign out
+                {t('auth.signOut')}
               </button>
               <Link
                 href='/login'
                 className='text-sm text-muted-foreground transition-colors hover:text-foreground'
               >
-                Back to login
+                {t('auth.backToLogin')}
               </Link>
             </div>
           </form>

@@ -1,5 +1,9 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
+import { EN_MESSAGES } from '@/i18n/messages/en';
+import { useStatusLabel } from '@/i18n/status';
+import type { TranslationKey } from '@/i18n/translate';
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -66,12 +70,15 @@ const statusStyles: Record<RequestStatus, string> = {
 const canShowRequestChat = (status: RequestStatus) =>
   status !== 'accepted' && status !== 'rejected';
 
-const STATUS_TABS: Array<{ label: string; value: RequestStatus | undefined }> = [
-  { label: 'All', value: undefined },
-  { label: 'Pending', value: 'pending' },
-  { label: 'Accepted', value: 'accepted' },
-  { label: 'Rejected', value: 'rejected' },
-  { label: 'Cancelled', value: 'cancelled' },
+type Priority = keyof typeof EN_MESSAGES.priority;
+const PRIORITY_KEYS = EN_MESSAGES.priority;
+
+const STATUS_TABS: Array<{ labelKey: TranslationKey; value: RequestStatus | undefined }> = [
+  { labelKey: 'requests.all', value: undefined },
+  { labelKey: 'status.pending', value: 'pending' },
+  { labelKey: 'status.accepted', value: 'accepted' },
+  { labelKey: 'status.rejected', value: 'rejected' },
+  { labelKey: 'status.cancelled', value: 'cancelled' },
 ];
 
 // ─── Conversation chat wrapper ────────────────────────────────────────────────
@@ -86,7 +93,9 @@ function RequestChatSheet({
   onClose: () => void;
 }) {
   const requestId = request?._id ?? '';
-  const requestClientName = request?.clientName ?? 'Client';
+  const t = useT();
+  const statusLabel = useStatusLabel();
+  const requestClientName = request?.clientName ?? t('requests.client');
 
   const conversationQuery = useRequestConversation(requestId, open && !!request, {
     pollingInterval: 3000,
@@ -111,10 +120,12 @@ function RequestChatSheet({
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
       <SheetContent className='w-full sm:max-w-md p-0 flex flex-col'>
         <SheetHeader className='p-4 pb-0'>
-          <SheetTitle className='text-base'>Chat with {request?.clientName}</SheetTitle>
+          <SheetTitle className='text-base'>
+            {t('requests.chatWith', { name: request?.clientName ?? '' })}
+          </SheetTitle>
           {request && (
             <p className='text-xs text-muted-foreground'>
-              {request.service} &bull; {request.status}
+              {request.service} &bull; {statusLabel(request.status)}
             </p>
           )}
         </SheetHeader>
@@ -123,13 +134,13 @@ function RequestChatSheet({
             <div className='flex h-full items-center justify-center'>
               <div className='flex flex-col items-center gap-2 text-center'>
                 <Loader2 className='h-5 w-5 animate-spin text-muted-foreground' />
-                <p className='text-xs text-muted-foreground'>Loading conversation...</p>
+                <p className='text-xs text-muted-foreground'>{t('requests.loadingConversation')}</p>
               </div>
             </div>
           ) : hasBlockingConversationError ? (
             <div className='flex h-full items-center justify-center px-4'>
               <div className='max-w-[280px] text-center space-y-3'>
-                <p className='text-sm font-medium'>Unable to load this conversation</p>
+                <p className='text-sm font-medium'>{t('requests.conversationFailed')}</p>
                 <p className='text-xs text-muted-foreground'>
                   {getApiErrorMessage(conversationQuery.error)}
                 </p>
@@ -140,7 +151,7 @@ function RequestChatSheet({
                     void conversationQuery.refetch();
                   }}
                 >
-                  Retry
+                  {t('requests.retry')}
                 </Button>
               </div>
             </div>
@@ -174,16 +185,18 @@ function AiPriceButton({
   onEstimate: (price: number) => void;
 }) {
   const { refetch, isFetching } = useRequestPriceEstimate(requestId);
+  const t = useT();
 
   const handleClick = async () => {
     const result = await refetch();
     if (result.data) {
       onEstimate(result.data.suggestedPrice);
-      toast.success('AI Pricing Suggested', {
-        description: `Recommended price: ${formatMoney(
-          result.data.suggestedPrice,
-          result.data.currency
-        )} — ${result.data.confidence} confidence.`,
+      const { confidence } = result.data;
+      toast.success(t('requests.aiSuggested'), {
+        description: t('requests.aiSuggestedDescription', {
+          price: formatMoney(result.data.suggestedPrice, result.data.currency),
+          confidence: confidence in PRIORITY_KEYS ? t(`priority.${confidence as Priority}`) : confidence,
+        }),
       });
     }
   };
@@ -197,7 +210,11 @@ function AiPriceButton({
       disabled={isFetching || hasEstimate}
     >
       {isFetching ? <Loader2 className='h-3 w-3 animate-spin' /> : <Sparkles size={12} />}
-      {isFetching ? 'Analyzing...' : hasEstimate ? 'Price Suggested' : 'AI Suggest Price'}
+      {isFetching
+        ? t('requests.analyzing')
+        : hasEstimate
+          ? t('requests.priceSuggested')
+          : t('requests.aiSuggestPrice')}
     </Button>
   );
 }
@@ -205,6 +222,8 @@ function AiPriceButton({
 // ─── Main view ────────────────────────────────────────────────────────────────
 
 const Requests = () => {
+  const t = useT();
+  const statusLabel = useStatusLabel();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<RequestStatus | undefined>(undefined);
@@ -295,7 +314,7 @@ const Requests = () => {
   useEffect(() => {
     if (!linkedId || (!linkedRequest && !linkedError)) return;
     if (linkedRequest) openDetail(linkedRequest);
-    else toast.error('That request could not be found.');
+    else toast.error(t('requests.notFound'));
     setLinkedId('');
     window.history.replaceState(null, '', window.location.pathname);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -315,12 +334,12 @@ const Requests = () => {
     if (type === 'delete') {
       deleteRequest.mutate(request._id, {
         onSuccess: () => {
-          toast.success('Request deleted');
+          toast.success(t('requests.deleted'));
           setConfirmAction(null);
           if (detailOpen && selectedRequest?._id === request._id) setDetailOpen(false);
         },
         onError: (err) => {
-          toast.error('Failed to delete request', { description: getApiErrorMessage(err) });
+          toast.error(t('requests.deleteFailed'), { description: getApiErrorMessage(err) });
           setConfirmAction(null);
         },
       });
@@ -329,8 +348,8 @@ const Requests = () => {
 
     if (type === 'accept') {
       if (!pricingValue || pricingValue <= 0) {
-        toast.error('Pricing required', {
-          description: 'Please set a valid price greater than 0 before accepting.',
+        toast.error(t('requests.pricingRequired'), {
+          description: t('requests.pricingRequiredDescription'),
         });
         setConfirmAction(null);
         return;
@@ -352,7 +371,7 @@ const Requests = () => {
       { id: request._id, input },
       {
         onSuccess: () => {
-          toast.success(`Request ${statusMap[type]}`);
+          toast.success(t(`requests.${statusMap[type]}`));
           if (
             (type === 'accept' || type === 'reject') &&
             chatRequest?._id === request._id &&
@@ -364,7 +383,7 @@ const Requests = () => {
           setDetailOpen(false);
         },
         onError: (err) => {
-          toast.error(`Failed to update request`, { description: getApiErrorMessage(err) });
+          toast.error(t('requests.updateFailed'), { description: getApiErrorMessage(err) });
           setConfirmAction(null);
         },
       }
@@ -373,25 +392,25 @@ const Requests = () => {
 
   const summaryCards = [
     {
-      title: 'Total',
+      title: t('requests.total'),
       value: statistics?.total ?? 0,
       icon: Inbox,
       gradient: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
     },
     {
-      title: 'Pending',
+      title: t('status.pending'),
       value: statistics?.pending ?? 0,
       icon: Clock,
       gradient: 'linear-gradient(135deg, rgb(245 158 11), rgb(251 191 36))',
     },
     {
-      title: 'Accepted',
+      title: t('status.accepted'),
       value: statistics?.accepted ?? 0,
       icon: CheckCircle2,
       gradient: 'linear-gradient(135deg, rgb(16 185 129), rgb(52 211 153))',
     },
     {
-      title: 'Rejected',
+      title: t('status.rejected'),
       value: statistics?.rejected ?? 0,
       icon: XCircle,
       gradient: 'linear-gradient(135deg, hsl(var(--destructive)), hsl(var(--destructive) / 0.7))',
@@ -401,10 +420,8 @@ const Requests = () => {
   return (
     <div className='space-y-6'>
       <div>
-        <h1 className='font-display text-2xl font-bold md:text-3xl'>Requests</h1>
-        <p className='text-sm text-muted-foreground'>
-          Manage incoming service requests from clients.
-        </p>
+        <h1 className='font-display text-2xl font-bold md:text-3xl'>{t('requests.title')}</h1>
+        <p className='text-sm text-muted-foreground'>{t('requests.subtitle')}</p>
       </div>
 
       {/* Summary cards */}
@@ -426,7 +443,7 @@ const Requests = () => {
                 ) : (
                   <>
                     <div
-                      className='absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground shadow-sm'
+                      className='absolute end-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground shadow-sm'
                       style={{ background: stat.gradient }}
                     >
                       <stat.icon size={20} />
@@ -445,14 +462,14 @@ const Requests = () => {
       <Card>
         <CardHeader className='flex flex-col gap-3'>
           <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-            <CardTitle className='text-base'>All Requests</CardTitle>
+            <CardTitle className='text-base'>{t('requests.allRequests')}</CardTitle>
             <div className='relative w-full sm:w-64'>
-              <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+              <Search className='absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
               <Input
-                placeholder='Search requests...'
+                placeholder={t('requests.search')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className='pl-9'
+                className='ps-9'
               />
             </div>
           </div>
@@ -461,7 +478,7 @@ const Requests = () => {
           <div className='flex flex-wrap gap-1.5'>
             {STATUS_TABS.map((tab) => (
               <button
-                key={tab.label}
+                key={tab.labelKey}
                 onClick={() => {
                   setStatusFilter(tab.value);
                   setPage(1);
@@ -472,7 +489,7 @@ const Requests = () => {
                     : 'border-border bg-transparent text-muted-foreground hover:border-primary/50 hover:text-foreground'
                 }`}
               >
-                {tab.label}
+                {t(tab.labelKey)}
               </button>
             ))}
           </div>
@@ -505,7 +522,7 @@ const Requests = () => {
                             variant='outline'
                             className={`text-xs ${statusStyles[req.status]}`}
                           >
-                            {req.status}
+                            {statusLabel(req.status)}
                           </Badge>
                           <EmailStatusBadge status={req.emailStatus} />
                         </div>
@@ -522,7 +539,7 @@ const Requests = () => {
                           className='flex-1 gap-1.5 lg:flex-none'
                           onClick={() => openDetail(req)}
                         >
-                          <Eye size={14} /> View
+                          <Eye size={14} /> {t('requests.view')}
                         </Button>
                         {canShowRequestChat(req.status) && (
                           <Button
@@ -534,7 +551,7 @@ const Requests = () => {
                               setChatOpen(true);
                             }}
                           >
-                            <MessageCircle size={14} /> Chat
+                            <MessageCircle size={14} /> {t('requests.chat')}
                           </Button>
                         )}
                         {req.status === 'pending' && (
@@ -544,7 +561,7 @@ const Requests = () => {
                             className='flex-1 gap-1.5 lg:flex-none'
                             onClick={() => setConfirmAction({ type: 'reject', request: req })}
                           >
-                            <Ban size={14} /> Reject
+                            <Ban size={14} /> {t('requests.reject')}
                           </Button>
                         )}
                       </div>
@@ -554,7 +571,7 @@ const Requests = () => {
 
                 {requests.length === 0 && (
                   <p className='py-8 text-center text-sm text-muted-foreground'>
-                    No requests found.
+                    {t('requests.none')}
                   </p>
                 )}
               </div>
@@ -575,15 +592,15 @@ const Requests = () => {
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
         <DialogContent className='max-h-[90vh] overflow-y-auto backdrop-blur-xl sm:max-w-lg'>
-          <DialogHeader className='flex-row flex-wrap items-center gap-2 space-y-0 pr-6'>
-            <DialogTitle>Request Details</DialogTitle>
+          <DialogHeader className='flex-row flex-wrap items-center gap-2 space-y-0 pe-6'>
+            <DialogTitle>{t('requests.details')}</DialogTitle>
             <EmailStatusBadge status={detailRequest?.emailStatus} />
           </DialogHeader>
           {detailRequest && (
             <div className='space-y-4'>
               <div className='grid gap-4 sm:grid-cols-2'>
                 <div>
-                  <p className='text-xs font-medium text-muted-foreground'>Client</p>
+                  <p className='text-xs font-medium text-muted-foreground'>{t('requests.client')}</p>
                   <p className='text-sm font-semibold'>{detailRequest.clientName}</p>
                   {detailRequest.clientPhone && (
                     <p className='text-xs text-muted-foreground'>{detailRequest.clientPhone}</p>
@@ -591,16 +608,16 @@ const Requests = () => {
                 </div>
                 <div className='flex flex-wrap gap-4'>
                   <div>
-                    <p className='text-xs font-medium text-muted-foreground'>Service</p>
+                    <p className='text-xs font-medium text-muted-foreground'>{t('requests.service')}</p>
                     <p className='text-sm font-semibold'>{detailRequest.service}</p>
                   </div>
                   <div>
-                    <p className='text-xs font-medium text-muted-foreground'>Status</p>
+                    <p className='text-xs font-medium text-muted-foreground'>{t('requests.status')}</p>
                     <Badge
                       variant='outline'
                       className={`mt-0.5 ${statusStyles[detailRequest.status]}`}
                     >
-                      {detailRequest.status}
+                      {statusLabel(detailRequest.status)}
                     </Badge>
                   </div>
                 </div>
@@ -617,7 +634,7 @@ const Requests = () => {
               {/* Date pickers */}
               <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
                 <div>
-                  <p className='text-xs font-medium text-muted-foreground mb-1'>Start Date</p>
+                  <p className='text-xs font-medium text-muted-foreground mb-1'>{t('requests.startDate')}</p>
                   <DatePicker
                     value={adjustedDate}
                     onChange={handleStartDateSelect}
@@ -628,7 +645,7 @@ const Requests = () => {
                   />
                 </div>
                 <div>
-                  <p className='text-xs font-medium text-muted-foreground mb-1'>End Date</p>
+                  <p className='text-xs font-medium text-muted-foreground mb-1'>{t('requests.endDate')}</p>
                   <DatePicker
                     value={adjustedEndDate}
                     onChange={setAdjustedEndDate}
@@ -644,7 +661,7 @@ const Requests = () => {
               <div className='rounded-lg border border-border p-3 space-y-2'>
                 <div className='flex flex-wrap items-center justify-between gap-2'>
                   <p className='flex items-center gap-1.5 text-xs font-semibold'>
-                    <Banknote size={14} className='text-primary' /> Pricing
+                    <Banknote size={14} className='text-primary' /> {t('requests.pricing')}
                     {detailRequest.status === 'pending' && (
                       <span className='text-destructive'>*</span>
                     )}
@@ -661,14 +678,14 @@ const Requests = () => {
                   <PriceInput
                     value={pricingValue}
                     onChange={setPricingValue}
-                    placeholder='Enter price'
+                    placeholder={t('requests.enterPrice')}
                     disabled={detailRequest.status !== 'pending'}
                     className='h-8 text-sm'
                   />
                 </div>
                 {detailRequest.status === 'pending' && !pricingValue && (
                   <p className='text-[10px] text-destructive'>
-                    Price is required before accepting.
+                    {t('requests.priceRequired')}
                   </p>
                 )}
               </div>
@@ -676,7 +693,7 @@ const Requests = () => {
               {/* Client message */}
               {detailRequest.message && (
                 <div>
-                  <p className='text-xs font-medium text-muted-foreground mb-1'>Message</p>
+                  <p className='text-xs font-medium text-muted-foreground mb-1'>{t('requests.message')}</p>
                   <div className='rounded-lg bg-muted/50 p-2.5 text-sm'>
                     {detailRequest.message}
                   </div>
@@ -695,7 +712,7 @@ const Requests = () => {
                       setChatOpen(true);
                     }}
                   >
-                    <MessageCircle size={14} /> Chat with Client
+                    <MessageCircle size={14} /> {t('requests.chatWithClient')}
                   </Button>
                 )}
                 {detailRequest.status === 'pending' && (
@@ -704,14 +721,14 @@ const Requests = () => {
                       className='w-full gap-1.5 bg-emerald-600 text-primary-foreground hover:bg-emerald-700 sm:flex-1'
                       onClick={() => setConfirmAction({ type: 'accept', request: detailRequest })}
                     >
-                      <CheckCircle2 size={14} /> Accept
+                      <CheckCircle2 size={14} /> {t('requests.accept')}
                     </Button>
                     <Button
                       variant='destructive'
                       className='w-full gap-1.5 sm:flex-1'
                       onClick={() => setConfirmAction({ type: 'reject', request: detailRequest })}
                     >
-                      <Ban size={14} /> Reject
+                      <Ban size={14} /> {t('requests.reject')}
                     </Button>
                   </>
                 )}
@@ -730,30 +747,30 @@ const Requests = () => {
         onOpenChange={(open) => !open && setConfirmAction(null)}
         title={
           confirmAction?.type === 'accept'
-            ? 'Accept this request?'
+            ? t('requests.confirmAcceptTitle')
             : confirmAction?.type === 'reject'
-            ? 'Reject this request?'
+            ? t('requests.confirmRejectTitle')
             : confirmAction?.type === 'cancel'
-            ? 'Cancel this request?'
-            : 'Delete this request?'
+            ? t('requests.confirmCancelTitle')
+            : t('requests.confirmDeleteTitle')
         }
         description={
           confirmAction?.type === 'accept'
-            ? 'This will confirm the booking. A client record and job will be created automatically.'
+            ? t('requests.confirmAccept')
             : confirmAction?.type === 'reject'
-            ? 'The client will not be onboarded. This action cannot be undone.'
+            ? t('requests.confirmReject')
             : confirmAction?.type === 'cancel'
-            ? 'This will cancel the request.'
-            : 'This will permanently remove the request.'
+            ? t('requests.confirmCancel')
+            : t('requests.confirmDelete')
         }
         confirmLabel={
           confirmAction?.type === 'accept'
-            ? 'Accept'
+            ? t('requests.accept')
             : confirmAction?.type === 'reject'
-            ? 'Reject'
+            ? t('requests.reject')
             : confirmAction?.type === 'cancel'
-            ? 'Cancel Request'
-            : 'Delete'
+            ? t('requests.cancelRequest')
+            : t('actions.delete')
         }
         variant={confirmAction?.type === 'accept' ? 'default' : 'destructive'}
         onConfirm={handleConfirmAction}

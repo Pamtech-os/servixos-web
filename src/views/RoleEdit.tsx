@@ -1,5 +1,12 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
+import {
+  permissionActionName,
+  permissionLabel,
+  permissionModuleDescription,
+  permissionModuleName,
+} from '@/common/auth/permission-labels';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Check, Loader2, Search, ShieldCheck } from 'lucide-react';
@@ -16,41 +23,11 @@ import { splitPermission } from '@/common/auth/permissions';
 import { useRole, usePermissions } from '@/hooks/queries/use-roles';
 import { useCreateRole, useUpdateRole } from '@/hooks/mutations/use-roles';
 
-// ─── Descriptions ─────────────────────────────────────────────────────────────
-
-const permissionGroupDescriptions: Record<string, string> = {
-  dashboard: 'Overview and business metrics',
-  clients: 'Client records and profile management',
-  invoices: 'Billing and invoice workflow',
-  jobs: 'Service job scheduling and updates',
-  contracts: 'Contract creation and maintenance',
-  roles: 'Role assignment and access controls',
-  payments: 'Payment processing and records',
-  employees: 'Employee management and access',
-  requests: 'Service request handling',
-  tasks: 'Task creation and assignment',
-  analytics: 'Business analytics and reports',
-  settings: 'Business configuration options',
-  schedule: 'Schedule management and calendar',
-  schedules: 'Schedule management and calendar',
-  time: 'Time tracking and clock management',
-  files: 'File storage and document management',
-};
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const toTitleCase = (value: string) =>
   value.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-const formatAction = (perm: string) => {
-  const { action } = splitPermission(perm);
-  return toTitleCase(action || perm);
-};
-
-const formatLabel = (perm: string) => {
-  const { module: group, action } = splitPermission(perm);
-  return `${toTitleCase(action)} ${toTitleCase(group)}`.trim();
-};
 
 // ─── Circular toggle ──────────────────────────────────────────────────────────
 
@@ -97,6 +74,7 @@ function CircleToggle({
 // ─── Main component ───────────────────────────────────────────────────────────
 
 const RoleEdit = () => {
+  const t = useT();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const id = params?.id ?? '';
@@ -140,14 +118,14 @@ const RoleEdit = () => {
         const filtered = perms.filter((perm) => {
           if (!q) return true;
           const { action = '' } = splitPermission(perm);
-          return `${group} ${action} ${toTitleCase(group)} ${toTitleCase(action)}`
+          return `${group} ${action} ${toTitleCase(group)} ${toTitleCase(action)} ${permissionLabel(perm, t)}`
             .toLowerCase()
             .includes(q);
         });
         return [group, filtered] as [string, string[]];
       })
       .filter(([, perms]) => perms.length > 0);
-  }, [permissionGroups, permissionQuery]);
+  }, [permissionGroups, permissionQuery, t]);
 
   const visiblePermissions = useMemo(
     () => filteredGroups.flatMap(([, perms]) => perms),
@@ -187,15 +165,15 @@ const RoleEdit = () => {
 
   const handleSave = () => {
     if (!roleName.trim()) {
-      setNameError('Role name is required');
+      setNameError(t('roles.nameRequired'));
       return;
     }
     if (roleName.trim().length > 60) {
-      setNameError('Role name cannot exceed 60 characters');
+      setNameError(t('roles.nameTooLong'));
       return;
     }
     if (selectedPermissions.length === 0) {
-      setPermissionError('Select at least one permission');
+      setPermissionError(t('roles.selectOne'));
       return;
     }
 
@@ -206,11 +184,11 @@ const RoleEdit = () => {
         { name, permissions: selectedPermissions },
         {
           onSuccess: () => {
-            toast.success('Role created', { description: `"${name}" has been created.` });
+            toast.success(t('roles.created'), { description: t('roles.createdBody', { name }) });
             router.push('/roles');
           },
           onError: (err) => {
-            toast.error('Failed to create role', { description: getApiErrorMessage(err) });
+            toast.error(t('roles.createFailed'), { description: getApiErrorMessage(err) });
           },
         },
       );
@@ -219,11 +197,11 @@ const RoleEdit = () => {
         { id, input: { name, permissions: selectedPermissions } },
         {
           onSuccess: () => {
-            toast.success('Role updated', { description: `"${name}" has been updated.` });
+            toast.success(t('roles.updated'), { description: t('roles.updatedBody', { name }) });
             router.push('/roles');
           },
           onError: (err) => {
-            toast.error('Failed to update role', { description: getApiErrorMessage(err) });
+            toast.error(t('roles.updateFailed'), { description: getApiErrorMessage(err) });
           },
         },
       );
@@ -231,10 +209,10 @@ const RoleEdit = () => {
   };
 
   const isLocked = !isNew && existingRole?.isOwnerRole;
-  const pageTitle = isNew ? 'Create Role' : 'Edit Role';
+  const pageTitle = isNew ? t('roles.create') : t('roles.editTitle');
   const pageSubtitle = isNew
-    ? 'Define a new role and configure its permissions.'
-    : 'Update the role name and permissions.';
+    ? t('roles.createSubtitle')
+    : t('roles.editSubtitle');
 
   // ─── Loading skeleton ────────────────────────────────────────────────────────
 
@@ -291,7 +269,7 @@ const RoleEdit = () => {
             onClick={() => router.push('/roles')}
             disabled={isSaving}
           >
-            Cancel
+            {t('roles.cancel')}
           </Button>
           <Button
             onClick={handleSave}
@@ -300,13 +278,13 @@ const RoleEdit = () => {
           >
             {isSaving ? (
               <>
-                <Loader2 size={15} className='mr-1.5 animate-spin' />
-                Saving...
+                <Loader2 size={15} className='me-1.5 animate-spin' />
+                {t('roles.saving')}
               </>
             ) : (
               <>
-                <Check size={15} className='mr-1.5' />
-                {isNew ? 'Create Role' : 'Update Role'}
+                <Check size={15} className='me-1.5' />
+                {isNew ? t('roles.create') : t('roles.update')}
               </>
             )}
           </Button>
@@ -316,11 +294,11 @@ const RoleEdit = () => {
       {/* Role name */}
       <div className='space-y-2'>
         <Label htmlFor='role-name' className='text-sm font-semibold'>
-          Role Name
+          {t('roles.nameLabel')}
         </Label>
         <Input
           id='role-name'
-          placeholder='e.g. Technician'
+          placeholder={t('roles.namePlaceholder')}
           value={roleName}
           onChange={(e) => {
             setRoleName(e.target.value);
@@ -332,7 +310,7 @@ const RoleEdit = () => {
         />
         {nameError && <p className='text-xs text-destructive'>{nameError}</p>}
         {isLocked && (
-          <p className='text-xs text-muted-foreground'>Owner role name and permissions are locked.</p>
+          <p className='text-xs text-muted-foreground'>{t('roles.locked')}</p>
         )}
       </div>
 
@@ -340,25 +318,28 @@ const RoleEdit = () => {
       <div className='space-y-4'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div>
-            <p className='text-sm font-semibold'>Permissions</p>
+            <p className='text-sm font-semibold'>{t('roles.permissions')}</p>
             <p className='text-xs text-muted-foreground'>
-              Choose what this role can access and modify.
+              {t('roles.permissionsHelp')}
             </p>
           </div>
           <Badge className='gradient-bg text-primary-foreground'>
-            {selectedPermissions.length} selected of {apiPermissions.length}
+            {t('roles.selectedOf', {
+              selected: selectedPermissions.length,
+              total: apiPermissions.length,
+            })}
           </Badge>
         </div>
 
         {/* Search + bulk actions */}
         <div className='flex flex-wrap items-center gap-2'>
           <div className='relative min-w-[220px] flex-1 sm:max-w-sm'>
-            <Search className='pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+            <Search className='pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
             <Input
               value={permissionQuery}
               onChange={(e) => setPermissionQuery(e.target.value)}
-              placeholder='Search permissions...'
-              className='pl-9'
+              placeholder={t('roles.search')}
+              className='ps-9'
               disabled={isLocked}
             />
           </div>
@@ -369,7 +350,7 @@ const RoleEdit = () => {
             onClick={selectAllVisible}
             disabled={isLocked || visiblePermissions.length === 0}
           >
-            Select visible
+            {t('roles.selectVisible')}
           </Button>
           <Button
             type='button'
@@ -378,7 +359,7 @@ const RoleEdit = () => {
             onClick={clearVisible}
             disabled={isLocked || visiblePermissions.length === 0}
           >
-            Clear visible
+            {t('roles.clearVisible')}
           </Button>
         </div>
 
@@ -387,7 +368,7 @@ const RoleEdit = () => {
         {/* Permission group grid */}
         {filteredGroups.length === 0 ? (
           <div className='rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground'>
-            No permissions match your search.
+            {t('roles.noMatch')}
           </div>
         ) : (
           <div className='grid gap-3 md:grid-cols-2'>
@@ -407,9 +388,9 @@ const RoleEdit = () => {
                   {/* Group header */}
                   <div className='flex items-start justify-between gap-3 border-b border-border px-4 py-3'>
                     <div className='min-w-0'>
-                      <p className='font-semibold leading-none'>{toTitleCase(group)}</p>
+                      <p className='font-semibold leading-none'>{permissionModuleName(group, t)}</p>
                       <p className='mt-1 text-xs text-muted-foreground'>
-                        {permissionGroupDescriptions[group] ?? 'Permission set'}
+                        {permissionModuleDescription(group, t) ?? t('roles.permissionSet')}
                       </p>
                     </div>
                     <div className='flex shrink-0 items-center gap-2'>
@@ -440,9 +421,9 @@ const RoleEdit = () => {
                           )}
                         >
                           <div className='min-w-0'>
-                            <p className='text-sm font-medium leading-none'>{formatAction(perm)}</p>
+                            <p className='text-sm font-medium leading-none'>{permissionActionName(perm, t)}</p>
                             <p className='mt-0.5 text-[11px] text-muted-foreground'>
-                              {formatLabel(perm)}
+                              {permissionLabel(perm, t)}
                             </p>
                           </div>
                           <CircleToggle
@@ -464,7 +445,7 @@ const RoleEdit = () => {
       {/* Bottom action bar */}
       <div className='flex justify-end gap-2 border-t border-border pt-6'>
         <Button variant='outline' onClick={() => router.push('/roles')} disabled={isSaving}>
-          Cancel
+          {t('roles.cancel')}
         </Button>
         <Button
           onClick={handleSave}
@@ -473,13 +454,13 @@ const RoleEdit = () => {
         >
           {isSaving ? (
             <>
-              <Loader2 size={15} className='mr-1.5 animate-spin' />
-              Saving...
+              <Loader2 size={15} className='me-1.5 animate-spin' />
+              {t('roles.saving')}
             </>
           ) : (
             <>
-              <Check size={15} className='mr-1.5' />
-              {isNew ? 'Create Role' : 'Update Role'}
+              <Check size={15} className='me-1.5' />
+              {isNew ? t('roles.create') : t('roles.update')}
             </>
           )}
         </Button>

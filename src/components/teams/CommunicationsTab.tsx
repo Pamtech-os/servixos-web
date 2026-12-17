@@ -335,7 +335,7 @@ const CommunicationsTab = () => {
           <div
             ref={chatScrollRef}
             onScroll={handleChatScroll}
-            className='flex-1 space-y-3 overflow-y-auto pr-1'
+            className='flex-1 space-y-3 overflow-y-auto pe-1'
           >
             {isFetchingNextPage && (
               <div className='flex justify-center py-2'>
@@ -549,7 +549,7 @@ const CommunicationsTab = () => {
             </Button>
             <Button onClick={handleCreateAnnouncement} disabled={createAnnouncement.isPending}>
               {createAnnouncement.isPending && (
-                <Loader2 size={14} className='mr-1.5 animate-spin' />
+                <Loader2 size={14} className='me-1.5 animate-spin' />
               )}
               Post Announcement
             </Button>

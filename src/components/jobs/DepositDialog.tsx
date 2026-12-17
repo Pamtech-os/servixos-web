@@ -30,6 +30,7 @@ import { useOpenInvoices } from '@/hooks/queries/use-invoices';
 import type { Job, PaymentMode } from '@/lib/api-client';
 import { useMoney } from '@/hooks/use-money';
 
+import { useT } from '@/i18n/I18nProvider';
 interface DepositDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,6 +39,7 @@ interface DepositDialogProps {
 
 export default function DepositDialog({ open, onOpenChange, job }: DepositDialogProps) {
   const money = useMoney();
+  const t = useT();
   const [depositAmount, setDepositAmount] = useState(0);
   const [depositMode, setDepositMode] = useState<PaymentMode>('bank_transfer');
   const [depositDate, setDepositDate] = useState<Date>(new Date());
@@ -61,11 +63,13 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
   const handleRecordDeposit = () => {
     if (!job) return;
     if (!depositInvoiceId) {
-      toast.error('Missing invoice', { description: 'Select the invoice this deposit pays.' });
+      toast.error(t('deposit.missingInvoice'), {
+        description: t('deposit.missingInvoiceDescription'),
+      });
       return;
     }
     if (depositAmount < 0.01) {
-      toast.error('Invalid amount', { description: 'Amount must be at least 0.01.' });
+      toast.error(t('deposit.invalidAmount'), { description: t('deposit.minAmount') });
       return;
     }
     createPayment.mutate(
@@ -79,14 +83,17 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
       },
       {
         onSuccess: () => {
-          toast.success('Deposit recorded', {
-            description: `${money.format(depositAmount)} deposit recorded for "${job.title}".`,
+          toast.success(t('deposit.recorded'), {
+            description: t('deposit.recordedDescription', {
+              amount: money.format(depositAmount),
+              title: job.title,
+            }),
           });
           onOpenChange(false);
           resetForm();
         },
         onError: (err) => {
-          toast.error('Failed to record deposit', { description: getApiErrorMessage(err) });
+          toast.error(t('deposit.failed'), { description: getApiErrorMessage(err) });
         },
       },
     );
@@ -102,15 +109,14 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
     >
       <DialogContent className='sm:max-w-sm'>
         <DialogHeader>
-          <DialogTitle>Record Deposit</DialogTitle>
+          <DialogTitle>{t('deposit.title')}</DialogTitle>
           <DialogDescription>
-            Record a deposit payment for &quot;{job?.title}&quot;. This will count toward the 50%
-            minimum required to start the job.
+            {t('deposit.description', { title: job?.title ?? '' })}
           </DialogDescription>
         </DialogHeader>
         <div className='space-y-4 py-2'>
           <div className='space-y-1.5'>
-            <Label>Invoice</Label>
+            <Label>{t('deposit.invoice')}</Label>
             <Select
               value={depositInvoiceId}
               onValueChange={setDepositInvoiceId}
@@ -120,10 +126,10 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
                 <SelectValue
                   placeholder={
                     invoicesLoading
-                      ? 'Loading invoices...'
+                      ? t('deposit.loadingInvoices')
                       : jobInvoices.length === 0
-                        ? 'No unpaid invoices for this job'
-                        : 'Select an invoice'
+                        ? t('deposit.noUnpaid')
+                        : t('deposit.selectInvoice')
                   }
                 />
               </SelectTrigger>
@@ -137,37 +143,37 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
             </Select>
             {!invoicesLoading && jobInvoices.length === 0 && (
               <p className='text-xs text-muted-foreground'>
-                Create an invoice for this job before recording a deposit.
+                {t('deposit.createInvoiceFirst')}
               </p>
             )}
           </div>
           <div className='space-y-1.5'>
-            <Label>Amount ({money.symbol})</Label>
+            <Label>{t('deposit.amount', { symbol: money.symbol })}</Label>
             <PriceInput value={depositAmount} onChange={setDepositAmount} placeholder='0' />
           </div>
           <div className='space-y-1.5'>
-            <Label>Payment Method</Label>
+            <Label>{t('deposit.method')}</Label>
             <Select value={depositMode} onValueChange={(v) => setDepositMode(v as PaymentMode)}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='bank_transfer'>Bank Transfer</SelectItem>
-                <SelectItem value='cash'>Cash</SelectItem>
-                <SelectItem value='credit_card'>Credit Card</SelectItem>
-                <SelectItem value='cheque'>Cheque</SelectItem>
-                <SelectItem value='mobile_money'>Mobile Money</SelectItem>
+                <SelectItem value='bank_transfer'>{t('paymentMethod.bank_transfer')}</SelectItem>
+                <SelectItem value='cash'>{t('paymentMethod.cash')}</SelectItem>
+                <SelectItem value='credit_card'>{t('paymentMethod.credit_card')}</SelectItem>
+                <SelectItem value='cheque'>{t('paymentMethod.cheque')}</SelectItem>
+                <SelectItem value='mobile_money'>{t('paymentMethod.mobile_money')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className='space-y-1.5'>
-            <Label>Date</Label>
+            <Label>{t('deposit.date')}</Label>
             <DatePicker value={depositDate} onChange={(d) => d && setDepositDate(d)} />
           </div>
           <div className='space-y-1.5'>
-            <Label>Notes</Label>
+            <Label>{t('deposit.notes')}</Label>
             <Textarea
-              placeholder='Optional notes'
+              placeholder={t('deposit.notesPlaceholder')}
               value={depositNotes}
               onChange={(e) => setDepositNotes(e.target.value)}
             />
@@ -175,14 +181,14 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
         </div>
         <DialogFooter>
           <Button variant='outline' onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             onClick={handleRecordDeposit}
             disabled={createPayment.isPending || !depositInvoiceId}
           >
-            {createPayment.isPending && <Loader2 size={14} className='mr-2 animate-spin' />}
-            Record Deposit
+            {createPayment.isPending && <Loader2 size={14} className='me-2 animate-spin' />}
+            {t('deposit.title')}
           </Button>
         </DialogFooter>
       </DialogContent>

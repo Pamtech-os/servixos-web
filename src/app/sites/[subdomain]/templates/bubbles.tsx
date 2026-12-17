@@ -69,12 +69,12 @@ export default function BubblesTemplate({ data }: { data: WebsitePublicData }) {
       <main className='overflow-x-hidden' style={{ background: `linear-gradient(180deg, ${p}0d 0%, #ffffff 40%, ${s}0d 100%)` }}>
         {/* ── HERO ── */}
         <section className='relative flex min-h-screen items-center overflow-hidden px-5 pb-32 pt-20'>
-          <div className='morph pointer-events-none absolute -left-32 top-10 h-96 w-96 opacity-25 blur-2xl' style={{ background: gradient }} aria-hidden='true' />
-          <div className='morph pointer-events-none absolute -right-20 bottom-20 h-80 w-80 opacity-20 blur-2xl' style={{ background: s, animationDelay: '-4s' }} aria-hidden='true' />
+          <div className='morph pointer-events-none absolute -start-32 top-10 h-96 w-96 opacity-25 blur-2xl' style={{ background: gradient }} aria-hidden='true' />
+          <div className='morph pointer-events-none absolute -end-20 bottom-20 h-80 w-80 opacity-20 blur-2xl' style={{ background: s, animationDelay: '-4s' }} aria-hidden='true' />
           <BubbleField colors={[p, s, '#7dd3fc']} count={22} />
 
           <div className={`relative z-10 mx-auto w-full ${m.hero.image ? 'grid max-w-6xl items-center gap-14 lg:grid-cols-2' : 'max-w-4xl text-center'}`}>
-            <div className={m.hero.image ? 'text-center lg:text-left' : ''}>
+            <div className={m.hero.image ? 'text-center lg:text-start' : ''}>
               <SpringIn>
                 <span
                   className='bob mb-7 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-bold shadow-lg'
@@ -143,7 +143,7 @@ export default function BubblesTemplate({ data }: { data: WebsitePublicData }) {
               {m.services.map((service, i) => (
                 <SpringIn key={service.name} delay={(i % 3) * 0.12} className='h-full'>
                   <div className='bub-card relative flex h-full flex-col overflow-hidden rounded-[2.5rem] border-2 bg-white p-7' style={{ borderColor: `${p}1f` }}>
-                    <div className='pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-10' style={{ background: gradient }} aria-hidden='true' />
+                    <div className='pointer-events-none absolute -end-10 -top-10 h-32 w-32 rounded-full opacity-10' style={{ background: gradient }} aria-hidden='true' />
                     {service.image ? (
                       <div className='-mx-3 -mt-3 mb-6 aspect-[4/3] overflow-hidden rounded-[2rem]' style={{ background: `${p}0d` }}>
                         <SiteImg image={service.image} className='h-full w-full' />
@@ -261,7 +261,7 @@ export default function BubblesTemplate({ data }: { data: WebsitePublicData }) {
                 <span className='flex h-12 w-12 items-center justify-center rounded-full font-extrabold text-white' style={{ background: gradient }}>
                   {m.testimonial.author.charAt(0)}
                 </span>
-                <span className='text-left'>
+                <span className='text-start'>
                   <span className='block font-extrabold text-gray-900'>{m.testimonial.author}</span>
                   <span className='block text-sm text-gray-500'>Verified Customer</span>
                 </span>
@@ -293,7 +293,7 @@ export default function BubblesTemplate({ data }: { data: WebsitePublicData }) {
                       <span className='flex h-11 w-11 items-center justify-center rounded-full bg-white/25'>
                         <Icon name={c.icon} className='h-5 w-5' />
                       </span>
-                      <span className='text-left'>
+                      <span className='text-start'>
                         <span className='block text-xs text-white/70'>{c.label}</span>
                         <span className='block text-sm font-bold'>{c.value}</span>
                       </span>

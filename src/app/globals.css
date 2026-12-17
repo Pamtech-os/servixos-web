@@ -114,7 +114,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display), sans-serif;
+    font-family: var(--font-display), var(--font-arabic), sans-serif;
   }
 }
 
@@ -178,4 +178,21 @@ html {
 .route-progress-indicator {
   animation: route-progress-sweep 1s linear infinite;
   will-change: transform;
+}
+
+/* Right-to-left: directional icons point the other way (lucide tags each svg) */
+[dir='rtl'] svg:is(
+    .lucide-chevron-right,
+    .lucide-chevron-left,
+    .lucide-chevrons-right,
+    .lucide-chevrons-left,
+    .lucide-arrow-right,
+    .lucide-arrow-left,
+    .lucide-arrow-up-right,
+    .lucide-move-right,
+    .lucide-send,
+    .lucide-log-out,
+    .lucide-log-in
+  ) {
+  transform: scaleX(-1);
 }

@@ -24,6 +24,20 @@ export class HttpError extends Error {
     this.statusText = statusText;
     this.body = body;
   }
+
+  /**
+   * The server's message in English, whatever language the user reads. Branch
+   * on this, never on `message`, which is shown to the user and translated.
+   */
+  get englishMessage(): string {
+    const english = (this.body as { englishMessage?: unknown } | null | undefined)?.englishMessage;
+    return typeof english === 'string' ? english : this.message;
+  }
+}
+
+/** The English server message of an error, for matching against known texts. */
+export function getApiErrorEnglish(error: unknown): string {
+  return error instanceof HttpError ? error.englishMessage : getApiErrorMessage(error);
 }
 
 function extractApiMessage(payload: unknown): string | undefined {

@@ -1,5 +1,6 @@
 'use client';
 
+import type { TranslationKey } from '@/i18n/translate';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import {
@@ -52,12 +53,18 @@ const JOIN_TIMEOUT_MS = 10_000;
 /** ICE restarts tried before a peer is shown as unreachable. */
 const MAX_ICE_RESTARTS = 2;
 /** How long a `disconnected` link may recover by itself before the initiator restarts ICE. */
+/** A server message (already translated) or a local one to translate on render. */
+export type CallError = { message: string } | { key: TranslationKey };
+
 const DISCONNECT_GRACE_MS = 4_000;
 
 /** Camera and mic if possible, else mic only, else nothing (listen-only). */
-async function acquireLocalMedia(): Promise<{ stream: MediaStream | null; warning: string | null }> {
+async function acquireLocalMedia(): Promise<{
+  stream: MediaStream | null;
+  warning: TranslationKey | null;
+}> {
   if (!navigator.mediaDevices?.getUserMedia) {
-    return { stream: null, warning: 'This browser cannot use a camera or microphone. You can still watch and listen.' };
+    return { stream: null, warning: 'call.noMedia' };
   }
   try {
     return { stream: await navigator.mediaDevices.getUserMedia({ audio: true, video: true }), warning: null };
@@ -65,12 +72,12 @@ async function acquireLocalMedia(): Promise<{ stream: MediaStream | null; warnin
     try {
       return {
         stream: await navigator.mediaDevices.getUserMedia({ audio: true }),
-        warning: 'No camera available, or access was blocked. You joined with audio only.',
+        warning: 'call.audioOnly',
       };
     } catch {
       return {
         stream: null,
-        warning: 'Camera and microphone access was blocked. You can still watch and listen.',
+        warning: 'call.mediaBlocked',
       };
     }
   }
@@ -89,8 +96,8 @@ export function useConferenceCall(callId: string) {
   const { businessId, isReady } = useBusinessAuth();
 
   const [phase, setPhase] = useState<CallPhase>('requesting-media');
-  const [error, setError] = useState<string | null>(null);
-  const [mediaWarning, setMediaWarning] = useState<string | null>(null);
+  const [error, setError] = useState<CallError | null>(null);
+  const [mediaWarning, setMediaWarning] = useState<TranslationKey | null>(null);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [peers, setPeers] = useState<Record<string, RemotePeer>>({});
   const [audioOn, setAudioOn] = useState(true);
@@ -298,7 +305,7 @@ export function useConferenceCall(callId: string) {
         // A refused join (ended, full) arrives as an `error` event; this covers a timeout.
         if (active) {
           setPhase((p) => (p === 'error' || p === 'ended' ? p : 'error'));
-          setError((e) => e ?? 'Could not join the call. Check your connection and try again.');
+          setError((e) => e ?? { key: 'call.joinError' });
         }
       }
     };
@@ -324,7 +331,7 @@ export function useConferenceCall(callId: string) {
       } catch {
         if (active) {
           setPhase('error');
-          setError('Could not connect to the call. Check your connection and try again.');
+          setError({ key: 'call.connectError' });
         }
         return;
       }
@@ -361,11 +368,11 @@ export function useConferenceCall(callId: string) {
         teardownRef.current?.();
       });
       socket.on('error', ({ message }: { message?: string }) => {
-        setError(message ?? 'Something went wrong in the call.');
+        setError(message ? { message } : { key: 'call.genericError' });
         setPhase((p) => (p === 'connecting' ? 'error' : p));
       });
       socket.on('connection_error', ({ message }: { message?: string }) => {
-        setError(message ?? 'Access denied');
+        setError(message ? { message } : { key: 'call.accessDenied' });
         setPhase('error');
       });
     }

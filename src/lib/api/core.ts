@@ -5,6 +5,7 @@ import { fetchJson, getApiErrorCode, HttpError } from '@/common/network/http-cli
 import { apiEvents } from '@/lib/api-events';
 import { tokenStore } from '@/lib/token-store';
 import type { PaginationMeta } from '@/lib/pagination';
+import { getRequestLanguage } from '@/i18n/request-language';
 
 // Always the real external API URL — used for request signing path extraction.
 // The server validates the signature against the path it receives, which is the real API path.
@@ -167,7 +168,7 @@ export async function hmacSha256Hex(payload: string, secret: string): Promise<st
 
 function isSignatureTokenError(err: HttpError): boolean {
   if (err.status !== 401) return false;
-  const message = err.message.toLowerCase();
+  const message = err.englishMessage.toLowerCase();
   if (!message) return true;
   if (message.includes('signature') || message.includes('client token')) return true;
   if (message.includes('invalid') && message.includes('token')) return true;
@@ -222,9 +223,11 @@ export async function requestEnvelope<T>({
   const bodyString = body === undefined ? undefined : JSON.stringify(body);
 
   const send = async (forceRefreshClientToken = false): Promise<ApiEnvelope<T>> => {
+    // The user's language, so API messages and errors come back translated
+    const baseHeaders = { 'Accept-Language': getRequestLanguage(), ...headers };
     const requestHeaders: Record<string, string> = skipSigning
-      ? { ...headers }
-      : { ...headers, ...(await buildSignedHeaders(method, path, body, forceRefreshClientToken)) };
+      ? baseHeaders
+      : { ...baseHeaders, ...(await buildSignedHeaders(method, path, body, forceRefreshClientToken)) };
 
     return fetchJson<ApiEnvelope<T>>(
       fetchUrl,

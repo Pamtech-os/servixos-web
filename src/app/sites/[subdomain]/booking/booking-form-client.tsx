@@ -151,7 +151,7 @@ export default function BookingFormClient({ data, subdomain, isPreview = false }
                   className='mb-1.5 block text-sm font-medium text-gray-700'
                 >
                   {field.label}
-                  {field.required && <span className='ml-1 text-red-500'>*</span>}
+                  {field.required && <span className='ms-1 text-red-500'>*</span>}
                 </label>
 
                 {inputType === 'textarea' ? (
