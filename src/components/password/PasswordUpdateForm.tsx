@@ -10,6 +10,7 @@ import SuggestPasswordButton from '@/components/SuggestPasswordButton';
 import { HttpError } from '@/common/network/http-client';
 import { useUpdatePasswordMutation } from '@/hooks/mutations/use-settings';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/I18nProvider';
 
 interface PasswordForm {
   currentPassword: string;
@@ -30,9 +31,10 @@ interface PasswordUpdateFormProps {
 const PasswordUpdateForm = ({
   onUpdated,
   stacked = false,
-  submitLabel = 'Update Password',
+  submitLabel,
   secondaryAction,
 }: PasswordUpdateFormProps) => {
+  const t = useT();
   const passwordMutation = useUpdatePasswordMutation();
   const {
     register,
@@ -40,6 +42,7 @@ const PasswordUpdateForm = ({
     reset,
     setError,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<PasswordForm>({
     defaultValues: {
@@ -52,26 +55,19 @@ const PasswordUpdateForm = ({
   const onSubmit = handleSubmit(async (values) => {
     try {
       await passwordMutation.mutateAsync(values);
-      toast.success('Password updated');
+      toast.success(t('settings.password.updated'));
       reset();
       onUpdated?.();
     } catch (err) {
+      // The API message is already in the user's language; place it by status,
+      // never by matching English words
       const msg = err instanceof Error ? err.message : '';
-      const isWrongPassword =
-        (err instanceof HttpError && err.status === 401) || msg.toLowerCase().includes('incorrect');
-
-      if (isWrongPassword) {
-        setError('currentPassword', {
-          message: 'Current password is incorrect',
-        });
-      } else if (
-        ['uppercase', 'number', 'characters', 'too common'].some((part) => msg.includes(part))
-      ) {
+      if (err instanceof HttpError && err.status === 401) {
+        setError('currentPassword', { message: t('settings.password.wrongCurrent') });
+      } else if (err instanceof HttpError && err.status === 400 && msg) {
         setError('newPassword', { message: msg });
-      } else if (msg.toLowerCase().includes('match')) {
-        setError('confirmPassword', { message: msg });
       } else {
-        toast.error(msg || 'Failed to update password');
+        toast.error(msg || t('settings.password.failed'));
       }
     }
   });
@@ -84,12 +80,12 @@ const PasswordUpdateForm = ({
   return (
     <form onSubmit={onSubmit} className='space-y-4'>
       <div className='space-y-2'>
-        <Label htmlFor='current-pw'>Current Password</Label>
+        <Label htmlFor='current-pw'>{t('settings.password.current')}</Label>
         <PasswordInput
           id='current-pw'
           autoComplete='current-password'
           {...register('currentPassword', {
-            required: 'Current password is required',
+            required: t('settings.password.currentRequired'),
           })}
         />
         {errors.currentPassword && (
@@ -99,7 +95,7 @@ const PasswordUpdateForm = ({
       <div className={cn('grid gap-4', !stacked && 'sm:grid-cols-2')}>
         <div className='space-y-2'>
           <div className='flex items-center justify-between gap-2'>
-            <Label htmlFor='new-pw'>New Password</Label>
+            <Label htmlFor='new-pw'>{t('settings.password.new')}</Label>
             <SuggestPasswordButton
               onSuggest={applySuggestion}
               disabled={passwordMutation.isPending}
@@ -109,7 +105,7 @@ const PasswordUpdateForm = ({
             id='new-pw'
             autoComplete='new-password'
             {...register('newPassword', {
-              required: 'New password is required',
+              required: t('settings.password.newRequired'),
             })}
           />
           {errors.newPassword && (
@@ -117,12 +113,14 @@ const PasswordUpdateForm = ({
           )}
         </div>
         <div className='space-y-2'>
-          <Label htmlFor='confirm-pw'>Confirm Password</Label>
+          <Label htmlFor='confirm-pw'>{t('settings.password.confirm')}</Label>
           <PasswordInput
             id='confirm-pw'
             autoComplete='new-password'
             {...register('confirmPassword', {
-              required: 'Please confirm your password',
+              required: t('settings.password.confirmRequired'),
+              validate: (value) =>
+                value === getValues('newPassword') || t('settings.password.mismatch'),
             })}
           />
           {errors.confirmPassword && (
@@ -133,8 +131,8 @@ const PasswordUpdateForm = ({
       <div className='flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
         {secondaryAction}
         <Button type='submit' className='w-full sm:w-auto' disabled={passwordMutation.isPending}>
-          {passwordMutation.isPending && <Loader2 size={14} className='mr-2 animate-spin' />}
-          {submitLabel}
+          {passwordMutation.isPending && <Loader2 size={14} className='me-2 animate-spin' />}
+          {submitLabel ?? t('settings.password.submit')}
         </Button>
       </div>
     </form>

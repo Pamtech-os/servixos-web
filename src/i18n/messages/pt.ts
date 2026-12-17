@@ -2064,4 +2064,15 @@ export const PT_MESSAGES: Messages = {
     registration: 'Enviou o número de registro da empresa',
     preview: 'Gerou a prévia do site',
   },
+  passwordReminder: {
+    title: 'Hora de atualizar sua senha',
+    body: 'Você a alterou pela última vez em {changed}. Defina uma nova. Depois de {force}, será preciso atualizá-la para continuar usando o ServixOS.',
+    updateNow: 'Atualizar agora',
+    remindLater: 'Lembrar mais tarde',
+    snoozeFailed: 'Não foi possível adiar o lembrete',
+    gateTitle: 'Atualize sua senha',
+    gateTitleNamed: '{name}, atualize sua senha',
+    gateBody: 'Sua senha tem mais de um mês. Defina uma nova para continuar usando o ServixOS.',
+    gateSubmit: 'Atualizar senha',
+  },
 };

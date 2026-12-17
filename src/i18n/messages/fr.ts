@@ -2087,4 +2087,16 @@ export const FR_MESSAGES: Messages = {
     registration: "A soumis le numéro d'immatriculation",
     preview: "A généré l'aperçu du site",
   },
+  passwordReminder: {
+    title: 'Il est temps de changer votre mot de passe',
+    body: "Vous l'avez modifié pour la dernière fois le {changed}. Veuillez en définir un nouveau. Après le {force}, vous devrez le mettre à jour pour continuer à utiliser ServixOS.",
+    updateNow: 'Mettre à jour',
+    remindLater: 'Me le rappeler plus tard',
+    snoozeFailed: 'Impossible de reporter le rappel',
+    gateTitle: 'Mettez à jour votre mot de passe',
+    gateTitleNamed: '{name}, mettez à jour votre mot de passe',
+    gateBody:
+      "Votre mot de passe a plus d'un mois. Définissez-en un nouveau pour continuer à utiliser ServixOS.",
+    gateSubmit: 'Mettre à jour le mot de passe',
+  },
 };

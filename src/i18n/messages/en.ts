@@ -2060,6 +2060,17 @@ export const EN_MESSAGES = {
     registration: 'Submitted the business registration number',
     preview: 'Generated the website preview',
   },
+  passwordReminder: {
+    title: 'Time to update your password',
+    body: "You last changed it on {changed}. Please set a new one. After {force} you'll need to update it before you can keep using ServixOS.",
+    updateNow: 'Update now',
+    remindLater: 'Remind me later',
+    snoozeFailed: 'Could not snooze the reminder',
+    gateTitle: 'Update your password',
+    gateTitleNamed: '{name}, update your password',
+    gateBody: 'Your password is more than a month old. Set a new one to keep using ServixOS.',
+    gateSubmit: 'Update password',
+  },
 };
 
 type Stringify<T> = {

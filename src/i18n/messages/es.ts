@@ -2074,4 +2074,15 @@ export const ES_MESSAGES: Messages = {
     registration: 'Envió el número de registro mercantil',
     preview: 'Generó la vista previa del sitio web',
   },
+  passwordReminder: {
+    title: 'Es hora de actualizar tu contraseña',
+    body: 'La cambiaste por última vez el {changed}. Define una nueva. Después del {force} tendrás que actualizarla para seguir usando ServixOS.',
+    updateNow: 'Actualizar ahora',
+    remindLater: 'Recordármelo más tarde',
+    snoozeFailed: 'No se pudo posponer el recordatorio',
+    gateTitle: 'Actualiza tu contraseña',
+    gateTitleNamed: '{name}, actualiza tu contraseña',
+    gateBody: 'Tu contraseña tiene más de un mes. Define una nueva para seguir usando ServixOS.',
+    gateSubmit: 'Actualizar contraseña',
+  },
 };

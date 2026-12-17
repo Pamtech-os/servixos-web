@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { KeyRound, LogOut } from 'lucide-react';
 import PasswordUpdateForm from '@/components/password/PasswordUpdateForm';
 import { useAuth } from '@/contexts/AuthContext';
+import { useT } from '@/i18n/I18nProvider';
 
 /**
  * Replaces the portal once a password is past its monthly update grace
@@ -13,6 +14,7 @@ import { useAuth } from '@/contexts/AuthContext';
 const PasswordUpdateGate = () => {
   const router = useRouter();
   const { auth, logout } = useAuth();
+  const t = useT();
   const firstName = auth.user?.firstName ?? null;
 
   const handleLogout = () => {
@@ -35,13 +37,13 @@ const PasswordUpdateGate = () => {
             <KeyRound size={26} />
           </span>
           <h1 id='password-gate-title' className='font-display text-xl font-bold'>
-            {firstName ? `${firstName}, update your password` : 'Update your password'}
+            {firstName
+              ? t('passwordReminder.gateTitleNamed', { name: firstName })
+              : t('passwordReminder.gateTitle')}
           </h1>
-          <p className='text-sm text-muted-foreground'>
-            Your password is more than a month old. Set a new one to keep using ServixOS.
-          </p>
+          <p className='text-sm text-muted-foreground'>{t('passwordReminder.gateBody')}</p>
         </div>
-        <PasswordUpdateForm stacked submitLabel='Update password' />
+        <PasswordUpdateForm stacked submitLabel={t('passwordReminder.gateSubmit')} />
         <div className='flex justify-center'>
           <button
             type='button'
@@ -49,7 +51,7 @@ const PasswordUpdateGate = () => {
             className='inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
           >
             <LogOut size={13} />
-            Sign out
+            {t('sidebar.signOut')}
           </button>
         </div>
       </motion.div>
