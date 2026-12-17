@@ -1,5 +1,6 @@
 'use client';
 
+import { useSafeT } from '@/i18n/I18nProvider';
 import { useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -8,6 +9,7 @@ import { Compass, Home, ArrowLeft, Search, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const NotFound = () => {
+  const t = useSafeT();
   const pathname = usePathname() ?? '';
   const router = useRouter();
 
@@ -99,7 +101,7 @@ const NotFound = () => {
             transition={{ delay: 0.35, duration: 0.5 }}
             className='mt-6 text-2xl font-semibold text-foreground md:text-3xl'
           >
-            Lost in space
+            {t('errorPage.lost')}
           </motion.h2>
 
           <motion.p
@@ -108,8 +110,7 @@ const NotFound = () => {
             transition={{ delay: 0.45, duration: 0.5 }}
             className='mx-auto mt-3 max-w-md text-base text-muted-foreground'
           >
-            The page you&apos;re looking for has drifted off the map. Let&apos;s get you back on
-            track.
+            {t('errorPage.lostBody')}
           </motion.p>
 
           <motion.div
@@ -130,12 +131,12 @@ const NotFound = () => {
           >
             <Button variant='outline' size='lg' onClick={() => router.back()} className='w-full sm:w-auto'>
               <ArrowLeft className='h-4 w-4' />
-              Go back
+              {t('errorPage.goBack')}
             </Button>
             <Button asChild size='lg' className='w-full gradient-bg hover:opacity-90 sm:w-auto'>
               <Link href='/dashboard'>
                 <Home className='h-4 w-4' />
-                Back to dashboard
+                {t('errorPage.backDashboard')}
               </Link>
             </Button>
           </motion.div>

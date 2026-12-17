@@ -1693,6 +1693,28 @@ export const EN_MESSAGES = {
     completeTitle: 'Complete your payment',
     amountDue: 'Amount due: {amount}',
   },
+  clockHistory: {
+    unknownRole: 'Unknown role',
+    notFound: 'Employee not found.',
+    backToTeams: 'Back to Teams',
+    title: 'Clock History',
+    none: 'No clock history found.',
+    total: '{duration} total',
+  },
+  errorPage: {
+    title: 'Something went wrong',
+    body: 'An unexpected error occurred while processing your request. Our team has been notified. Please try again in a moment.',
+    loadBody: 'An unexpected error occurred while loading this page. Please try again.',
+    reference: 'Reference: {ref}',
+    code: 'Error {code}',
+    dashboard: 'Dashboard',
+    tryAgain: 'Try again',
+    support: 'Contact support',
+    lost: 'Lost in space',
+    lostBody: "The page you're looking for has drifted off the map. Let's get you back on track.",
+    goBack: 'Go back',
+    backDashboard: 'Back to dashboard',
+  },
 };
 
 type Stringify<T> = {

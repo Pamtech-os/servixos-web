@@ -136,3 +136,14 @@ export function useI18n(): I18nContextValue {
 export function useT(): I18nContextValue['t'] {
   return useI18n().t;
 }
+
+const englishT: I18nContextValue['t'] = (key, values) =>
+  translate(EN_MESSAGES, EN_MESSAGES, key, values);
+
+/**
+ * Like useT, but falls back to English outside the provider, for error
+ * screens that may render after the providers themselves failed.
+ */
+export function useSafeT(): I18nContextValue['t'] {
+  return useContext(I18nContext)?.t ?? englishT;
+}

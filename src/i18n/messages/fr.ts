@@ -1713,4 +1713,28 @@ export const FR_MESSAGES: Messages = {
     completeTitle: 'Finalisez votre paiement',
     amountDue: 'Montant dû : {amount}',
   },
+  clockHistory: {
+    unknownRole: 'Rôle inconnu',
+    notFound: 'Employé introuvable.',
+    backToTeams: "Retour à l'équipe",
+    title: 'Historique de pointage',
+    none: 'Aucun historique de pointage.',
+    total: '{duration} au total',
+  },
+  errorPage: {
+    title: "Une erreur s'est produite",
+    body: "Une erreur inattendue s'est produite. Notre équipe a été prévenue. Veuillez réessayer dans un instant.",
+    loadBody:
+      "Une erreur inattendue s'est produite au chargement de cette page. Veuillez réessayer.",
+    reference: 'Référence : {ref}',
+    code: 'Erreur {code}',
+    dashboard: 'Tableau de bord',
+    tryAgain: 'Réessayer',
+    support: 'Contacter le support',
+    lost: "Perdu dans l'espace",
+    lostBody:
+      'La page que vous cherchez a dérivé hors de la carte. Remettons-vous sur la bonne voie.',
+    goBack: 'Retour',
+    backDashboard: 'Retour au tableau de bord',
+  },
 };

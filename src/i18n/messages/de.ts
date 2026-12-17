@@ -1714,4 +1714,27 @@ export const DE_MESSAGES: Messages = {
     completeTitle: 'Schließe deine Zahlung ab',
     amountDue: 'Fälliger Betrag: {amount}',
   },
+  clockHistory: {
+    unknownRole: 'Unbekannte Rolle',
+    notFound: 'Mitarbeiter nicht gefunden.',
+    backToTeams: 'Zurück zu Teams',
+    title: 'Stempelverlauf',
+    none: 'Kein Stempelverlauf gefunden.',
+    total: '{duration} gesamt',
+  },
+  errorPage: {
+    title: 'Etwas ist schiefgelaufen',
+    body: 'Ein unerwarteter Fehler ist aufgetreten. Unser Team wurde benachrichtigt. Bitte versuche es gleich noch einmal.',
+    loadBody:
+      'Beim Laden dieser Seite ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+    reference: 'Referenz: {ref}',
+    code: 'Fehler {code}',
+    dashboard: 'Dashboard',
+    tryAgain: 'Erneut versuchen',
+    support: 'Support kontaktieren',
+    lost: 'Im All verloren',
+    lostBody: 'Die gesuchte Seite ist von der Karte verschwunden. Wir bringen dich zurück.',
+    goBack: 'Zurück',
+    backDashboard: 'Zurück zum Dashboard',
+  },
 };
