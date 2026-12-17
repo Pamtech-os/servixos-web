@@ -1672,6 +1672,27 @@ export const EN_MESSAGES = {
     f_website_custom_domain: 'Custom website domain',
     f_ai_advisor: 'AI advisor',
   },
+  card: {
+    setupFailed: 'Card setup failed. Please try again.',
+    paymentFailed: 'Payment failed. Please try again.',
+    cardNumber: 'Card number',
+    expiry: 'Expiry date',
+    cancel: 'Cancel',
+    processing: 'Processing...',
+    payAmount: 'Pay {amount}',
+    saveCard: 'Save card',
+    secured: 'Secured by Stripe — your card details are never stored on our servers.',
+    addMethod: 'Add payment method',
+    completePayment: 'Complete payment',
+    setupSr: 'Securely save your card to activate your subscription.',
+    paymentSr: 'Confirm payment to restore your account access.',
+    close: 'Close',
+    addCard: 'Add card',
+    payNow: 'Pay now',
+    saveMethodTitle: 'Save your payment method',
+    completeTitle: 'Complete your payment',
+    amountDue: 'Amount due: {amount}',
+  },
 };
 
 type Stringify<T> = {

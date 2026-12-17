@@ -1,5 +1,7 @@
 'use client';
 
+import { useI18n } from '@/i18n/I18nProvider';
+import { rich } from '@/i18n/rich';
 import { useState, useCallback, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { loadStripe, type StripeElementsOptions } from '@stripe/stripe-js';
@@ -99,6 +101,7 @@ const InnerForm = ({
   onSuccess,
   onClose,
 }: InnerFormProps) => {
+  const { t, language } = useI18n();
   const stripe = useStripe();
   const elements = useElements();
   const stripeStyle = useStripeElementStyle();
@@ -108,7 +111,7 @@ const InnerForm = ({
 
   const formattedAmount =
     amountCents != null
-      ? new Intl.NumberFormat('en-US', {
+      ? new Intl.NumberFormat(language, {
           style: 'currency',
           currency,
           minimumFractionDigits: 2,
@@ -134,7 +137,7 @@ const InnerForm = ({
             payment_method: { card: cardNumber },
           });
           if (stripeErr) {
-            setError(stripeErr.message ?? 'Card setup failed. Please try again.');
+            setError(stripeErr.message ?? t('card.setupFailed'));
           } else {
             onSuccess(
               typeof setupIntent.payment_method === 'string'
@@ -153,7 +156,7 @@ const InnerForm = ({
             : await stripe.handleNextAction({ clientSecret });
           const { error: stripeErr, paymentIntent } = confirmResult;
           if (stripeErr) {
-            setError(stripeErr.message ?? 'Payment failed. Please try again.');
+            setError(stripeErr.message ?? t('card.paymentFailed'));
           } else if (paymentIntent?.status === 'succeeded' || paymentIntent?.status === 'processing') {
             onSuccess();
           }
@@ -162,19 +165,19 @@ const InnerForm = ({
         setIsPending(false);
       }
     },
-    [stripe, elements, mode, clientSecret, paymentMethodId, onSuccess]
+    [stripe, elements, mode, clientSecret, paymentMethodId, onSuccess, t]
   );
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className='space-y-4'>
       {mode === 'setup' && (
         <>
-          <StripeField label='Card number'>
+          <StripeField label={t('card.cardNumber')}>
             <CardNumberElement options={stripeStyle} />
           </StripeField>
 
           <div className='grid grid-cols-2 gap-3'>
-            <StripeField label='Expiry date'>
+            <StripeField label={t('card.expiry')}>
               <CardExpiryElement options={stripeStyle} />
             </StripeField>
             <StripeField label='CVC'>
@@ -202,7 +205,7 @@ const InnerForm = ({
           disabled={isPending}
           className='sm:flex-1'
         >
-          Cancel
+          {t('card.cancel')}
         </Button>
         <Button
           type='submit'
@@ -216,10 +219,10 @@ const InnerForm = ({
               <CreditCard className='h-4 w-4' />
             )}
             {isPending
-              ? 'Processing...'
+              ? t('card.processing')
               : mode === 'payment' && formattedAmount
-              ? `Pay ${formattedAmount}`
-              : 'Save card'}
+              ? t('card.payAmount', { amount: formattedAmount })
+              : t('card.saveCard')}
             {!isPending && (
               <motion.span
                 animate={{ x: [0, 4, 0] }}
@@ -245,7 +248,7 @@ const InnerForm = ({
 
       <div className='flex items-center justify-center gap-1.5 text-xs text-muted-foreground'>
         <Lock className='h-3 w-3' />
-        Secured by Stripe — your card details are never stored on our servers.
+        {t('card.secured')}
       </div>
     </form>
   );
@@ -274,8 +277,10 @@ const StripeCardModal = ({
   paymentMethodId,
   onSuccess,
 }: StripeCardModalProps) => {
+  const { t, language } = useI18n();
   const elementsOptions: StripeElementsOptions = {
     clientSecret,
+    locale: language,
     appearance: { theme: 'none' as unknown as 'stripe' },
   };
 
@@ -283,12 +288,12 @@ const StripeCardModal = ({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className='overflow-hidden border-0 bg-transparent p-0 shadow-none max-w-[440px] [&>button]:hidden'>
         <DialogTitle className='sr-only'>
-          {mode === 'setup' ? 'Add payment method' : 'Complete payment'}
+          {mode === 'setup' ? t('card.addMethod') : t('card.completePayment')}
         </DialogTitle>
         <DialogDescription className='sr-only'>
           {mode === 'setup'
-            ? 'Securely save your card to activate your subscription.'
-            : 'Confirm payment to restore your account access.'}
+            ? t('card.setupSr')
+            : t('card.paymentSr')}
         </DialogDescription>
 
         <AnimatePresence>
@@ -316,7 +321,7 @@ const StripeCardModal = ({
                 <button
                   onClick={onClose}
                   className='absolute end-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-border/50 bg-background/60 text-muted-foreground backdrop-blur-md transition-all hover:scale-110 hover:bg-background/90 hover:text-foreground'
-                  aria-label='Close'
+                  aria-label={t('card.close')}
                 >
                   <X className='h-4 w-4' />
                 </button>
@@ -327,22 +332,25 @@ const StripeCardModal = ({
                       <CreditCard className='h-4 w-4 text-white' />
                     </div>
                     <span className='text-xs font-semibold text-primary'>
-                      {mode === 'setup' ? 'Add card' : 'Pay now'}
+                      {mode === 'setup' ? t('card.addCard') : t('card.payNow')}
                     </span>
                   </div>
                   <h2 className='text-xl font-bold tracking-tight'>
-                    {mode === 'setup' ? 'Save your payment method' : 'Complete your payment'}
+                    {mode === 'setup' ? t('card.saveMethodTitle') : t('card.completeTitle')}
                   </h2>
                   {amountCents != null && mode === 'payment' && (
                     <p className='mt-1 text-sm text-muted-foreground'>
-                      Amount due:{' '}
+                      {rich(t('card.amountDue'), {
+                        amount: (
                       <strong className='text-foreground'>
-                        {new Intl.NumberFormat('en-US', {
+                        {new Intl.NumberFormat(language, {
                           style: 'currency',
                           currency: currency ?? 'usd',
                           minimumFractionDigits: 2,
                         }).format(fromMinorUnits(amountCents, currency ?? 'usd'))}
                       </strong>
+                        ),
+                      })}
                     </p>
                   )}
                 </div>
@@ -350,7 +358,7 @@ const StripeCardModal = ({
 
               <div className='px-7 pb-7'>
                 {clientSecret && (
-                  <Elements stripe={stripePromise} options={elementsOptions}>
+                  <Elements key={language} stripe={stripePromise} options={elementsOptions}>
                     <InnerForm
                       mode={mode}
                       clientSecret={clientSecret}
