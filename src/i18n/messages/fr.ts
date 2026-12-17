@@ -1736,6 +1736,7 @@ export const FR_MESSAGES: Messages = {
       'La page que vous cherchez a dérivé hors de la carte. Remettons-vous sur la bonne voie.',
     goBack: 'Retour',
     backDashboard: 'Retour au tableau de bord',
+    retryBody: "Une erreur inattendue s'est produite. Vous pouvez réessayer ou actualiser la page.",
   },
   reviews: {
     outOf5: 'sur 5',

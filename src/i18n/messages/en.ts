@@ -1714,6 +1714,7 @@ export const EN_MESSAGES = {
     lostBody: "The page you're looking for has drifted off the map. Let's get you back on track.",
     goBack: 'Go back',
     backDashboard: 'Back to dashboard',
+    retryBody: 'An unexpected error occurred. You can try again or refresh the page.',
   },
   reviews: {
     outOf5: 'out of 5',

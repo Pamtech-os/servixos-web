@@ -1684,6 +1684,7 @@ export const AR_MESSAGES: Messages = {
     lostBody: 'الصفحة التي تبحث عنها خرجت عن الخريطة. لنعدك إلى المسار الصحيح.',
     goBack: 'رجوع',
     backDashboard: 'العودة إلى لوحة التحكم',
+    retryBody: 'حدث خطأ غير متوقع. يمكنك المحاولة مجددًا أو تحديث الصفحة.',
   },
   reviews: {
     outOf5: 'من 5',

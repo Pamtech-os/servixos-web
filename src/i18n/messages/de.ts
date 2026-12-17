@@ -1736,6 +1736,8 @@ export const DE_MESSAGES: Messages = {
     lostBody: 'Die gesuchte Seite ist von der Karte verschwunden. Wir bringen dich zurück.',
     goBack: 'Zurück',
     backDashboard: 'Zurück zum Dashboard',
+    retryBody:
+      'Ein unerwarteter Fehler ist aufgetreten. Versuche es erneut oder lade die Seite neu.',
   },
   reviews: {
     outOf5: 'von 5',

@@ -1726,6 +1726,7 @@ export const ES_MESSAGES: Messages = {
     lostBody: 'La página que buscas se ha salido del mapa. Volvamos al buen camino.',
     goBack: 'Volver',
     backDashboard: 'Volver al panel',
+    retryBody: 'Se produjo un error inesperado. Puedes intentarlo de nuevo o actualizar la página.',
   },
   reviews: {
     outOf5: 'de 5',
