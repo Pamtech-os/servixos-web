@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/i18n/I18nProvider';
 import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import { Eye, MousePointerClick, TrendingUp, Target, Info } from 'lucide-react';
@@ -11,57 +12,62 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 const TrafficChart = dynamic(() => import('@/components/charts/TrafficChart'), { ssr: false });
 import { useAnalyticsTraffic } from '@/hooks/queries/use-analytics';
 
-function formatChartDate(dateStr: string): string {
-  const [, month, day] = dateStr.split('-');
-  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return `${monthNames[parseInt(month, 10) - 1]} ${parseInt(day, 10)}`;
+function formatChartDate(dateStr: string, language: string): string {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return new Intl.DateTimeFormat(language, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(year, month - 1, day))
+  );
 }
 
 const Analytics = () => {
+  const { t, language } = useI18n();
   const { data, isPending } = useAnalyticsTraffic();
 
   const stats = data?.stats;
   const trafficData = (data?.trafficData ?? []).map((d) => ({
     ...d,
-    date: formatChartDate(d.date),
+    date: formatChartDate(d.date, language),
   }));
   const topPages = data?.topPages ?? [];
   const hasTrafficData = trafficData.some((d) => d.pageViews > 0);
 
   const statCards = [
     {
-      title: 'Total Visitors',
-      value: stats != null ? stats.totalVisitors.toLocaleString() : '—',
+      title: t('analytics.visitors'),
+      value: stats != null ? stats.totalVisitors.toLocaleString(language) : '—',
       icon: Eye,
       iconGradient: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
     },
     {
-      title: 'Page Views',
-      value: stats != null ? stats.totalPageViews.toLocaleString() : '—',
+      title: t('analytics.pageViews'),
+      value: stats != null ? stats.totalPageViews.toLocaleString(language) : '—',
       icon: MousePointerClick,
       iconGradient: 'linear-gradient(135deg, hsl(var(--secondary)), hsl(var(--primary)))',
     },
     {
-      title: 'Daily Average',
-      value: stats != null ? Math.round(stats.dailyAverage).toLocaleString() : '—',
+      title: t('analytics.dailyAvg'),
+      value: stats != null ? Math.round(stats.dailyAverage).toLocaleString(language) : '—',
       icon: TrendingUp,
       iconGradient: 'linear-gradient(135deg, hsl(var(--accent)), hsl(var(--primary)))',
     },
     {
-      title: 'Conversion Rate',
-      value: stats != null ? `${stats.conversionRate.toFixed(2)}%` : '—',
+      title: t('analytics.conversion'),
+      value: stats != null ? new Intl.NumberFormat(language, {
+              style: 'percent',
+              minimumFractionDigits: 2,
+            }).format(stats.conversionRate / 100) : '—',
       icon: Target,
       iconGradient: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)))',
-      tooltip: 'Tracks website-to-request conversions. Shows 0.00% until website traffic tracking is active.',
+      tooltip: t('analytics.conversionTip'),
     },
   ];
 
   return (
     <div className='space-y-6'>
       <div>
-        <h1 className='font-display text-2xl font-bold md:text-3xl'>Analytics</h1>
+        <h1 className='font-display text-2xl font-bold md:text-3xl'>{t('analytics.title')}</h1>
         <p className='text-sm text-muted-foreground'>
-          Track your website performance and traffic.
+          {t('analytics.subtitle')}
         </p>
       </div>
 
@@ -98,7 +104,7 @@ const Analytics = () => {
                       <TooltipTrigger asChild>
                         <p className='mt-1 flex cursor-help items-center gap-1 text-xs text-muted-foreground'>
                           <Info size={11} />
-                          Website tracking pending
+                          {t('analytics.pending')}
                         </p>
                       </TooltipTrigger>
                       <TooltipContent className='max-w-64 text-xs'>
@@ -124,7 +130,7 @@ const Analytics = () => {
             <CardHeader>
               <CardTitle className='flex items-center gap-2 text-base'>
                 <TrendingUp size={18} className='text-primary' />
-                Traffic Overview
+                {t('analytics.overview')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -132,9 +138,9 @@ const Analytics = () => {
                 <Skeleton className='h-72 w-full' />
               ) : !hasTrafficData ? (
                 <div className='flex h-72 flex-col items-center justify-center gap-2 text-center'>
-                  <p className='text-sm font-medium text-muted-foreground'>No traffic data yet</p>
+                  <p className='text-sm font-medium text-muted-foreground'>{t('analytics.noTraffic')}</p>
                   <p className='text-xs text-muted-foreground'>
-                    Publish your website to start tracking visitors.
+                    {t('analytics.noTrafficBody')}
                   </p>
                 </div>
               ) : (
@@ -153,7 +159,7 @@ const Analytics = () => {
             <CardHeader>
               <CardTitle className='flex items-center gap-2 text-base'>
                 <MousePointerClick size={18} className='text-primary' />
-                Top Pages
+                {t('analytics.topPages')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -169,9 +175,9 @@ const Analytics = () => {
                 </div>
               ) : topPages.length === 0 ? (
                 <div className='flex h-40 flex-col items-center justify-center gap-2 text-center'>
-                  <p className='text-sm font-medium text-muted-foreground'>No page data yet</p>
+                  <p className='text-sm font-medium text-muted-foreground'>{t('analytics.noPages')}</p>
                   <p className='text-xs text-muted-foreground'>
-                    Page view data will appear once your website receives traffic.
+                    {t('analytics.noPagesBody')}
                   </p>
                 </div>
               ) : (
@@ -191,7 +197,7 @@ const Analytics = () => {
                         <Progress value={page.percentage} className='h-2' />
                       </div>
                       <span className='w-12 text-end text-xs font-semibold tabular-nums text-muted-foreground'>
-                        {page.views.toLocaleString()}
+                        {page.views.toLocaleString(language)}
                       </span>
                     </motion.div>
                   ))}
