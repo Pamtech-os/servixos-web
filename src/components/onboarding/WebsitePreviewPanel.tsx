@@ -171,7 +171,7 @@ const WebsitePreviewPanel = ({ preview, isLoading, canGenerate, onAction }: Webs
     try {
       await regenerate.mutateAsync(instructions.trim() || undefined);
       setInstructions('');
-      onAction({ type: 'website_preview' }, 'Generated the website preview');
+      onAction({ type: 'website_preview' }, t('chatNote.preview'));
     } catch (err) {
       if (err instanceof HttpError && err.status === 503) {
         toast.error(t('preview.generateFailed'), { description: t('preview.tryInMoment') });

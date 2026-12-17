@@ -43,7 +43,7 @@ const RegistrationCard = ({ country, registration, onAction }: RegistrationCardP
     setError('');
     submit.mutate(number, {
       onSuccess: () =>
-        onAction({ type: 'registration' }, 'Submitted the business registration number'),
+        onAction({ type: 'registration' }, t('chatNote.registration')),
       onError: (err) => setError(getApiErrorMessage(err)),
     });
   };

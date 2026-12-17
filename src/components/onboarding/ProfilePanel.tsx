@@ -52,18 +52,6 @@ export const SECTION_LABEL_KEYS: Record<ProfileSectionKey, TranslationKey> = {
   plan: 'profile.plan',
 };
 
-// English names for the interim chat notes, which the server rewords on the next fetch.
-const SECTION_LABELS: Record<ProfileSectionKey, string> = {
-  person: 'About you',
-  existingBusiness: 'Your current business',
-  opportunities: 'Opportunities',
-  concept: 'Business concept',
-  brand: 'Brand',
-  services: 'Services & pricing',
-  workflows: 'Workflows',
-  plan: 'Launch plan',
-};
-
 const REQUIRED = new Set<ProfileSectionKey>(REQUIRED_SECTIONS);
 
 const META_KEYS = new Set<string>(['status', 'updatedBy', 'updatedAt'] satisfies Array<keyof SectionMeta>);
@@ -376,11 +364,11 @@ const SectionCard = ({
   const t = useT();
   const required = REQUIRED.has(sectionKey);
 
-  const label = SECTION_LABELS[sectionKey];
+  const label = t(SECTION_LABEL_KEYS[sectionKey]);
 
   const save = async (
     data: ProfileSectionMap[ProfileSectionKey],
-    note = `Edited the ${label} section`
+    note = t('chatNote.sectionEdited', { section: label })
   ) => {
     try {
       await updateMutation.mutateAsync({ section: sectionKey, data });
@@ -397,7 +385,7 @@ const SectionCard = ({
   const approve = async () => {
     try {
       await approveMutation.mutateAsync(sectionKey);
-      onAction({ type: 'section_approved', section: sectionKey }, `Approved the ${label} section`);
+      onAction({ type: 'section_approved', section: sectionKey }, t('chatNote.sectionApproved', { section: label }));
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
@@ -406,7 +394,7 @@ const SectionCard = ({
   const selectOpportunity = (index: number) => {
     if (!section) return;
     const data = stripMeta(section as StoredSection<'opportunities'>);
-    void save({ ...data, selectedIndex: index }, `Chose the opportunity "${data.items[index]?.title}"`);
+    void save({ ...data, selectedIndex: index }, t('chatNote.opportunityChosen', { title: data.items[index]?.title ?? '' }));
   };
 
   const approved = section?.status === 'approved';

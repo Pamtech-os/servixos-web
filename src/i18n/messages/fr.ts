@@ -2076,4 +2076,15 @@ export const FR_MESSAGES: Messages = {
     removeGalleryBody: 'Cette photo sera retirée de votre galerie.',
     removeSlotBody: "Votre photo « {label} » sera supprimée et l'illustration IA réapparaîtra.",
   },
+  chatNote: {
+    startingPoint: 'A choisi : {choice}',
+    importReady: "A importé les informations de l'entreprise depuis {domain}",
+    importPartial: 'A importé une partie des informations depuis {domain}',
+    importFailed: "A tenté d'importer {domain}, mais il n'a pas pu être lu",
+    sectionEdited: 'A modifié la section {section}',
+    sectionApproved: 'A validé la section {section}',
+    opportunityChosen: "A choisi l'opportunité « {title} »",
+    registration: "A soumis le numéro d'immatriculation",
+    preview: "A généré l'aperçu du site",
+  },
 };

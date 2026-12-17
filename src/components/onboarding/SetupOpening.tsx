@@ -121,7 +121,7 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
     setStartingPoint.mutate(option.input, {
       // The website path stays here to collect the URL; `website_import` follows once it's read.
       onSuccess: () => {
-        if (!option.input.hasWebsite) onAction({ type: 'starting_point' }, `Chose: ${t(option.label)}`);
+        if (!option.input.hasWebsite) onAction({ type: 'starting_point' }, t('chatNote.startingPoint', { choice: t(option.label) }));
       },
       onError: (err) => setError(getApiErrorMessage(err)),
     });
@@ -134,7 +134,7 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
     importWebsite.mutate(url.trim(), {
       // A pending import is reported by the workspace when polling sees it finish.
       onSuccess: (result) => {
-        if (result.status !== 'pending') onAction({ type: 'website_import' }, websiteImportNote(result));
+        if (result.status !== 'pending') onAction({ type: 'website_import' }, websiteImportNote(result, t));
       },
       onError: (err) => setError(getApiErrorMessage(err)),
     });
@@ -216,7 +216,7 @@ const SetupOpening = ({ firstName, session, onSend, onAction }: SetupOpeningProp
         </div>
         <Button
           // Only reachable when the import finished while the page was closed.
-          onClick={() => onAction({ type: 'website_import' }, websiteImportNote(websiteImport))}
+          onClick={() => onAction({ type: 'website_import' }, websiteImportNote(websiteImport, t))}
           className='gradient-bg gap-1.5 text-primary-foreground'
         >
           {t('onboarding.continueAssistant')} <ArrowRight className='h-4 w-4' />

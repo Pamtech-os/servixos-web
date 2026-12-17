@@ -2074,4 +2074,15 @@ export const DE_MESSAGES: Messages = {
     removeSlotBody:
       'Dein Foto „{label}“ wird gelöscht und die KI-Illustration wird wieder angezeigt.',
   },
+  chatNote: {
+    startingPoint: 'Gewählt: {choice}',
+    importReady: 'Unternehmensdaten von {domain} übernommen',
+    importPartial: 'Einige Unternehmensdaten von {domain} übernommen',
+    importFailed: 'Versucht, {domain} zu übernehmen, es konnte aber nicht gelesen werden',
+    sectionEdited: 'Abschnitt {section} bearbeitet',
+    sectionApproved: 'Abschnitt {section} bestätigt',
+    opportunityChosen: 'Chance „{title}“ gewählt',
+    registration: 'Handelsregisternummer übermittelt',
+    preview: 'Website-Vorschau erstellt',
+  },
 };

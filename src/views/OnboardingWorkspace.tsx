@@ -181,9 +181,9 @@ const OnboardingWorkspace = () => {
     const previous = lastImportStatusRef.current;
     lastImportStatusRef.current = websiteImport?.status;
     if (previous === 'pending' && websiteImport && websiteImport.status !== 'pending') {
-      sendAction({ type: 'website_import' }, websiteImportNote(websiteImport));
+      sendAction({ type: 'website_import' }, websiteImportNote(websiteImport, t));
     }
-  }, [websiteImport, sendAction]);
+  }, [websiteImport, sendAction, t]);
 
   const focusSections = (sections: ProfileSectionKey[]) => {
     setHighlighted(new Set(sections));

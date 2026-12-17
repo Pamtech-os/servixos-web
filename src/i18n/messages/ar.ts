@@ -2014,4 +2014,15 @@ export const AR_MESSAGES: Messages = {
     removeGalleryBody: 'ستُزال هذه الصورة من معرضك.',
     removeSlotBody: 'ستُحذف صورة {label} وسيظهر رسم الذكاء الاصطناعي مجددًا.',
   },
+  chatNote: {
+    startingPoint: 'اختار: {choice}',
+    importReady: 'استورد بيانات النشاط من {domain}',
+    importPartial: 'استورد بعض بيانات النشاط من {domain}',
+    importFailed: 'حاول استيراد {domain}، لكن تعذّرت قراءته',
+    sectionEdited: 'عدّل قسم {section}',
+    sectionApproved: 'وافق على قسم {section}',
+    opportunityChosen: 'اختار الفرصة «{title}»',
+    registration: 'أرسل رقم السجل التجاري',
+    preview: 'أنشأ معاينة الموقع',
+  },
 };

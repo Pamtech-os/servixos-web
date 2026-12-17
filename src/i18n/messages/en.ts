@@ -2049,6 +2049,17 @@ export const EN_MESSAGES = {
     removeSlotBody:
       'Your {label} photo will be deleted and the AI illustration will be shown again.',
   },
+  chatNote: {
+    startingPoint: 'Chose: {choice}',
+    importReady: 'Imported business details from {domain}',
+    importPartial: 'Imported some business details from {domain}',
+    importFailed: "Tried to import {domain}, but it couldn't be read",
+    sectionEdited: 'Edited the {section} section',
+    sectionApproved: 'Approved the {section} section',
+    opportunityChosen: 'Chose the opportunity "{title}"',
+    registration: 'Submitted the business registration number',
+    preview: 'Generated the website preview',
+  },
 };
 
 type Stringify<T> = {
