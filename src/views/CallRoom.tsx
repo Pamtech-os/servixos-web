@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -64,7 +65,7 @@ interface TileProps {
   audioOn: boolean;
   isLocal?: boolean;
   mirrored?: boolean;
-  status?: string | null;
+  status?: PeerStatus | null;
   /** Bumped after a click so tiles retry playback the browser blocked. */
   playAttempt?: number;
   onPlaybackBlocked?: () => void;
@@ -81,6 +82,7 @@ const VideoTile = ({
   playAttempt = 0,
   onPlaybackBlocked,
 }: TileProps) => {
+  const t = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
   const speaking = useSpeaking(stream, audioOn && !status);
 
@@ -123,29 +125,32 @@ const VideoTile = ({
       )}
       {status && (
         <div className='absolute inset-0 flex items-center justify-center gap-2 bg-background/60 text-sm font-medium backdrop-blur-sm'>
-          {status === 'Connecting…' ? <Loader2 size={16} className='animate-spin' /> : <WifiOff size={16} />}
-          {status}
+          {status === 'call.connecting' ? <Loader2 size={16} className='animate-spin' /> : <WifiOff size={16} />}
+          {t(status)}
         </div>
       )}
       <div className='absolute bottom-2 start-2 flex max-w-[80%] items-center gap-1.5 rounded-md bg-black/60 px-2 py-1 text-xs font-medium text-white'>
         {!audioOn && <MicOff size={12} className='shrink-0 text-rose-300' />}
         {speaking && <Mic size={12} className='shrink-0 text-emerald-300' />}
-        <span className='truncate'>{isLocal ? `${name} (you)` : name || 'Joining…'}</span>
+        <span className='truncate'>{isLocal ? t('call.you', { name }) : name || t('call.joiningName')}</span>
       </div>
     </div>
   );
 };
 
-function peerStatus(peer: RemotePeer): string | null {
+type PeerStatus = 'call.lost' | 'call.failed' | 'call.connecting';
+
+function peerStatus(peer: RemotePeer): PeerStatus | null {
   if (peer.connection === 'connected') return null;
   if (peer.connection === 'failed' || peer.connection === 'closed') {
     // Never connected at all: a firewall or strict NAT is blocking a direct link.
-    return peer.connectedOnce ? 'Connection lost' : 'Could not connect';
+    return peer.connectedOnce ? 'call.lost' : 'call.failed';
   }
-  return 'Connecting…';
+  return 'call.connecting';
 }
 
 const CallRoom = () => {
+  const t = useT();
   const params = useParams<{ id: string }>();
   const callId = params?.id ?? '';
   const router = useRouter();
@@ -174,8 +179,8 @@ const CallRoom = () => {
   }, []);
 
   useEffect(() => {
-    if (call.mediaWarning) toast.warning(call.mediaWarning);
-  }, [call.mediaWarning]);
+    if (call.mediaWarning) toast.warning(t(call.mediaWarning));
+  }, [call.mediaWarning, t]);
 
   // One stream per shared track, so the preview is not reset on every timer tick.
   const screenStream = useMemo(
@@ -194,7 +199,7 @@ const CallRoom = () => {
     try {
       await endCall.mutateAsync(callId);
       call.leave();
-      toast.success('Call ended for everyone.');
+      toast.success(t('call.endedAll'));
       backToTeams();
     } catch (err) {
       toast.error(getApiErrorMessage(err));
@@ -211,14 +216,16 @@ const CallRoom = () => {
           </div>
           <div>
             <h1 className='font-display text-lg font-semibold'>
-              {ended ? 'The call has ended' : 'Could not join the call'}
+              {ended ? t('call.ended') : t('call.joinFailed')}
             </h1>
             <p className='mt-1 text-sm text-muted-foreground'>
-              {ended ? 'Everyone has been disconnected.' : call.error}
+              {ended
+                ? t('call.disconnected')
+                : call.error && ('key' in call.error ? t(call.error.key) : call.error.message)}
             </p>
           </div>
           <Button onClick={backToTeams} className='w-full'>
-            Back to Teams
+            {t('call.backToTeams')}
           </Button>
         </CardContent>
       </Card>
@@ -232,39 +239,40 @@ const CallRoom = () => {
     <div className='flex min-h-[calc(100dvh-8rem)] flex-col gap-4'>
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
         <div>
-          <h1 className='font-display text-xl font-bold'>Team call</h1>
+          <h1 className='font-display text-xl font-bold'>{t('call.title')}</h1>
           <p className='text-sm text-muted-foreground'>
-            {meta ? `Started by ${meta.startedByName} · ` : ''}
-            {meta ? formatElapsed(now - new Date(meta.startedAt).getTime()) : 'Connecting…'}
+            {meta
+              ? t('call.startedBy', {
+                  name: meta.startedByName,
+                  elapsed: formatElapsed(now - new Date(meta.startedAt).getTime()),
+                })
+              : t('call.connecting')}
           </p>
         </div>
         <span className='inline-flex w-fit items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium'>
-          <Users size={13} /> {tileCount} in call
+          <Users size={13} /> {t('call.inCall', { count: tileCount })}
         </span>
       </div>
 
       {call.phase !== 'in-call' && (
         <div className='flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm'>
           <Loader2 size={14} className='animate-spin' />
-          {call.phase === 'requesting-media'
-            ? 'Allow camera and microphone access in your browser to join…'
-            : 'Joining the call…'}
+          {call.phase === 'requesting-media' ? t('call.allowMedia') : t('call.joining')}
         </div>
       )}
 
       {playbackBlocked && (
         <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm'>
-          <span>Your browser paused the call sound until you click.</span>
+          <span>{t('call.soundPaused')}</span>
           <Button size='sm' className='gap-1.5' onClick={enableSound}>
-            <Volume2 size={14} /> Turn on sound
+            <Volume2 size={14} /> {t('call.turnOnSound')}
           </Button>
         </div>
       )}
 
-      {call.peers.some((peer) => peerStatus(peer) === 'Could not connect') && (
+      {call.peers.some((peer) => peerStatus(peer) === 'call.failed') && (
         <div className='rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground'>
-          Some people could not be reached. A firewall or a strict network is blocking the
-          connection: try another network (for example a phone hotspot), then rejoin.
+          {t('call.unreachable')}
         </div>
       )}
 
@@ -293,7 +301,7 @@ const CallRoom = () => {
 
       {call.phase === 'in-call' && call.peers.length === 0 && (
         <p className='text-center text-sm text-muted-foreground'>
-          Waiting for your team to join. Everyone has been notified.
+          {t('call.waiting')}
         </p>
       )}
 
@@ -304,8 +312,14 @@ const CallRoom = () => {
           className='h-11 w-11 rounded-full'
           onClick={call.toggleAudio}
           disabled={!call.hasMic}
-          aria-label={call.audioOn ? 'Mute microphone' : 'Unmute microphone'}
-          title={call.hasMic ? (call.audioOn ? 'Mute' : 'Unmute') : 'No microphone'}
+          aria-label={call.audioOn ? t('call.mute') : t('call.unmute')}
+          title={
+            call.hasMic
+              ? call.audioOn
+                ? t('call.muteShort')
+                : t('call.unmuteShort')
+              : t('call.noMic')
+          }
         >
           {call.audioOn && call.hasMic ? <Mic size={18} /> : <MicOff size={18} />}
         </Button>
@@ -315,8 +329,14 @@ const CallRoom = () => {
           className='h-11 w-11 rounded-full'
           onClick={call.toggleVideo}
           disabled={!call.hasCamera}
-          aria-label={call.videoOn ? 'Turn camera off' : 'Turn camera on'}
-          title={call.hasCamera ? (call.videoOn ? 'Camera off' : 'Camera on') : 'No camera'}
+          aria-label={call.videoOn ? t('call.cameraOffLabel') : t('call.cameraOnLabel')}
+          title={
+            call.hasCamera
+              ? call.videoOn
+                ? t('call.cameraOff')
+                : t('call.cameraOn')
+              : t('call.noCamera')
+          }
         >
           {call.videoOn && call.hasCamera ? <Video size={18} /> : <VideoOff size={18} />}
         </Button>
@@ -327,14 +347,14 @@ const CallRoom = () => {
             className='hidden h-11 w-11 rounded-full sm:inline-flex'
             onClick={() => void call.toggleScreenShare()}
             disabled={call.phase !== 'in-call'}
-            aria-label={call.sharing ? 'Stop sharing screen' : 'Share screen'}
-            title={call.sharing ? 'Stop sharing' : 'Share screen'}
+            aria-label={call.sharing ? t('call.stopShareLabel') : t('call.shareScreen')}
+            title={call.sharing ? t('call.stopShare') : t('call.shareScreen')}
           >
             <MonitorUp size={18} />
           </Button>
         )}
         <Button variant='destructive' className='h-11 gap-2 rounded-full px-5' onClick={handleLeave}>
-          <PhoneOff size={16} /> Leave
+          <PhoneOff size={16} /> {t('call.leave')}
         </Button>
         {canEndForAll && (
           <Button
@@ -342,7 +362,7 @@ const CallRoom = () => {
             className='h-11 rounded-full px-4 text-destructive hover:text-destructive'
             onClick={() => setConfirmEnd(true)}
           >
-            End for all
+            {t('call.endForAll')}
           </Button>
         )}
       </div>
@@ -350,19 +370,19 @@ const CallRoom = () => {
       <AlertDialog open={confirmEnd} onOpenChange={setConfirmEnd}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>End the call for everyone?</AlertDialogTitle>
+            <AlertDialogTitle>{t('call.endTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Everyone in the call will be disconnected.
+              {t('call.endBody')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('call.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => void handleEndForAll()}
               disabled={endCall.isPending}
               className='bg-destructive text-destructive-foreground hover:bg-destructive/90'
             >
-              End call
+              {t('call.endCall')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
