@@ -1,5 +1,6 @@
 'use client';
 
+import { featureLabel } from '@/lib/plan-features';
 import { format } from 'date-fns';
 import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -104,10 +105,8 @@ const SubscriptionModals = () => {
 
   const welcomeFeatures = useMemo(() => {
     if (!sub?.features?.length) return undefined;
-    return sub.features.slice(0, 4).map((f) =>
-      f.replace(/\./g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-    );
-  }, [sub?.features]);
+    return sub.features.slice(0, 4).map((f) => featureLabel(f, t));
+  }, [sub?.features, t]);
 
   return (
     <>

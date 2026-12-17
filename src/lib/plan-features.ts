@@ -1,72 +1,76 @@
 import type { SubscriptionPlan } from '@/lib/api-client';
+import type { useT } from '@/i18n/I18nProvider';
+import type { TranslationKey } from '@/i18n/translate';
+
+type T = ReturnType<typeof useT>;
 
 /**
  * Plan highlights shown on pricing cards, keyed by plan slug.
  * Keep in sync with the marketing site (servixos-website/src/content/home.ts → `pricingPlans`)
  * so the website and the in-app Settings show the same list.
  */
-const PLAN_HIGHLIGHTS: Record<string, string[]> = {
+const PLAN_HIGHLIGHTS: Record<string, TranslationKey[]> = {
   starter: [
-    'AI Business Setup',
-    'Jobs Management (up to 10)',
-    'Invoicing (up to 10)',
-    'Client Management (up to 10)',
-    'AI Insights',
-    'AI Suggestions (up to 5)',
-    'Team Members (1)',
-    'Support Center',
+    'planFeatures.hl_setup',
+    'planFeatures.hl_jobs10',
+    'planFeatures.hl_inv10',
+    'planFeatures.hl_cli10',
+    'planFeatures.hl_insights',
+    'planFeatures.hl_sugg5',
+    'planFeatures.hl_team1',
+    'planFeatures.hl_support',
   ],
   growth: [
-    'Everything in Starter +',
-    'AI Suggestions (up to 50)',
-    'AI Pricing Assistant',
-    'AI Contract Generator',
-    'AI Advisor',
-    'Invoicing (up to 50)',
-    'Client Management (up to 50)',
-    'Team Members (up to 10)',
+    'planFeatures.hl_allStarter',
+    'planFeatures.hl_sugg50',
+    'planFeatures.hl_pricing',
+    'planFeatures.hl_contracts',
+    'planFeatures.hl_advisor',
+    'planFeatures.hl_inv50',
+    'planFeatures.hl_cli50',
+    'planFeatures.hl_team10',
   ],
   pro: [
-    'Everything in Growth +',
-    'AI Suggestions (unlimited)',
-    'Invoicing (unlimited)',
-    'Client Management (unlimited)',
-    'Team Members (unlimited)',
+    'planFeatures.hl_allGrowth',
+    'planFeatures.hl_suggUnl',
+    'planFeatures.hl_invUnl',
+    'planFeatures.hl_cliUnl',
+    'planFeatures.hl_teamUnl',
   ],
 };
 
 /** Owner-facing names for the API's feature gate keys (servixos-api FEATURE_PLAN_MAP). */
-const FEATURE_LABELS: Record<string, string> = {
-  'jobs.manage': 'Jobs',
-  'invoices.manage': 'Invoices',
-  'clients.manage': 'Clients',
-  'ai.business-setup': 'AI business setup',
-  'ai.insights': 'AI insights',
-  'ai.suggestions': 'AI suggestions',
-  'ai.guidance': 'AI guidance',
-  'ai.priorities': 'AI priorities',
-  'ai.learning': 'AI learning tips',
-  'support.center': 'Support center',
-  'clients.export': 'Client export',
-  'clients.messaging': 'Client messaging',
-  'jobs.contracts': 'Job contracts',
-  'invoices.pdf': 'Invoice PDFs',
-  'invoices.send': 'Sending invoices',
-  'employees.manage': 'Team members',
-  'time-tracking.all': 'Time tracking',
-  'schedules.all': 'Schedules',
-  'tasks.all': 'Tasks',
-  'team.messaging': 'Team messaging',
-  'ai.pricing-assistant': 'AI pricing assistant',
-  'ai.contract-generator': 'AI contract generator',
-  'analytics.revenue': 'Revenue analytics',
-  'analytics.traffic': 'Website traffic analytics',
-  'files.all': 'Files',
-  'contracts.all': 'Contracts',
-  'activity-logs.view': 'Activity logs',
-  'roles.custom': 'Custom roles',
-  'website.custom-domain': 'Custom website domain',
-  'ai.advisor': 'AI advisor',
+const FEATURE_LABELS: Record<string, TranslationKey> = {
+  'jobs.manage': 'planFeatures.f_jobs_manage',
+  'invoices.manage': 'planFeatures.f_invoices_manage',
+  'clients.manage': 'planFeatures.f_clients_manage',
+  'ai.business-setup': 'planFeatures.f_ai_business_setup',
+  'ai.insights': 'planFeatures.f_ai_insights',
+  'ai.suggestions': 'planFeatures.f_ai_suggestions',
+  'ai.guidance': 'planFeatures.f_ai_guidance',
+  'ai.priorities': 'planFeatures.f_ai_priorities',
+  'ai.learning': 'planFeatures.f_ai_learning',
+  'support.center': 'planFeatures.f_support_center',
+  'clients.export': 'planFeatures.f_clients_export',
+  'clients.messaging': 'planFeatures.f_clients_messaging',
+  'jobs.contracts': 'planFeatures.f_jobs_contracts',
+  'invoices.pdf': 'planFeatures.f_invoices_pdf',
+  'invoices.send': 'planFeatures.f_invoices_send',
+  'employees.manage': 'planFeatures.f_employees_manage',
+  'time-tracking.all': 'planFeatures.f_time_tracking_all',
+  'schedules.all': 'planFeatures.f_schedules_all',
+  'tasks.all': 'planFeatures.f_tasks_all',
+  'team.messaging': 'planFeatures.f_team_messaging',
+  'ai.pricing-assistant': 'planFeatures.f_ai_pricing_assistant',
+  'ai.contract-generator': 'planFeatures.f_ai_contract_generator',
+  'analytics.revenue': 'planFeatures.f_analytics_revenue',
+  'analytics.traffic': 'planFeatures.f_analytics_traffic',
+  'files.all': 'planFeatures.f_files_all',
+  'contracts.all': 'planFeatures.f_contracts_all',
+  'activity-logs.view': 'planFeatures.f_activity_logs_view',
+  'roles.custom': 'planFeatures.f_roles_custom',
+  'website.custom-domain': 'planFeatures.f_website_custom_domain',
+  'ai.advisor': 'planFeatures.f_ai_advisor',
 };
 
 /** "ai.business-setup" → "AI Business Setup". */
@@ -77,33 +81,45 @@ const humanizeFeatureKey = (key: string) =>
     .join(' ');
 
 /** The marketing highlights for known plans; a readable list from the API's feature keys otherwise. */
-export function getPlanHighlights(plan: SubscriptionPlan): string[] {
+export function getPlanHighlights(plan: SubscriptionPlan, t: T): string[] {
   const highlights = PLAN_HIGHLIGHTS[plan.slug.toLowerCase()];
-  if (highlights) return highlights;
+  if (highlights) return highlights.map((key) => t(key));
 
   const { maxClients } = plan.limits;
   return [
-    ...plan.features.map(humanizeFeatureKey),
-    maxClients === -1 ? 'Unlimited clients' : `Up to ${maxClients} clients`,
+    ...plan.features.map((key) => featureLabel(key, t)),
+    maxClients === -1
+      ? t('planFeatures.unlimitedClients')
+      : t('planFeatures.upToClients', { count: maxClients }),
   ];
 }
 
-export const featureLabel = (key: string) => FEATURE_LABELS[key] ?? humanizeFeatureKey(key);
+/** A feature gate key's owner-facing name in the app language. */
+export const featureLabel = (key: string, t: T) => {
+  const labelKey = FEATURE_LABELS[key];
+  return labelKey ? t(labelKey) : humanizeFeatureKey(key);
+};
 
 /** Features in `currentFeatures` that `target` doesn't include, as labels. O(n + m) via a Set. */
-export function getLostFeatures(currentFeatures: string[], target: SubscriptionPlan): string[] {
+export function getLostFeatures(
+  currentFeatures: string[],
+  target: SubscriptionPlan,
+  t: T
+): string[] {
   const kept = new Set(target.features);
-  return [...new Set(currentFeatures.filter((key) => !kept.has(key)).map(featureLabel))];
+  return [
+    ...new Set(currentFeatures.filter((key) => !kept.has(key)).map((key) => featureLabel(key, t))),
+  ];
 }
 
 export type LimitKey = keyof SubscriptionPlan['limits'];
 
-const LIMIT_LABELS: [LimitKey, string][] = [
-  ['maxClients', 'Clients'],
-  ['maxJobsPerMonth', 'Jobs per month'],
-  ['maxInvoicesPerMonth', 'Invoices per month'],
-  ['maxEmployees', 'Team members'],
-  ['maxAiSuggestions', 'AI suggestions'],
+const LIMIT_LABELS: [LimitKey, TranslationKey][] = [
+  ['maxClients', 'planFeatures.lim_maxClients'],
+  ['maxJobsPerMonth', 'planFeatures.lim_maxJobsPerMonth'],
+  ['maxInvoicesPerMonth', 'planFeatures.lim_maxInvoicesPerMonth'],
+  ['maxEmployees', 'planFeatures.lim_maxEmployees'],
+  ['maxAiSuggestions', 'planFeatures.lim_maxAiSuggestions'],
 ];
 
 export interface ReducedLimit {
@@ -116,14 +132,19 @@ export interface ReducedLimit {
 
 // The API stores "unlimited" as -1.
 const isUnlimited = (limit: number) => limit < 0;
-export const limitText = (limit: number) => (isUnlimited(limit) ? 'unlimited' : String(limit));
+export const limitText = (limit: number, t: T) =>
+  isUnlimited(limit) ? t('planFeatures.unlimited') : String(limit);
 
 /** Limits that get lower moving from `current` to `target`. */
-export function getReducedLimits(current: SubscriptionPlan, target: SubscriptionPlan): ReducedLimit[] {
+export function getReducedLimits(
+  current: SubscriptionPlan,
+  target: SubscriptionPlan,
+  t: T
+): ReducedLimit[] {
   return LIMIT_LABELS.flatMap(([key, label]) => {
     const from = current.limits[key];
     const to = target.limits[key];
     const reduced = !isUnlimited(to) && (isUnlimited(from) || to < from);
-    return reduced ? [{ key, label, from, to }] : [];
+    return reduced ? [{ key, label: t(label), from, to }] : [];
   });
 }
