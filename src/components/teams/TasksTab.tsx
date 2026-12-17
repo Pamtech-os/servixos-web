@@ -72,19 +72,19 @@ const stages = [
   {
     key: 'todo' as const,
     label: 'TO DO',
-    color: 'border-l-muted-foreground',
+    color: 'border-s-muted-foreground',
     dotClass: 'bg-muted-foreground',
   },
   {
     key: 'in_progress' as const,
     label: 'IN PROGRESS',
-    color: 'border-l-primary',
+    color: 'border-s-primary',
     dotClass: 'bg-primary',
   },
   {
     key: 'completed' as const,
     label: 'COMPLETED',
-    color: 'border-l-emerald-500',
+    color: 'border-s-emerald-500',
     dotClass: 'bg-emerald-500',
   },
 ];
@@ -496,7 +496,7 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
                         className='cursor-grab active:cursor-grabbing'
                       >
                         <Card
-                          className={`border-l-4 ${stage.color} transition-all hover:shadow-md`}
+                          className={`border-s-4 ${stage.color} transition-all hover:shadow-md`}
                           onClick={() => setSelectedTaskId(task._id)}
                         >
                           <CardContent className='space-y-2 p-3'>
@@ -504,7 +504,7 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
                               <p className='text-sm font-medium leading-tight'>{task.title}</p>
                               <Badge
                                 variant='outline'
-                                className={`ml-2 shrink-0 text-[10px] ${p.class}`}
+                                className={`ms-2 shrink-0 text-[10px] ${p.class}`}
                               >
                                 {p.label}
                               </Badge>
@@ -680,7 +680,7 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
                   <Button
                     variant='ghost'
                     size='sm'
-                    className='ml-auto mr-8 h-8 gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive'
+                    className='ms-auto me-8 h-8 gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive'
                     disabled={deleteTaskMutation.isPending}
                     onClick={() =>
                       setTaskToDelete({ id: selectedTask._id, title: selectedTask.title })
@@ -698,7 +698,7 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
 
               <div className='flex flex-1 flex-col overflow-hidden lg:flex-row'>
                 {/* Left column */}
-                <div className='flex-1 space-y-5 overflow-y-auto border-b border-border p-5 lg:border-b-0 lg:border-r lg:p-6'>
+                <div className='flex-1 space-y-5 overflow-y-auto border-b border-border p-5 lg:border-b-0 lg:border-e lg:p-6'>
                   {/* Title */}
                   <h3 className='text-xl font-bold leading-snug'>{selectedTask.title}</h3>
 
@@ -868,7 +868,7 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
                             onClick={() =>
                               handleToggleSubtask(selectedTask._id, st._id, st.completed)
                             }
-                            className='flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted/50'
+                            className='flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start text-sm transition-colors hover:bg-muted/50'
                           >
                             {st.completed ? (
                               <CheckSquare size={14} className='shrink-0 text-emerald-500' />

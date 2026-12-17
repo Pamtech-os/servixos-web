@@ -10,6 +10,7 @@ import { ClockProvider } from '@/contexts/ClockContext';
 import { UiProvider } from '@/common/state/ui-context';
 import { UpgradePlanProvider } from '@/common/state/upgrade-plan-context';
 import { AppQueryProvider } from '@/common/providers/query-provider';
+import { I18nProvider } from '@/i18n/I18nProvider';
 import SubscriptionModals from '@/components/SubscriptionModals';
 
 export function AppProviders({ children }: PropsWithChildren) {
@@ -24,21 +25,23 @@ export function AppProviders({ children }: PropsWithChildren) {
       disableTransitionOnChange
     >
       <AppQueryProvider>
-        <TooltipProvider>
-          <AuthProvider>
-            <SubscriptionProvider>
-              <ClockProvider>
-                <UiProvider>
-                  <UpgradePlanProvider>
-                    {children}
-                    <SubscriptionModals />
-                  </UpgradePlanProvider>
-                  <Toaster closeButton />
-                </UiProvider>
-              </ClockProvider>
-            </SubscriptionProvider>
-          </AuthProvider>
-        </TooltipProvider>
+        <I18nProvider>
+          <TooltipProvider>
+            <AuthProvider>
+              <SubscriptionProvider>
+                <ClockProvider>
+                  <UiProvider>
+                    <UpgradePlanProvider>
+                      {children}
+                      <SubscriptionModals />
+                    </UpgradePlanProvider>
+                    <Toaster closeButton />
+                  </UiProvider>
+                </ClockProvider>
+              </SubscriptionProvider>
+            </AuthProvider>
+          </TooltipProvider>
+        </I18nProvider>
       </AppQueryProvider>
     </ThemeProvider>
   );

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useT } from '@/i18n/I18nProvider';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -30,6 +31,7 @@ const PaginationControls = ({
   buttonClassName,
   hideWhenSinglePage = true,
 }: PaginationControlsProps) => {
+  const t = useT();
   if (hideWhenSinglePage && meta.totalPages <= 1) {
     return null;
   }
@@ -50,7 +52,7 @@ const PaginationControls = ({
           <ChevronLeft size={16} />
         </Button>
         <p className={cn('text-sm text-muted-foreground', labelClassName)}>
-          {label ?? `Page ${meta.page} of ${meta.totalPages}`}
+          {label ?? t('pagination.pageOf', { page: meta.page, total: meta.totalPages })}
         </p>
         <Button
           variant='outline'
@@ -68,7 +70,7 @@ const PaginationControls = ({
   return (
     <div className={cn('flex items-center justify-between', className)}>
       <p className={cn('text-sm text-muted-foreground', labelClassName)}>
-        {label ?? `Page ${meta.page} of ${meta.totalPages}`}
+        {label ?? t('pagination.pageOf', { page: meta.page, total: meta.totalPages })}
       </p>
       <div className={cn('flex gap-1', controlsClassName)}>
         <Button

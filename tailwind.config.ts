@@ -20,8 +20,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ['var(--font-display)', 'sans-serif'],
-        body: ['var(--font-body)', 'sans-serif'],
+        display: ['var(--font-display)', 'var(--font-arabic)', 'sans-serif'],
+        body: ['var(--font-body)', 'var(--font-arabic)', 'sans-serif'],
       },
       colors: {
         border: 'hsl(var(--border))',

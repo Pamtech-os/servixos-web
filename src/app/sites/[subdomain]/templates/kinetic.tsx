@@ -127,7 +127,7 @@ export default function KineticTemplate({ data }: { data: WebsitePublicData }) {
           </div>
 
           {m.hero.image && (
-            <Parallax speed={180} className='pointer-events-none absolute -right-16 top-24 hidden w-[38vw] max-w-xl opacity-90 xl:block'>
+            <Parallax speed={180} className='pointer-events-none absolute -end-16 top-24 hidden w-[38vw] max-w-xl opacity-90 xl:block'>
               <SiteImg image={m.hero.image} lazy={false} className='h-auto w-full rotate-3 rounded-[2rem] shadow-2xl' photoClassName='aspect-[4/3]' />
             </Parallax>
           )}
@@ -176,7 +176,7 @@ export default function KineticTemplate({ data }: { data: WebsitePublicData }) {
         <section className='px-5 py-20 text-white sm:px-8' style={{ background: INK }}>
           <div className='mx-auto grid max-w-7xl gap-12 sm:grid-cols-3'>
             {siteStats(m).map(({ value, label }, i) => (
-              <Reveal key={label} delay={i * 0.12} className='border-l-2 pl-6'>
+              <Reveal key={label} delay={i * 0.12} className='border-s-2 ps-6'>
                 <span className='block text-xs font-bold uppercase tracking-[.3em] opacity-50'>{label}</span>
                 <span className='mt-3 block break-words text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl' style={{ color: i === 1 ? s : p }}>{value}</span>
               </Reveal>

@@ -1,4 +1,5 @@
 import { MailCheck, MailWarning } from 'lucide-react';
+import { useT } from '@/i18n/I18nProvider';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import type { RequestEmailStatus } from '@/lib/api-client';
@@ -10,6 +11,7 @@ const EmailStatusBadge = ({
   status?: RequestEmailStatus;
   className?: string;
 }) => {
+  const t = useT();
   if (!status) return null;
   const confirmed = status === 'confirmed';
   return (
@@ -24,7 +26,7 @@ const EmailStatusBadge = ({
       )}
     >
       {confirmed ? <MailCheck size={12} /> : <MailWarning size={12} />}
-      {confirmed ? 'Email confirmed' : 'Email not confirmed'}
+      {confirmed ? t('requestEmail.confirmed') : t('requestEmail.notConfirmed')}
     </Badge>
   );
 };

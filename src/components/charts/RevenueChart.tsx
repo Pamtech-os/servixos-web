@@ -10,6 +10,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { useMoney } from '@/hooks/use-money';
+import { useT } from '@/i18n/I18nProvider';
 
 interface RevenueDataPoint {
   month: string;
@@ -18,6 +19,7 @@ interface RevenueDataPoint {
 
 export default function RevenueChart({ data }: { data: RevenueDataPoint[] }) {
   const money = useMoney();
+  const t = useT();
   return (
     <ResponsiveContainer width='100%' height={260}>
       <AreaChart data={data}>
@@ -41,7 +43,7 @@ export default function RevenueChart({ data }: { data: RevenueDataPoint[] }) {
             borderRadius: '8px',
             fontSize: '13px',
           }}
-          formatter={(value) => [money.format(Number(value ?? 0)), 'Revenue']}
+          formatter={(value) => [money.format(Number(value ?? 0)), t('charts.revenue')]}
         />
         <Area
           type='monotone'

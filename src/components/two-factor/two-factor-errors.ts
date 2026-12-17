@@ -1,4 +1,4 @@
-import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
+import { HttpError, getApiErrorMessage, getApiErrorEnglish } from '@/common/network/http-client';
 import { TWO_FACTOR_MESSAGES } from '@/lib/api-client';
 
 export type TwoFactorErrorAction =
@@ -17,19 +17,21 @@ const RATE_LIMIT_MESSAGE = 'Too many requests. Please try again in a minute.';
 /** Maps a settings-route error to what the UI should do. These routes never use 401. */
 export function classifyTwoFactorError(err: unknown): TwoFactorErrorAction {
   const message = getApiErrorMessage(err);
+  // Branch on the English text; show `message`, which is in the user's language
+  const english = getApiErrorEnglish(err);
   const status = err instanceof HttpError ? err.status : null;
 
   if (status === 429) {
-    return message.toLowerCase().includes('incorrect codes')
+    return english.toLowerCase().includes('incorrect codes')
       ? { kind: 'locked', message }
       : { kind: 'toast', message: RATE_LIMIT_MESSAGE };
   }
-  if (status === 404 && message === TWO_FACTOR_MESSAGES.accountNotFound) {
+  if (status === 404 && english === TWO_FACTOR_MESSAGES.accountNotFound) {
     return { kind: 'signOut', message };
   }
   if (status === 409) return { kind: 'refreshStatus', message };
   if (status === 400) {
-    switch (message) {
+    switch (english) {
       case TWO_FACTOR_MESSAGES.incorrectPassword:
         return { kind: 'password', message };
       case TWO_FACTOR_MESSAGES.setupExpired:

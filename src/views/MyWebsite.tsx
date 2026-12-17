@@ -1,5 +1,8 @@
 'use client';
 
+import { useI18n, useT } from '@/i18n/I18nProvider';
+import type { TranslationKey } from '@/i18n/translate';
+import { rich } from '@/i18n/rich';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -102,11 +105,11 @@ const DEFAULT_BOOKING_FIELDS: BookingField[] = [
   { id: 'message', label: 'Job Details', type: 'textarea', placeholder: 'Describe what you need done...', required: false, icon: ClipboardList },
 ];
 
-const websiteSections: Array<{ id: keyof SectionContents; label: string; icon: LucideIcon }> = [
-  { id: 'hero', label: 'Hero Section', icon: Layout },
-  { id: 'services', label: 'Services', icon: FileText },
-  { id: 'about', label: 'About Us', icon: Edit3 },
-  { id: 'contact', label: 'Contact', icon: Globe },
+const websiteSections: Array<{ id: keyof SectionContents; label: TranslationKey; icon: LucideIcon }> = [
+  { id: 'hero', label: 'website.secHero', icon: Layout },
+  { id: 'services', label: 'website.secServices', icon: FileText },
+  { id: 'about', label: 'website.secAbout', icon: Edit3 },
+  { id: 'contact', label: 'website.secContact', icon: Globe },
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -127,18 +130,22 @@ function buildSectionContents(aiContent?: WebsiteAiContent): SectionContents {
   };
 }
 
-function getSectionDisplayText(id: keyof SectionContents, contents: SectionContents): string {
+function getSectionDisplayText(
+  id: keyof SectionContents,
+  contents: SectionContents,
+  t: ReturnType<typeof useT>
+): string {
   switch (id) {
     case 'hero':
       return contents.hero.headline
         ? `${contents.hero.headline} — ${contents.hero.subheadline}`
-        : 'Hero content will appear here after generation.';
+        : t('website.heroEmpty');
     case 'services':
-      return contents.services || 'Services will appear here after generation.';
+      return contents.services || t('website.servicesEmpty');
     case 'about':
-      return contents.about.body || 'About section will appear here after generation.';
+      return contents.about.body || t('website.aboutEmpty');
     case 'contact':
-      return contents.contact || 'Contact information will appear here after generation.';
+      return contents.contact || t('website.contactEmpty');
   }
 }
 
@@ -173,6 +180,7 @@ function buildBookingFields(
 // ─── Component ────────────────────────────────────────────────────────────────
 
 const MyWebsite = () => {
+  const { t, language } = useI18n();
   const { auth } = useAuth();
   const { data: websiteData, isLoading, isError } = useWebsiteConfig();
   const saveBookingForm = useSaveBookingFormMutation();
@@ -261,22 +269,22 @@ const MyWebsite = () => {
           break;
       }
       setEditingSection(null);
-      toast.success('Section saved');
+      toast.success(t('website.sectionSaved'));
     } catch (err) {
-      toast.error('Save failed', { description: getApiErrorMessage(err) });
+      toast.error(t('website.saveFailed'), { description: getApiErrorMessage(err) });
     }
   };
 
   // Drafts 404 on the bare subdomain (the owner's cookie isn't sent there), so open a signed link.
   const handlePreview = async () => {
     if (!websiteUrl) {
-      toast.error('No website URL found. Complete onboarding first.');
+      toast.error(t('website.noUrl'));
       return;
     }
     // Open the tab inside the click; one opened after the await would be pop-up blocked.
     const tab = window.open('', '_blank');
     if (!tab) {
-      toast.error('Your browser blocked the preview tab. Allow pop-ups for this site and try again.');
+      toast.error(t('website.popupBlocked'));
       return;
     }
     tab.opener = null;
@@ -285,7 +293,7 @@ const MyWebsite = () => {
       tab.location.href = url;
     } catch (err) {
       tab.close();
-      toast.error('Could not open the preview. Please try again.', {
+      toast.error(t('website.previewFailed'), {
         description: getApiErrorMessage(err),
       });
     }
@@ -294,9 +302,11 @@ const MyWebsite = () => {
   const handlePublish = async () => {
     try {
       const result = await publishWebsite.mutateAsync();
-      toast.success('Website published!', { description: `Live at ${result.url}` });
+      toast.success(t('website.published'), {
+        description: t('website.liveAt', { url: result.url }),
+      });
     } catch (err) {
-      toast.error('Publish failed', { description: getApiErrorMessage(err) });
+      toast.error(t('website.publishFailed'), { description: getApiErrorMessage(err) });
     }
   };
 
@@ -312,11 +322,11 @@ const MyWebsite = () => {
           required: f.required,
         })),
       });
-      toast.success('Booking form saved!', {
-        description: 'Changes will be reflected on your website.',
+      toast.success(t('website.formSaved'), {
+        description: t('website.formSavedBody'),
       });
     } catch (err) {
-      toast.error('Save failed', { description: getApiErrorMessage(err) });
+      toast.error(t('website.saveFailed'), { description: getApiErrorMessage(err) });
     }
   };
 
@@ -326,9 +336,9 @@ const MyWebsite = () => {
     try {
       const result = await uploadLogo.mutateAsync(file);
       setLogoUrl(result.logoUrl);
-      toast.success('Logo updated!');
+      toast.success(t('website.logoUpdated'));
     } catch (err) {
-      toast.error('Upload failed', { description: getApiErrorMessage(err) });
+      toast.error(t('website.uploadFailed'), { description: getApiErrorMessage(err) });
     }
     e.target.value = '';
   };
@@ -345,9 +355,9 @@ const MyWebsite = () => {
       setSecondaryColor(result.colorSecondary);
       setFontFamily(result.font);
       setTemplate(resolveTemplate(result.template ?? template));
-      toast.success('Design saved!');
+      toast.success(t('website.designSaved'));
     } catch (err) {
-      toast.error('Save failed', { description: getApiErrorMessage(err) });
+      toast.error(t('website.saveFailed'), { description: getApiErrorMessage(err) });
     }
   };
 
@@ -388,9 +398,9 @@ const MyWebsite = () => {
     <div className='space-y-6'>
       <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
         <div>
-          <h1 className='font-display text-2xl font-bold md:text-3xl'>My Website</h1>
+          <h1 className='font-display text-2xl font-bold md:text-3xl'>{t('website.title')}</h1>
           <p className='text-sm text-muted-foreground'>
-            Manage your AI-generated business website.
+            {t('website.subtitle')}
           </p>
         </div>
         <div className='flex items-center gap-2'>
@@ -403,7 +413,11 @@ const MyWebsite = () => {
                 isPublished ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600' : ''
               }
             >
-              {isPublished ? 'Published' : isError ? 'Not Generated' : 'Draft'}
+              {isPublished
+                ? t('website.stPublished')
+                : isError
+                  ? t('website.stNotGenerated')
+                  : t('website.stDraft')}
             </Badge>
           )}
           <Button
@@ -414,7 +428,7 @@ const MyWebsite = () => {
             onClick={handlePreview}
           >
             {createPreviewLink.isPending ? <Loader2 size={14} className='animate-spin' /> : <Eye size={14} />}{' '}
-            Preview
+            {t('website.preview')}
           </Button>
           {!isLoading && !isPublished && (
             <Button
@@ -428,7 +442,7 @@ const MyWebsite = () => {
               ) : (
                 <ExternalLink size={14} />
               )}{' '}
-              Publish
+              {t('website.publish')}
             </Button>
           )}
         </div>
@@ -438,7 +452,7 @@ const MyWebsite = () => {
       <Card>
         <CardContent className='flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between'>
           <div>
-            <p className='text-xs font-medium text-muted-foreground'>Website URL</p>
+            <p className='text-xs font-medium text-muted-foreground'>{t('website.url')}</p>
             {isLoading ? (
               <div className='mt-1 h-4 w-48 animate-pulse rounded bg-muted' />
             ) : websiteUrl ? (
@@ -451,7 +465,7 @@ const MyWebsite = () => {
                 {websiteUrl}
               </a>
             ) : (
-              <p className='text-sm text-muted-foreground'>No website generated yet</p>
+              <p className='text-sm text-muted-foreground'>{t('website.noSite')}</p>
             )}
           </div>
         </CardContent>
@@ -460,16 +474,16 @@ const MyWebsite = () => {
       <Tabs defaultValue='content' className='space-y-4'>
         <TabsList>
           <TabsTrigger value='content' className='gap-1.5'>
-            <Edit3 size={14} /> Content
+            <Edit3 size={14} /> {t('website.tabContent')}
           </TabsTrigger>
           <TabsTrigger value='photos' className='gap-1.5'>
-            <Images size={14} /> Photos
+            <Images size={14} /> {t('website.tabPhotos')}
           </TabsTrigger>
           <TabsTrigger value='bookings' className='gap-1.5'>
-            <ClipboardList size={14} /> Bookings
+            <ClipboardList size={14} /> {t('website.tabBookings')}
           </TabsTrigger>
           <TabsTrigger value='design' className='gap-1.5'>
-            <Palette size={14} /> Design
+            <Palette size={14} /> {t('website.tabDesign')}
           </TabsTrigger>
         </TabsList>
 
@@ -485,7 +499,7 @@ const MyWebsite = () => {
                 <CardHeader className='flex flex-row items-center justify-between pb-2'>
                   <div className='flex items-center gap-2'>
                     <section.icon size={16} className='text-primary' />
-                    <CardTitle className='text-sm'>{section.label}</CardTitle>
+                    <CardTitle className='text-sm'>{t(section.label)}</CardTitle>
                   </div>
                   <Button
                     variant='ghost'
@@ -495,7 +509,7 @@ const MyWebsite = () => {
                       setEditingSection(editingSection === section.id ? null : section.id)
                     }
                   >
-                    <Edit3 size={12} /> {editingSection === section.id ? 'Cancel' : 'Edit'}
+                    <Edit3 size={12} /> {editingSection === section.id ? t('website.cancel') : t('website.edit')}
                   </Button>
                 </CardHeader>
                 <CardContent>
@@ -520,21 +534,21 @@ const MyWebsite = () => {
                           ) : (
                             <Save size={12} />
                           )}{' '}
-                          Save
+                          {t('website.save')}
                         </Button>
                         <Button
                           size='sm'
                           variant='outline'
                           className='gap-1.5'
-                          onClick={() => toast.info('AI updating section...')}
+                          onClick={() => toast.info(t('website.aiUpdating'))}
                         >
-                          <Sparkles size={12} /> AI Rewrite
+                          <Sparkles size={12} /> {t('website.aiRewrite')}
                         </Button>
                       </div>
                     </div>
                   ) : (
                     <p className='text-sm text-muted-foreground'>
-                      {getSectionDisplayText(section.id, sectionContents)}
+                      {getSectionDisplayText(section.id, sectionContents, t)}
                     </p>
                   )}
                 </CardContent>
@@ -553,21 +567,20 @@ const MyWebsite = () => {
           <Card>
             <CardHeader>
               <CardTitle className='flex items-center gap-2 text-base'>
-                <ClipboardList size={18} className='text-primary' /> Booking Form Setup
+                <ClipboardList size={18} className='text-primary' /> {t('website.formSetup')}
               </CardTitle>
               <CardDescription>
-                Configure the booking form that clients see on your website. Submissions appear in
-                your Requests page.
+                {t('website.formSetupBody')}
               </CardDescription>
             </CardHeader>
             <CardContent className='space-y-5'>
               <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                 <div className='space-y-1.5'>
-                  <Label className='text-xs'>Form Title</Label>
+                  <Label className='text-xs'>{t('website.formTitle')}</Label>
                   <Input value={bookingTitle} onChange={(e) => setBookingTitle(e.target.value)} />
                 </div>
                 <div className='space-y-1.5'>
-                  <Label className='text-xs'>Form Description</Label>
+                  <Label className='text-xs'>{t('website.formDescription')}</Label>
                   <Input
                     value={bookingDescription}
                     onChange={(e) => setBookingDescription(e.target.value)}
@@ -579,7 +592,7 @@ const MyWebsite = () => {
 
               <div className='space-y-3'>
                 <p className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
-                  Form Fields
+                  {t('website.formFields')}
                 </p>
                 {bookingFields.map((field) => (
                   <motion.div
@@ -597,7 +610,7 @@ const MyWebsite = () => {
                         </Badge>
                       </div>
                       <div className='flex items-center gap-2'>
-                        <Label className='text-[10px] text-muted-foreground'>Required</Label>
+                        <Label className='text-[10px] text-muted-foreground'>{t('website.required')}</Label>
                         <Switch
                           checked={field.required}
                           onCheckedChange={() => handleToggleRequired(field.id)}
@@ -607,7 +620,7 @@ const MyWebsite = () => {
                     </div>
                     <div className='grid grid-cols-2 gap-2'>
                       <div className='space-y-1'>
-                        <Label className='text-[10px] text-muted-foreground'>Label</Label>
+                        <Label className='text-[10px] text-muted-foreground'>{t('website.label')}</Label>
                         <Input
                           value={field.label}
                           onChange={(e) => handleUpdateFieldLabel(field.id, e.target.value)}
@@ -615,7 +628,7 @@ const MyWebsite = () => {
                         />
                       </div>
                       <div className='space-y-1'>
-                        <Label className='text-[10px] text-muted-foreground'>Placeholder</Label>
+                        <Label className='text-[10px] text-muted-foreground'>{t('website.placeholder')}</Label>
                         <Input
                           value={field.placeholder}
                           onChange={(e) =>
@@ -628,7 +641,7 @@ const MyWebsite = () => {
                     {field.type === 'select' && field.options !== undefined && (
                       <div className='space-y-1'>
                         <Label className='text-[10px] text-muted-foreground'>
-                          Options (comma-separated)
+                          {t('website.options')}
                         </Label>
                         <Input
                           value={field.options.join(', ')}
@@ -653,7 +666,7 @@ const MyWebsite = () => {
                   ) : (
                     <Save size={14} />
                   )}{' '}
-                  Save Booking Form
+                  {t('website.saveForm')}
                 </Button>
               </div>
             </CardContent>
@@ -662,9 +675,9 @@ const MyWebsite = () => {
           {/* Preview */}
           <Card>
             <CardHeader>
-              <CardTitle className='text-base'>Form Preview</CardTitle>
+              <CardTitle className='text-base'>{t('website.formPreview')}</CardTitle>
               <CardDescription>
-                This is how clients see the booking form on your website.
+                {t('website.formPreviewBody')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -724,15 +737,16 @@ const MyWebsite = () => {
             <div className='flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400'>
               <Globe size={15} className='mt-0.5 shrink-0' />
               <span>
-                Design changes save immediately, but won&apos;t appear at your public URL until you
-                publish your website at least once. Click <strong>Publish</strong> above to go live.
+                {rich(t('website.publishFirst'), {
+                  publish: <strong>{t('website.publish')}</strong>,
+                })}
               </span>
             </div>
           )}
           <Card>
             <CardHeader>
-              <CardTitle className='text-base'>Brand Identity</CardTitle>
-              <CardDescription>Customize your website look and feel.</CardDescription>
+              <CardTitle className='text-base'>{t('website.brand')}</CardTitle>
+              <CardDescription>{t('website.brandBody')}</CardDescription>
             </CardHeader>
             <CardContent className='space-y-4'>
               <Separator />
@@ -740,12 +754,12 @@ const MyWebsite = () => {
               {/* Logo upload */}
               <div className='space-y-2'>
                 <Label className='flex items-center gap-1.5 text-xs'>
-                  <ImageIcon size={12} /> Logo
+                  <ImageIcon size={12} /> {t('website.logo')}
                 </Label>
                 <div className='flex items-center gap-4'>
                   {logoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={logoUrl} alt='Business logo' className='h-14 w-auto rounded-lg border border-border object-contain p-1' />
+                    <img src={logoUrl} alt={t('website.logoAlt')} className='h-14 w-auto rounded-lg border border-border object-contain p-1' />
                   ) : (
                     <div className='flex h-14 w-14 items-center justify-center rounded-lg border border-dashed border-border bg-muted/30'>
                       <ImageIcon size={20} className='text-muted-foreground' />
@@ -761,7 +775,7 @@ const MyWebsite = () => {
                       ) : (
                         <Upload size={12} />
                       )}
-                      {logoUrl ? 'Replace Logo' : 'Upload Logo'}
+                      {logoUrl ? t('website.replaceLogo') : t('website.uploadLogo')}
                     </Label>
                     <input
                       id='logo-upload'
@@ -771,7 +785,7 @@ const MyWebsite = () => {
                       disabled={uploadLogo.isPending}
                       onChange={handleLogoUpload}
                     />
-                    <p className='mt-1 text-[10px] text-muted-foreground'>JPEG or PNG, max 5 MB</p>
+                    <p className='mt-1 text-[10px] text-muted-foreground'>{t('website.logoHint')}</p>
                   </div>
                 </div>
               </div>
@@ -780,23 +794,23 @@ const MyWebsite = () => {
 
               <div className='space-y-2'>
                 <Label className='flex items-center gap-1.5 text-xs'>
-                  <Layout size={12} /> Website Template
+                  <Layout size={12} /> {t('website.template')}
                 </Label>
                 <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4'>
-                  {SITE_TEMPLATES.map((t) => (
+                  {SITE_TEMPLATES.map((tpl) => (
                     <button
-                      key={t.id}
+                      key={tpl.id}
                       type='button'
-                      onClick={() => setTemplate(t.id)}
-                      aria-pressed={template === t.id}
-                      className={`group overflow-hidden rounded-xl border text-left transition-all hover:-translate-y-0.5 hover:shadow-md ${
-                        template === t.id ? 'border-primary ring-2 ring-primary/40' : 'border-border'
+                      onClick={() => setTemplate(tpl.id)}
+                      aria-pressed={template === tpl.id}
+                      className={`group overflow-hidden rounded-xl border text-start transition-all hover:-translate-y-0.5 hover:shadow-md ${
+                        template === tpl.id ? 'border-primary ring-2 ring-primary/40' : 'border-border'
                       }`}
                     >
-                      <TemplateThumb template={t.id} primary={primaryColor} secondary={secondaryColor} />
+                      <TemplateThumb template={tpl.id} primary={primaryColor} secondary={secondaryColor} />
                       <span className='block p-3'>
-                        <span className='block text-sm font-semibold'>{t.name}</span>
-                        <span className='mt-0.5 block text-[11px] leading-snug text-muted-foreground'>{t.description}</span>
+                        <span className='block text-sm font-semibold'>{tpl.name}</span>
+                        <span className='mt-0.5 block text-[11px] leading-snug text-muted-foreground'>{t(`website.tpl_${tpl.id}`)}</span>
                       </span>
                     </button>
                   ))}
@@ -808,7 +822,7 @@ const MyWebsite = () => {
               <div className='grid grid-cols-2 gap-4'>
                 <div className='space-y-2'>
                   <Label className='flex items-center gap-1.5 text-xs'>
-                    <Palette size={12} /> Primary Color
+                    <Palette size={12} /> {t('website.primaryColor')}
                   </Label>
                   <div className='flex items-center gap-2'>
                     <input
@@ -826,7 +840,7 @@ const MyWebsite = () => {
                 </div>
                 <div className='space-y-2'>
                   <Label className='flex items-center gap-1.5 text-xs'>
-                    <Palette size={12} /> Secondary Color
+                    <Palette size={12} /> {t('website.secondaryColor')}
                   </Label>
                   <div className='flex items-center gap-2'>
                     <input
@@ -846,7 +860,7 @@ const MyWebsite = () => {
 
               <div className='space-y-2'>
                 <Label className='flex items-center gap-1.5 text-xs'>
-                  <Type size={12} /> Font Family
+                  <Type size={12} /> {t('website.font')}
                 </Label>
                 <div className='flex flex-wrap gap-2'>
                   {['Inter', 'Poppins', 'DM Sans', 'Space Grotesk', 'Nunito', 'Montserrat', 'Georgia', 'Playfair Display', 'Lato', 'Raleway'].map((f) => (
@@ -875,7 +889,7 @@ const MyWebsite = () => {
                   ) : (
                     <Save size={14} />
                   )}{' '}
-                  Save Design
+                  {t('website.saveDesign')}
                 </Button>
               </div>
             </CardContent>
@@ -886,11 +900,14 @@ const MyWebsite = () => {
       <ConfirmModal
         open={photosAtRisk.length > 0}
         onOpenChange={(open) => !open && setPhotosAtRisk([])}
-        title='Delete service photos?'
-        description={`Renaming or removing ${photosAtRisk.join(', ')} will delete ${
-          photosAtRisk.length === 1 ? 'its photo' : 'their photos'
-        } from your website. You can upload new ones from the Photos tab.`}
-        confirmLabel='Save anyway'
+        title={t('website.photosTitle')}
+        description={t(
+          photosAtRisk.length === 1 ? 'website.photosBodyOne' : 'website.photosBodyOther',
+          {
+            services: new Intl.ListFormat(language, { type: 'conjunction' }).format(photosAtRisk),
+          }
+        )}
+        confirmLabel={t('website.saveAnyway')}
         onConfirm={() => {
           setPhotosAtRisk([]);
           void handleSaveSection('services', true);
@@ -921,37 +938,37 @@ function TemplateThumb({ template, primary, secondary }: { template: SiteTemplat
               style={{ left: `${left}%`, width: size, height: size, borderColor: primary, animationDelay: `${delay}s` }}
             />
           ))}
-          <span className='absolute left-3 top-3 h-2 w-16 rounded-full' style={{ background: gradient }} />
-          <span className='absolute left-3 top-7 h-4 w-12 rounded-full bg-white shadow' />
+          <span className='absolute start-3 top-3 h-2 w-16 rounded-full' style={{ background: gradient }} />
+          <span className='absolute start-3 top-7 h-4 w-12 rounded-full bg-white shadow' />
         </span>
       );
     case 'aurora':
       return (
         <span className='relative block h-24 overflow-hidden bg-[#06060c]'>
-          <span className='absolute -left-4 -top-6 h-20 w-28 animate-pulse rounded-full opacity-70 blur-xl' style={{ background: gradient }} />
-          <span className='absolute -right-4 bottom-0 h-14 w-20 animate-pulse rounded-full bg-cyan-400/40 blur-xl [animation-delay:1s]' />
-          <span className='absolute left-3 top-4 h-2 w-20 rounded-full bg-white/80' />
-          <span className='absolute bottom-3 left-3 h-6 w-14 rounded-md border border-white/20 bg-white/10' />
-          <span className='absolute bottom-3 left-20 h-6 w-14 rounded-md border border-white/20 bg-white/10' />
+          <span className='absolute -start-4 -top-6 h-20 w-28 animate-pulse rounded-full opacity-70 blur-xl' style={{ background: gradient }} />
+          <span className='absolute -end-4 bottom-0 h-14 w-20 animate-pulse rounded-full bg-cyan-400/40 blur-xl [animation-delay:1s]' />
+          <span className='absolute start-3 top-4 h-2 w-20 rounded-full bg-white/80' />
+          <span className='absolute bottom-3 start-3 h-6 w-14 rounded-md border border-white/20 bg-white/10' />
+          <span className='absolute bottom-3 start-20 h-6 w-14 rounded-md border border-white/20 bg-white/10' />
         </span>
       );
     case 'kinetic':
       return (
         <span className='relative block h-24 overflow-hidden bg-[#f6f4ef]'>
-          <span className='absolute left-3 top-3 text-lg font-black uppercase leading-none tracking-tighter text-[#0b0b0f]'>BIG</span>
-          <span className='absolute left-3 top-8 text-lg font-black uppercase italic leading-none tracking-tighter' style={{ color: primary }}>
+          <span className='absolute start-3 top-3 text-lg font-black uppercase leading-none tracking-tighter text-[#0b0b0f]'>BIG</span>
+          <span className='absolute start-3 top-8 text-lg font-black uppercase italic leading-none tracking-tighter' style={{ color: primary }}>
             TYPE
           </span>
-          <span className='absolute bottom-3 left-0 right-0 -rotate-3 py-1 text-[9px] font-black uppercase tracking-widest text-white' style={{ background: primary }}>
+          <span className='absolute bottom-3 start-0 end-0 -rotate-3 py-1 text-[9px] font-black uppercase tracking-widest text-white' style={{ background: primary }}>
             <span className='inline-block animate-pulse px-2'>Services • Booking • Services • Booking</span>
           </span>
-          <span className='absolute right-3 top-3 h-8 w-8 animate-spin rounded-full border-2 border-dashed border-[#0b0b0f] [animation-duration:6s]' />
+          <span className='absolute end-3 top-3 h-8 w-8 animate-spin rounded-full border-2 border-dashed border-[#0b0b0f] [animation-duration:6s]' />
         </span>
       );
     default:
       return (
         <span className='relative block h-24 overflow-hidden bg-white'>
-          <span className='absolute -left-4 -top-4 h-16 w-16 rounded-full opacity-25 blur-lg' style={{ background: primary }} />
+          <span className='absolute -start-4 -top-4 h-16 w-16 rounded-full opacity-25 blur-lg' style={{ background: primary }} />
           <span className='absolute left-1/2 top-4 h-2 w-20 -translate-x-1/2 rounded-full bg-gray-800' />
           <span className='absolute left-1/2 top-8 h-2 w-14 -translate-x-1/2 rounded-full' style={{ background: gradient }} />
           <span className='absolute bottom-3 left-1/2 h-5 w-16 -translate-x-1/2 rounded-md' style={{ background: gradient }} />
@@ -971,26 +988,27 @@ function SectionEditor({
   contents: SectionContents;
   onChange: React.Dispatch<React.SetStateAction<SectionContents>>;
 }) {
+  const t = useT();
   switch (sectionId) {
     case 'hero':
       return (
         <div className='space-y-2'>
           <Input
-            placeholder='Headline'
+            placeholder={t('website.phHeadline')}
             value={contents.hero.headline}
             onChange={(e) =>
               onChange((p) => ({ ...p, hero: { ...p.hero, headline: e.target.value } }))
             }
           />
           <Input
-            placeholder='Subheadline'
+            placeholder={t('website.phSubheadline')}
             value={contents.hero.subheadline}
             onChange={(e) =>
               onChange((p) => ({ ...p, hero: { ...p.hero, subheadline: e.target.value } }))
             }
           />
           <Input
-            placeholder='CTA Button Text (e.g. Book Now)'
+            placeholder={t('website.phCta')}
             value={contents.hero.ctaText}
             onChange={(e) =>
               onChange((p) => ({ ...p, hero: { ...p.hero, ctaText: e.target.value } }))
@@ -1001,7 +1019,7 @@ function SectionEditor({
     case 'services':
       return (
         <Textarea
-          placeholder='House Cleaning, Plumbing Repair, Electrical Work…'
+          placeholder={t('website.phServices')}
           value={contents.services}
           onChange={(e) => onChange((p) => ({ ...p, services: e.target.value }))}
           rows={2}
@@ -1011,14 +1029,14 @@ function SectionEditor({
       return (
         <div className='space-y-2'>
           <Input
-            placeholder='Section title (e.g. About Us)'
+            placeholder={t('website.phAboutTitle')}
             value={contents.about.title}
             onChange={(e) =>
               onChange((p) => ({ ...p, about: { ...p.about, title: e.target.value } }))
             }
           />
           <Textarea
-            placeholder='Tell customers about your business…'
+            placeholder={t('website.phAboutBody')}
             value={contents.about.body}
             onChange={(e) =>
               onChange((p) => ({ ...p, about: { ...p.about, body: e.target.value } }))
@@ -1030,7 +1048,7 @@ function SectionEditor({
     case 'contact':
       return (
         <Input
-          placeholder='Call to action text (e.g. Ready to get started? Contact us today.)'
+          placeholder={t('website.phContact')}
           value={contents.contact}
           onChange={(e) => onChange((p) => ({ ...p, contact: e.target.value }))}
         />

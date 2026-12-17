@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -27,6 +28,7 @@ import servixLogo from '@/assets/servix-logo.png';
 // import ThemeToggle from '@/components/ThemeToggle';
 
 const Login = () => {
+  const t = useT();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -96,9 +98,9 @@ const Login = () => {
 
   const validate = () => {
     const errs: typeof fieldErrors = {};
-    if (!email) errs.email = 'Email is required';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'Invalid email format';
-    if (!password) errs.password = 'Password is required';
+    if (!email) errs.email = t('auth.emailRequired');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = t('auth.emailInvalid');
+    if (!password) errs.password = t('auth.passwordRequired');
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -214,16 +216,16 @@ const Login = () => {
                 className='h-12 w-12 sm:h-14 sm:w-14'
               />
               <motion.div
-                className='absolute -right-1 -top-1'
+                className='absolute -end-1 -top-1'
                 animate={{ rotate: [0, 20, -20, 0], scale: [1, 1.2, 1] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >
                 <Sparkles className='h-4 w-4 text-accent sm:h-5 sm:w-5' />
               </motion.div>
             </div>
-            <h1 className='font-display text-xl font-bold sm:text-2xl'>Welcome Back</h1>
+            <h1 className='font-display text-xl font-bold sm:text-2xl'>{t('auth.welcomeBack')}</h1>
             <p className='text-center text-xs text-muted-foreground sm:text-sm'>
-              Sign in to your Servix OS account
+              {t('auth.signInSubtitle')}
             </p>
           </motion.div>
 
@@ -236,7 +238,7 @@ const Login = () => {
           ) : (
             <form onSubmit={handleSubmit} className='space-y-4 sm:space-y-5'>
               <div className='space-y-2'>
-                <Label htmlFor='email'>Email</Label>
+                <Label htmlFor='email'>{t('auth.email')}</Label>
                 <Input
                   id='email'
                   type='email'
@@ -250,7 +252,7 @@ const Login = () => {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='password'>Password</Label>
+                <Label htmlFor='password'>{t('auth.password')}</Label>
                 <div className='relative'>
                   <Input
                     id='password'
@@ -258,13 +260,13 @@ const Login = () => {
                     placeholder='••••••••'
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className={fieldErrors.password ? 'border-destructive pr-10' : 'pr-10'}
+                    className={fieldErrors.password ? 'border-destructive pe-10' : 'pe-10'}
                     disabled={loading}
                   />
                   <button
                     type='button'
                     onClick={() => setShowPassword(!showPassword)}
-                    className='absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                    className='absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
                     disabled={loading}
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -282,7 +284,7 @@ const Login = () => {
                     loading ? 'pointer-events-none opacity-60' : ''
                   }`}
                 >
-                  Forgot password?
+                  {t('auth.forgotPassword')}
                 </Link>
               </div>
 
@@ -301,21 +303,21 @@ const Login = () => {
                     />
                   ) : (
                     <>
-                      <LogIn size={18} /> Sign In
+                      <LogIn size={18} /> {t('auth.signIn')}
                     </>
                   )}
                 </Button>
               </motion.div>
 
               <p className='mt-3 text-center text-xs text-muted-foreground sm:mt-4'>
-                Do not have an account?{' '}
+                {t('auth.noAccount')}{' '}
                 <Link
                   href='/signup'
                   className={`text-primary hover:underline font-medium ${
                     loading ? 'pointer-events-none opacity-60' : ''
                   }`}
                 >
-                  Sign up
+                  {t('auth.signUp')}
                 </Link>
               </p>
             </form>

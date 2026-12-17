@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useState } from 'react';
 import { Globe, ImagePlus, Loader2, MessageSquarePlus, RefreshCw, Sparkles, Wand2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ interface WebsitePreviewPanelProps {
 }
 
 const SitePreview = ({ preview }: { preview: WebsitePreview }) => {
+  const t = useT();
   const { business, website } = preview;
   const content = website.aiContent;
   const primary = website.colorPrimary;
@@ -46,7 +48,7 @@ const SitePreview = ({ preview }: { preview: WebsitePreview }) => {
         {['#f87171', '#fbbf24', '#34d399'].map((c) => (
           <span key={c} className='h-2.5 w-2.5 rounded-full' style={{ background: c }} />
         ))}
-        <span className='ml-2 truncate text-[11px] text-slate-500'>{business.name}</span>
+        <span className='ms-2 truncate text-[11px] text-slate-500'>{business.name}</span>
       </div>
 
       <section
@@ -138,7 +140,7 @@ const SitePreview = ({ preview }: { preview: WebsitePreview }) => {
             // Shown as a placeholder only; the public site hides it until replaced.
             <div className='rounded-lg border-2 border-dashed border-slate-300 p-4 text-center'>
               <MessageSquarePlus className='mx-auto h-5 w-5 text-slate-400' />
-              <p className='mt-1 text-xs font-semibold text-slate-500'>Add a real review</p>
+              <p className='mt-1 text-xs font-semibold text-slate-500'>{t('preview.addReview')}</p>
               <p className='mt-1 text-xs italic text-slate-400'>&ldquo;{testimonial.quote}&rdquo;</p>
             </div>
           ) : (
@@ -160,6 +162,7 @@ const SitePreview = ({ preview }: { preview: WebsitePreview }) => {
 };
 
 const WebsitePreviewPanel = ({ preview, isLoading, canGenerate, onAction }: WebsitePreviewPanelProps) => {
+  const t = useT();
   const [instructions, setInstructions] = useState('');
   const regenerate = useRegeneratePreview();
   const hasContent = Boolean(preview?.generatedAt);
@@ -168,12 +171,12 @@ const WebsitePreviewPanel = ({ preview, isLoading, canGenerate, onAction }: Webs
     try {
       await regenerate.mutateAsync(instructions.trim() || undefined);
       setInstructions('');
-      onAction({ type: 'website_preview' }, 'Generated the website preview');
+      onAction({ type: 'website_preview' }, t('chatNote.preview'));
     } catch (err) {
       if (err instanceof HttpError && err.status === 503) {
-        toast.error('Website generation failed', { description: 'Please try again in a moment.' });
+        toast.error(t('preview.generateFailed'), { description: t('preview.tryInMoment') });
       } else if (err instanceof HttpError && err.status === 429) {
-        toast.error('Too many previews', { description: 'Wait a minute before regenerating.' });
+        toast.error(t('preview.tooMany'), { description: t('preview.waitMinute') });
       } else {
         toast.error(getApiErrorMessage(err));
       }
@@ -187,7 +190,7 @@ const WebsitePreviewPanel = ({ preview, isLoading, canGenerate, onAction }: Webs
           value={instructions}
           maxLength={MAX_INSTRUCTIONS_LENGTH}
           onChange={(e) => setInstructions(e.target.value)}
-          placeholder={hasContent ? 'e.g. a warmer hero, shorter about section' : 'Optional style notes'}
+          placeholder={hasContent ? t('preview.notesPlaceholder') : t('preview.stylePlaceholder')}
           disabled={!canGenerate || regenerate.isPending}
           onKeyDown={(e) => {
             if (e.key === 'Enter') void handleGenerate();
@@ -205,20 +208,20 @@ const WebsitePreviewPanel = ({ preview, isLoading, canGenerate, onAction }: Webs
           ) : (
             <Wand2 className='h-4 w-4' />
           )}
-          {hasContent ? 'Regenerate' : 'Generate'}
+          {hasContent ? t('preview.regenerate') : t('preview.generate')}
         </Button>
       </div>
 
       {!canGenerate && (
         <p className='text-xs text-muted-foreground'>
-          Your website preview unlocks once the AI has drafted your concept and brand.
+          {t('preview.locked')}
         </p>
       )}
 
       {preview?.illustrationStatus === 'pending' && !regenerate.isPending && (
         <p className='flex items-center gap-1.5 text-xs text-muted-foreground'>
           <Sparkles className='h-3.5 w-3.5 animate-pulse' />
-          Drawing custom illustrations for your site. They&apos;ll appear here in a minute or two.
+          {t('preview.drawing')}
         </p>
       )}
 
@@ -229,21 +232,19 @@ const WebsitePreviewPanel = ({ preview, isLoading, canGenerate, onAction }: Webs
       ) : (
         <div className='flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-16 text-center'>
           <Globe className='h-8 w-8 text-muted-foreground' />
-          <p className='text-sm text-muted-foreground'>Your website preview will appear here.</p>
+          <p className='text-sm text-muted-foreground'>{t('preview.empty')}</p>
         </div>
       )}
 
       {hasContent && (
         <p className='flex items-start gap-1.5 text-[11px] text-muted-foreground'>
           <ImagePlus className='mt-px h-3.5 w-3.5 shrink-0' />
-          After you launch, you can swap any illustration for your own photos and add a gallery
-          in the Website Builder.
+          {t('preview.swapPhotos')}
         </p>
       )}
 
       <p className='text-[11px] text-muted-foreground'>
-        This is a preview. Your site is saved unpublished when you launch, and you can publish
-        it from the Website Builder.
+        {t('preview.isPreview')}
       </p>
     </div>
   );

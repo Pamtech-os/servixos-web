@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { Wand2 } from 'lucide-react';
 
 import { toast } from '@/components/ui/sonner';
@@ -13,17 +14,18 @@ type SuggestPasswordButtonProps = {
 };
 
 const SuggestPasswordButton = ({ onSuggest, disabled, className }: SuggestPasswordButtonProps) => {
+  const t = useT();
   const handleClick = async () => {
     const password = generateStrongPassword();
     onSuggest(password);
     try {
       await navigator.clipboard.writeText(password);
-      toast.success('Strong password suggested and copied', {
-        description: 'Save it in your password manager before you continue.',
+      toast.success(t('twoFactor.suggestedCopied'), {
+        description: t('twoFactor.saveInManager'),
       });
     } catch {
-      toast.success('Strong password suggested', {
-        description: 'Copy it and save it in your password manager before you continue.',
+      toast.success(t('twoFactor.suggested'), {
+        description: t('twoFactor.copyAndSave'),
       });
     }
   };
@@ -38,7 +40,7 @@ const SuggestPasswordButton = ({ onSuggest, disabled, className }: SuggestPasswo
         className
       )}
     >
-      <Wand2 size={12} /> Suggest a strong password
+      <Wand2 size={12} /> {t('twoFactor.suggest')}
     </button>
   );
 };

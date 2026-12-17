@@ -1,3 +1,4 @@
+import type { Language } from '@/i18n/languages';
 import { protectedGet, protectedRequest } from './core';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -72,6 +73,10 @@ export const settings = {
     input: Partial<NotificationPreferences>
   ): Promise<null> =>
     protectedRequest<null>('PATCH', '/settings/notifications', businessId, input),
+
+  /** Saves the signed-in user's own language. */
+  updateLanguage: (businessId: string, language: Language): Promise<{ language: Language }> =>
+    protectedRequest<{ language: Language }>('PATCH', '/settings/language', businessId, { language }),
 
   updatePassword: (businessId: string, input: UpdatePasswordInput): Promise<null> =>
     protectedRequest<null>('PATCH', '/settings/password', businessId, input),

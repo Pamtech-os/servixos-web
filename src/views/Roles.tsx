@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
+import { permissionLabel } from '@/common/auth/permission-labels';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -16,14 +18,6 @@ import { useRoles } from '@/hooks/queries/use-roles';
 import { useDeleteRole } from '@/hooks/mutations/use-roles';
 import type { Role } from '@/lib/api-client';
 
-const toTitleCase = (value: string) =>
-  value.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-
-const formatPermissionBadge = (perm: string) => {
-  const { module: group, action } = splitPermission(perm);
-  return `${toTitleCase(group)}:${toTitleCase(action)}`;
-};
-
 const countModules = (permissions: string[]) =>
   new Set(permissions.map((p) => splitPermission(p).module).filter(Boolean)).size;
 
@@ -33,6 +27,7 @@ function RoleCard({ role, index, onDelete, isDeleting }: {
   onDelete: (role: Role) => void;
   isDeleting: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const moduleCount = countModules(role.permissions);
   const permCount = role.permissions.length;
@@ -55,12 +50,17 @@ function RoleCard({ role, index, onDelete, isDeleting }: {
               <h3 className='font-semibold leading-none'>{role.name}</h3>
               {role.isSystem && (
                 <Badge variant='secondary' className='text-[10px] uppercase tracking-wide'>
-                  System
+                  {t('roles.system')}
                 </Badge>
               )}
             </div>
             <p className='mt-1 text-xs text-muted-foreground'>
-              {permCount} permission{permCount !== 1 ? 's' : ''} across {moduleCount} module{moduleCount !== 1 ? 's' : ''}
+              {permCount === 1
+                ? t('roles.permCountOne')
+                : t('roles.permCountOther', { count: permCount })}{' '}
+              {moduleCount === 1
+                ? t('roles.moduleCountOne')
+                : t('roles.moduleCountOther', { count: moduleCount })}
             </p>
           </div>
         </div>
@@ -72,7 +72,7 @@ function RoleCard({ role, index, onDelete, isDeleting }: {
             variant='outline'
             onClick={() => router.push(`/roles/${role._id}`)}
           >
-            <Pencil size={13} className='mr-1.5' /> Edit
+            <Pencil size={13} className='me-1.5' /> {t('roles.edit')}
           </Button>
           {!role.isSystem && (
             <Button
@@ -85,9 +85,9 @@ function RoleCard({ role, index, onDelete, isDeleting }: {
               {isDeleting ? (
                 <Loader2 size={13} className='animate-spin' />
               ) : (
-                <Trash2 size={13} className='mr-1.5' />
+                <Trash2 size={13} className='me-1.5' />
               )}
-              {isDeleting ? '' : 'Delete'}
+              {isDeleting ? '' : t('roles.delete')}
             </Button>
           )}
         </div>
@@ -103,12 +103,12 @@ function RoleCard({ role, index, onDelete, isDeleting }: {
                 key={perm}
                 className='inline-flex items-center rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-muted-foreground'
               >
-                {formatPermissionBadge(perm)}
+                {permissionLabel(perm, t)}
               </span>
             ))}
             {permCount > 6 && (
               <span className='inline-flex items-center rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-muted-foreground'>
-                +{permCount - 6} more
+                {t('roles.more', { count: permCount - 6 })}
               </span>
             )}
           </div>
@@ -119,6 +119,7 @@ function RoleCard({ role, index, onDelete, isDeleting }: {
 }
 
 const Roles = () => {
+  const t = useT();
   const router = useRouter();
   const { data: roles = [], isLoading } = useRoles();
   const deleteRole = useDeleteRole();
@@ -129,10 +130,10 @@ const Roles = () => {
     const { _id, name } = deleteTarget;
     deleteRole.mutate(_id, {
       onSuccess: () => {
-        toast.success('Role deleted', { description: `"${name}" has been removed.` });
+        toast.success(t('roles.deleted'), { description: t('roles.deletedBody', { name }) });
       },
       onError: (err) => {
-        toast.error('Failed to delete role', { description: getApiErrorMessage(err) });
+        toast.error(t('roles.deleteFailed'), { description: getApiErrorMessage(err) });
       },
     });
   };
@@ -142,16 +143,16 @@ const Roles = () => {
       {/* Header */}
       <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
         <div>
-          <h1 className='font-display text-2xl font-bold md:text-3xl'>Roles</h1>
+          <h1 className='font-display text-2xl font-bold md:text-3xl'>{t('roles.title')}</h1>
           <p className='text-sm text-muted-foreground'>
-            Manage team roles and their access permissions
+            {t('roles.subtitle')}
           </p>
         </div>
         <Button
           onClick={() => router.push('/roles/new')}
           className='gradient-bg text-primary-foreground'
         >
-          <Plus size={16} className='mr-1' /> Create Role
+          <Plus size={16} className='me-1' /> {t('roles.create')}
         </Button>
       </div>
 
@@ -195,9 +196,9 @@ const Roles = () => {
       <ConfirmModal
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title='Delete Role'
-        description={`Are you sure you want to delete the "${deleteTarget?.name}" role? This action cannot be undone.`}
-        confirmLabel='Delete'
+        title={t('roles.deleteTitle')}
+        description={t('roles.deleteConfirm', { name: deleteTarget?.name ?? '' })}
+        confirmLabel={t('roles.delete')}
         onConfirm={handleDelete}
       />
     </div>

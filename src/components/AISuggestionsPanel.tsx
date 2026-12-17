@@ -344,7 +344,7 @@ const AISuggestionsPanel = () => {
             setAiSuggestionsOpen(true);
             dismissHint();
           }}
-          className='fixed right-0 top-1/2 z-50 hidden -translate-y-1/2 rounded-l-xl border border-r-0 border-border bg-card p-2.5 shadow-lg transition-all hover:bg-muted md:flex'
+          className='fixed end-0 top-1/2 z-50 hidden -translate-y-1/2 rounded-s-xl border border-e-0 border-border bg-card p-2.5 shadow-lg transition-all hover:bg-muted md:flex'
         >
           <div className='flex flex-col items-center gap-1'>
             <Sparkles size={18} className='text-primary' />
@@ -361,11 +361,11 @@ const AISuggestionsPanel = () => {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 16 }}
             transition={{ type: 'spring', damping: 20, stiffness: 200 }}
-            className='fixed right-14 top-1/2 z-50 hidden -translate-y-1/2 md:block'
+            className='fixed end-14 top-1/2 z-50 hidden -translate-y-1/2 md:block'
           >
             <div className='relative w-52 rounded-xl border border-border bg-card p-3 shadow-xl'>
               {/* Arrow pointing right toward the toggle button */}
-              <div className='absolute -right-[7px] top-1/2 h-3 w-3 -translate-y-1/2 rotate-45 border-r border-t border-border bg-card' />
+              <div className='absolute -end-[7px] top-1/2 h-3 w-3 -translate-y-1/2 rotate-45 border-e border-t border-border bg-card' />
               <div className='flex items-center gap-1.5'>
                 <Sparkles size={13} className='shrink-0 text-primary' />
                 <p className='text-xs font-semibold'>AI Suggestions</p>
@@ -396,7 +396,7 @@ const AISuggestionsPanel = () => {
               animate={{ x: 0 }}
               exit={{ x: 420 }}
               transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-              className='fixed right-0 top-0 z-40 hidden h-screen w-[88vw] max-w-[360px] flex-col border-l border-border bg-card shadow-2xl md:flex md:w-[360px] md:max-w-none lg:w-[380px] xl:w-[400px] 2xl:w-[420px]'
+              className='fixed end-0 top-0 z-40 hidden h-screen w-[88vw] max-w-[360px] flex-col border-s border-border bg-card shadow-2xl md:flex md:w-[360px] md:max-w-none lg:w-[380px] xl:w-[400px] 2xl:w-[420px]'
             >
               {/* Header */}
               <div className='flex items-center justify-between border-b border-border px-3 py-3 md:px-4 md:py-4'>
@@ -474,7 +474,7 @@ const AISuggestionsPanel = () => {
                           onClick={() => setDismissing(suggestion)}
                           disabled={isMutating || isSending}
                           aria-label='Dismiss suggestion'
-                          className='-mr-1 -mt-1 rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50'
+                          className='-me-1 -mt-1 rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50'
                         >
                           <X size={14} />
                         </button>

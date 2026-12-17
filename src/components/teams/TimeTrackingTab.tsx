@@ -1,5 +1,8 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
+import type { TranslationKey } from '@/i18n/translate';
+import { format } from 'date-fns';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -19,32 +22,32 @@ const PAGE_SIZE = 5;
 function formatDateTime(value?: string | null): string {
   const parsed = parseBusinessLocalDateTime(value);
   if (!parsed) return '—';
-  return parsed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return format(parsed, 'p');
 }
 
 function formatDate(value?: string): string {
   const parsed = parseBusinessLocalDateTime(value);
   if (!parsed) return '—';
-  return parsed.toLocaleDateString();
+  return format(parsed, 'PP');
 }
 
-function statusBadge(status: EmployeeClockStatus): { className: string; label: string } {
+function statusBadge(status: EmployeeClockStatus): { className: string; label: TranslationKey } {
   switch (status) {
     case 'clocked_in':
       return {
         className: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-        label: 'Clocked In',
+        label: 'timeTracking.clockedIn',
       };
     case 'on_break':
       return {
         className: 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-        label: 'On Break',
+        label: 'timeTracking.onBreak',
       };
     case 'clocked_out':
     default:
       return {
         className: 'border-border bg-muted text-muted-foreground',
-        label: 'Clocked Out',
+        label: 'timeTracking.clockedOut',
       };
   }
 }
@@ -58,6 +61,7 @@ function EmployeeTimeCard({
   index: number;
   role: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const clockStatusQuery = useEmployeeClockStatus(employee._id);
   const historyQuery = useEmployeeClockHistory(employee._id, { page: 1, limit: 3 });
@@ -97,7 +101,7 @@ function EmployeeTimeCard({
                 Target {employee.weeklyHoursTarget}h/week
               </Badge>
               <Badge variant='outline' className={statusConfig.className}>
-                {statusConfig.label}
+                {t(statusConfig.label)}
               </Badge>
               <Button
                 variant='ghost'
@@ -120,21 +124,23 @@ function EmployeeTimeCard({
           {!clockStatusQuery.isLoading && (
             <div className='mt-4 flex flex-wrap items-center gap-3 text-xs'>
               <span className='flex items-center gap-1 text-emerald-600'>
-                <Clock size={12} /> In: {formatDateTime(clockInAt)}
+                <Clock size={12} /> {t('timeTracking.in', { time: formatDateTime(clockInAt) })}
               </span>
               <span className='flex items-center gap-1 text-amber-600'>
-                <Coffee size={12} /> Break: {breakMinutes}m
+                <Coffee size={12} /> {t('timeTracking.break', { minutes: breakMinutes })}
               </span>
               <span className='flex items-center gap-1 text-destructive'>
-                <LogOut size={12} /> Out:{' '}
-                {formatDateTime(clockStatusQuery.data?.currentRecord?.clockOutAt ?? null)}
+                <LogOut size={12} />{' '}
+                {t('timeTracking.out', {
+                  time: formatDateTime(clockStatusQuery.data?.currentRecord?.clockOutAt ?? null),
+                })}
               </span>
             </div>
           )}
 
           {history.length > 0 && (
             <div className='mt-4 space-y-2'>
-              <p className='text-xs font-medium text-muted-foreground'>Recent Clock History</p>
+              <p className='text-xs font-medium text-muted-foreground'>{t('timeTracking.recent')}</p>
               <div className='space-y-1.5'>
                 {history.map((record) => (
                   <div
@@ -147,7 +153,7 @@ function EmployeeTimeCard({
                         <Clock size={10} /> {formatDateTime(record.clockInAt)}
                       </span>
                       <span className='flex items-center gap-1 text-amber-600'>
-                        <Coffee size={10} /> {record.breakMinutes}m
+                        <Coffee size={10} /> {t('timeTracking.minutesShort', { minutes: record.breakMinutes })}
                       </span>
                       <span className='flex items-center gap-1 text-destructive'>
                         <LogOut size={10} /> {formatDateTime(record.clockOutAt)}
@@ -168,6 +174,7 @@ function EmployeeTimeCard({
 }
 
 const TimeTrackingTab = () => {
+  const t = useT();
   const [page, setPage] = useState(1);
   const employeesQuery = useEmployees({ page, limit: PAGE_SIZE });
   const rolesQuery = useRoles();
@@ -219,7 +226,7 @@ const TimeTrackingTab = () => {
     }
 
     if (employees.length === 0) {
-      return <p className='py-8 text-center text-sm text-muted-foreground'>No employees found.</p>;
+      return <p className='py-8 text-center text-sm text-muted-foreground'>{t('timeTracking.none')}</p>;
     }
 
     return (
@@ -229,7 +236,7 @@ const TimeTrackingTab = () => {
             key={employee._id}
             employee={employee}
             index={index}
-            role={roleMap[employee.roleId] ?? 'Unknown role'}
+            role={roleMap[employee.roleId] ?? t('timeTracking.unknownRole')}
           />
         ))}
       </div>
@@ -238,7 +245,7 @@ const TimeTrackingTab = () => {
 
   return (
     <div className='mt-4 space-y-4'>
-      <h3 className='font-display text-lg font-semibold'>Team Hours & Live Clock Status</h3>
+      <h3 className='font-display text-lg font-semibold'>{t('timeTracking.title')}</h3>
 
       {renderBody()}
 

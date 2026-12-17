@@ -1,5 +1,7 @@
 'use client';
 
+import { rich } from '@/i18n/rich';
+import { useI18n } from '@/i18n/I18nProvider';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMemo } from 'react';
 import Link from 'next/link';
@@ -38,7 +40,7 @@ export interface SubscriptionLockedModalProps {
 const SubscriptionLockedModal = ({
   open,
   planName = 'Pro',
-  billingCycle = 'Monthly',
+  billingCycle,
   renewalAmount = 49,
   currency = 'USD',
   lockedSince,
@@ -47,6 +49,7 @@ const SubscriptionLockedModal = ({
   canPay = true,
   onPayNow,
 }: SubscriptionLockedModalProps) => {
+  const { t, language } = useI18n();
   const particles = useMemo(
     () =>
       Array.from({ length: 18 }).map((_, i) => ({
@@ -60,7 +63,7 @@ const SubscriptionLockedModal = ({
     [],
   );
 
-  const formattedAmount = new Intl.NumberFormat('en-US', {
+  const formattedAmount = new Intl.NumberFormat(language, {
     style: 'currency',
     currency,
     minimumFractionDigits: 2,
@@ -78,9 +81,9 @@ const SubscriptionLockedModal = ({
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
       >
-        <DialogTitle className='sr-only'>Subscription locked</DialogTitle>
+        <DialogTitle className='sr-only'>{t('subModals.lockedTitle')}</DialogTitle>
         <DialogDescription className='sr-only'>
-          Your {planName} subscription is locked. Pay now to restore access.
+          {t('subModals.lockedSr', { plan: planName })}
         </DialogDescription>
 
         <AnimatePresence>
@@ -190,7 +193,7 @@ const SubscriptionLockedModal = ({
                         <Lock className='w-10 h-10 text-white drop-shadow-lg' />
                       </motion.div>
                       <motion.div
-                        className='absolute -top-3 -right-3 w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-lg'
+                        className='absolute -top-3 -end-3 w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-lg'
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         transition={{ delay: 0.6, type: 'spring', damping: 10 }}
@@ -226,7 +229,7 @@ const SubscriptionLockedModal = ({
                 >
                   <span className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-destructive/10 text-destructive border border-destructive/20'>
                     <Lock className='w-3 h-3' />
-                    Account locked
+                    {t('subModals.accountLocked')}
                   </span>
                 </motion.div>
 
@@ -236,10 +239,13 @@ const SubscriptionLockedModal = ({
                   transition={{ delay: 0.3 }}
                   className='text-2xl font-bold tracking-tight mb-2'
                 >
-                  Your access is{' '}
-                  <span className='bg-gradient-to-r from-red-500 to-rose-600 bg-clip-text text-transparent'>
-                    on hold
-                  </span>
+                  {rich(t('subModals.accessIs'), {
+                    onHold: (
+                      <span className='bg-gradient-to-r from-red-500 to-rose-600 bg-clip-text text-transparent'>
+                        {t('subModals.onHold')}
+                      </span>
+                    ),
+                  })}
                 </motion.h2>
 
                 <motion.p
@@ -248,21 +254,9 @@ const SubscriptionLockedModal = ({
                   transition={{ delay: 0.35 }}
                   className='text-sm text-muted-foreground leading-relaxed mb-5'
                 >
-                  {fromTrial ? (
-                    <>
-                      Your free trial has ended and we couldn&apos;t collect
-                      your first payment. Pay now to activate your{' '}
-                      <strong className='text-foreground'>{planName}</strong>{' '}
-                      account.
-                    </>
-                  ) : (
-                    <>
-                      Your grace period has ended and your{' '}
-                      <strong className='text-foreground'>{planName}</strong>{' '}
-                      subscription is now locked. Settle the outstanding balance
-                      to instantly restore access to your office.
-                    </>
-                  )}
+                  {rich(t(fromTrial ? 'subModals.lockedFromTrial' : 'subModals.lockedFromGrace'), {
+                    plan: <strong className='text-foreground'>{planName}</strong>,
+                  })}
                 </motion.p>
 
                 <motion.div
@@ -273,7 +267,7 @@ const SubscriptionLockedModal = ({
                 >
                   <div className='flex items-center justify-between text-sm'>
                     <span className='flex items-center gap-2 text-muted-foreground'>
-                      <Zap className='w-4 h-4' /> Plan
+                      <Zap className='w-4 h-4' /> {t('subModals.plan')}
                     </span>
                     <span className='font-semibold text-foreground'>
                       {planName}
@@ -281,16 +275,16 @@ const SubscriptionLockedModal = ({
                   </div>
                   <div className='flex items-center justify-between text-sm'>
                     <span className='flex items-center gap-2 text-muted-foreground'>
-                      <Calendar className='w-4 h-4' /> Billing
+                      <Calendar className='w-4 h-4' /> {t('subModals.billing')}
                     </span>
                     <span className='font-semibold text-foreground'>
-                      {billingCycle}
+                      {billingCycle ?? t('subModals.monthly')}
                     </span>
                   </div>
                   {lockedSince && (
                     <div className='flex items-center justify-between text-sm'>
                       <span className='flex items-center gap-2 text-muted-foreground'>
-                        <Lock className='w-4 h-4' /> Locked since
+                        <Lock className='w-4 h-4' /> {t('subModals.lockedSince')}
                       </span>
                       <span className='font-semibold text-foreground'>
                         {lockedSince}
@@ -300,7 +294,7 @@ const SubscriptionLockedModal = ({
                   <div className='h-px bg-destructive/20 my-1' />
                   <div className='flex items-center justify-between'>
                     <span className='flex items-center gap-2 text-sm text-muted-foreground'>
-                      <Receipt className='w-4 h-4' /> Amount due
+                      <Receipt className='w-4 h-4' /> {t('subModals.amountDue')}
                     </span>
                     <span className='text-lg font-bold text-destructive'>
                       {formattedAmount}
@@ -325,7 +319,9 @@ const SubscriptionLockedModal = ({
                         ) : (
                           <CreditCard className='w-4 h-4' />
                         )}
-                        {isPending ? 'Preparing payment...' : `Pay ${formattedAmount} to restore access`}
+                        {isPending
+                          ? t('subModals.preparing')
+                          : t('subModals.payToRestore', { amount: formattedAmount })}
                         {!isPending && (
                           <motion.span
                             animate={{ x: [0, 4, 0] }}
@@ -356,16 +352,16 @@ const SubscriptionLockedModal = ({
                     </Button>
                   ) : (
                     <p className='rounded-xl border border-border/60 bg-muted/40 px-4 py-3 text-center text-sm text-muted-foreground'>
-                      Your subscription needs attention. Ask the business owner to update payment.
+                      {t('subModals.askOwnerPayment')}
                     </p>
                   )}
 
                   <p className='mt-3 text-center text-xs text-muted-foreground'>
-                    Need help? Contact support - your data is safe and waiting.
+                    {t('subModals.needHelp')}
                   </p>
                   <p className='mt-1 text-center text-xs'>
                     <Link href='/security' className='font-medium text-primary hover:underline'>
-                      Security settings
+                      {t('subModals.securitySettings')}
                     </Link>
                   </p>
                 </motion.div>
