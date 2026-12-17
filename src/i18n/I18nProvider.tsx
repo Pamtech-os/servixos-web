@@ -73,6 +73,14 @@ const languageStore = {
   },
 };
 
+/**
+ * The active language, for formatting in plain functions outside React.
+ * Components still re-render on change because they read `useT`/`useI18n`.
+ */
+export function currentLanguage(): Language {
+  return typeof window === 'undefined' ? 'en' : languageStore.getSnapshot();
+}
+
 export function I18nProvider({ children }: PropsWithChildren) {
   const language = useSyncExternalStore(
     languageStore.subscribe,
