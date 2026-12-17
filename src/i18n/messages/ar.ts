@@ -2025,4 +2025,15 @@ export const AR_MESSAGES: Messages = {
     registration: 'أرسل رقم السجل التجاري',
     preview: 'أنشأ معاينة الموقع',
   },
+  passwordReminder: {
+    title: 'حان وقت تحديث كلمة المرور',
+    body: 'آخر تغيير لها كان في {changed}. يُرجى تعيين كلمة مرور جديدة. بعد {force} سيتعيّن عليك تحديثها لمواصلة استخدام ServixOS.',
+    updateNow: 'حدّث الآن',
+    remindLater: 'ذكّرني لاحقًا',
+    snoozeFailed: 'تعذّر تأجيل التذكير',
+    gateTitle: 'حدّث كلمة المرور',
+    gateTitleNamed: '{name}، حدّث كلمة المرور',
+    gateBody: 'مضى على كلمة المرور أكثر من شهر. عيّن كلمة مرور جديدة لمواصلة استخدام ServixOS.',
+    gateSubmit: 'تحديث كلمة المرور',
+  },
 };

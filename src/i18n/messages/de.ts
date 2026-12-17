@@ -2085,4 +2085,16 @@ export const DE_MESSAGES: Messages = {
     registration: 'Handelsregisternummer übermittelt',
     preview: 'Website-Vorschau erstellt',
   },
+  passwordReminder: {
+    title: 'Zeit, dein Passwort zu ändern',
+    body: 'Zuletzt geändert am {changed}. Bitte lege ein neues fest. Nach dem {force} musst du es aktualisieren, um ServixOS weiter nutzen zu können.',
+    updateNow: 'Jetzt ändern',
+    remindLater: 'Später erinnern',
+    snoozeFailed: 'Die Erinnerung konnte nicht verschoben werden',
+    gateTitle: 'Aktualisiere dein Passwort',
+    gateTitleNamed: '{name}, aktualisiere dein Passwort',
+    gateBody:
+      'Dein Passwort ist älter als einen Monat. Lege ein neues fest, um ServixOS weiter zu nutzen.',
+    gateSubmit: 'Passwort aktualisieren',
+  },
 };

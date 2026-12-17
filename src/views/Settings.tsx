@@ -16,11 +16,11 @@ import ConfirmModal from '@/components/ConfirmModal';
 import SubscriptionTab from '@/components/settings/SubscriptionTab';
 import AiLearningTab from '@/components/settings/AiLearningTab';
 import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
+import PasswordUpdateForm from '@/components/password/PasswordUpdateForm';
 import LanguageCard from '@/components/settings/LanguageCard';
 import { useAuth } from '@/contexts/AuthContext';
 import { useT } from '@/i18n/I18nProvider';
 import { toast } from '@/components/ui/sonner';
-import { HttpError } from '@/common/network/http-client';
 import {
   Building2,
   Bell,
@@ -40,7 +40,6 @@ import {
 import {
   useUpdateBusinessProfileMutation,
   useUpdateNotificationsMutation,
-  useUpdatePasswordMutation,
   useDeleteAccountMutation,
 } from '@/hooks/mutations/use-settings';
 import type { NotificationPreferences } from '@/lib/api-client';
@@ -287,55 +286,12 @@ const NotificationsTab = () => {
 
 // ─── Account tab ──────────────────────────────────────────────────────────────
 
-interface PasswordForm {
-  currentPassword: string;
-  newPassword: string;
-  confirmPassword: string;
-}
-
 const AccountTab = () => {
   const router = useRouter();
   const { logout } = useAuth();
-  const passwordMutation = useUpdatePasswordMutation();
   const deleteMutation = useDeleteAccountMutation();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const t = useT();
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setError,
-    getValues,
-    formState: { errors },
-  } = useForm<PasswordForm>({
-    defaultValues: {
-      currentPassword: '',
-      newPassword: '',
-      confirmPassword: '',
-    },
-  });
-
-  const onPasswordSubmit = handleSubmit(async (values) => {
-    try {
-      await passwordMutation.mutateAsync(values);
-      toast.success(t('settings.password.updated'));
-      reset();
-    } catch (err) {
-      // The API message is already in the user's language; place it by status,
-      // never by matching English words
-      const msg = err instanceof Error ? err.message : '';
-      if (err instanceof HttpError && err.status === 401) {
-        setError('currentPassword', {
-          message: t('settings.password.wrongCurrent'),
-        });
-      } else if (err instanceof HttpError && err.status === 400 && msg) {
-        setError('newPassword', { message: msg });
-      } else {
-        toast.error(msg || t('settings.password.failed'));
-      }
-    }
-  });
 
   const handleDeleteConfirm = async () => {
     setShowDeleteConfirm(false);
@@ -357,63 +313,7 @@ const AccountTab = () => {
             <CardDescription>{t('settings.password.description')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={onPasswordSubmit} className='space-y-4'>
-              <div className='space-y-2'>
-                <Label htmlFor='current-pw'>{t('settings.password.current')}</Label>
-                <Input
-                  id='current-pw'
-                  type='password'
-                  {...register('currentPassword', {
-                    required: t('settings.password.currentRequired'),
-                  })}
-                />
-                {errors.currentPassword && (
-                  <p className='text-xs text-destructive'>{errors.currentPassword.message}</p>
-                )}
-              </div>
-              <div className='grid gap-4 sm:grid-cols-2'>
-                <div className='space-y-2'>
-                  <Label htmlFor='new-pw'>{t('settings.password.new')}</Label>
-                  <Input
-                    id='new-pw'
-                    type='password'
-                    {...register('newPassword', {
-                      required: t('settings.password.newRequired'),
-                    })}
-                  />
-                  {errors.newPassword && (
-                    <p className='text-xs text-destructive'>{errors.newPassword.message}</p>
-                  )}
-                </div>
-                <div className='space-y-2'>
-                  <Label htmlFor='confirm-pw'>{t('settings.password.confirm')}</Label>
-                  <Input
-                    id='confirm-pw'
-                    type='password'
-                    {...register('confirmPassword', {
-                      required: t('settings.password.confirmRequired'),
-                      validate: (value) =>
-                        value === getValues('newPassword') || t('settings.password.mismatch'),
-                    })}
-                  />
-                  {errors.confirmPassword && (
-                    <p className='text-xs text-destructive'>{errors.confirmPassword.message}</p>
-                  )}
-                </div>
-              </div>
-              <div className='flex justify-end'>
-                <Button
-                  type='submit'
-                  className='w-full sm:w-auto'
-                  disabled={passwordMutation.isPending}
-                >
-                  {passwordMutation.isPending && (
-                    <Loader2 size={14} className='me-2 animate-spin' />
-                  )}
-                  {t('settings.password.submit')}
-                </Button>
-              </div>
-            </form>
+            <PasswordUpdateForm />
           </CardContent>
         </Card>
 

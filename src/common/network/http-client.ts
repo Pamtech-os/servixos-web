@@ -102,6 +102,7 @@ export function getApiErrorMessage(
 export type ApiErrorCode =
   | 'CLOCK_IN_REQUIRED'
   | 'ONBOARDING_INCOMPLETE'
+  | 'PASSWORD_EXPIRED'
   | 'PAYMENT_METHOD_REQUIRED'
   | 'SETUP_NOT_APPROVED'
   | 'SUBSCRIPTION_REQUIRED';
