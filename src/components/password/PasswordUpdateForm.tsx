@@ -94,7 +94,7 @@ const PasswordUpdateForm = ({
       </div>
       <div className={cn('grid gap-4', !stacked && 'sm:grid-cols-2')}>
         <div className='space-y-2'>
-          <div className='flex items-center justify-between gap-2'>
+          <div className='flex min-h-5 items-center justify-between gap-2'>
             <Label htmlFor='new-pw'>{t('settings.password.new')}</Label>
             <SuggestPasswordButton
               onSuggest={applySuggestion}
@@ -113,7 +113,9 @@ const PasswordUpdateForm = ({
           )}
         </div>
         <div className='space-y-2'>
-          <Label htmlFor='confirm-pw'>{t('settings.password.confirm')}</Label>
+          <div className='flex min-h-5 items-center'>
+            <Label htmlFor='confirm-pw'>{t('settings.password.confirm')}</Label>
+          </div>
           <PasswordInput
             id='confirm-pw'
             autoComplete='new-password'
