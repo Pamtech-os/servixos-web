@@ -41,6 +41,7 @@ import {
 } from '@/lib/api-client';
 import { pathForOnboardingStep, pendingPin } from '@/lib/onboarding-route';
 import { isValidPersonName, sanitizePersonName } from '@/lib/person-name';
+import { normalizeReferralCode, referralCodeStore } from '@/lib/referral-code-store';
 import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
 import servixLogo from '@/assets/servix-logo.png';
 // Light mode disabled — app is dark-only.
@@ -214,6 +215,12 @@ const Signup = () => {
     setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
 
   // ─── Resume ─────────────────────────────────────────────────────────────────
+
+  // Share links look like /signup?ref=CODE; keep the code until the business is created.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref) referralCodeStore.set(normalizeReferralCode(ref));
+  }, []);
 
   useEffect(() => {
     const detected = getDefaultCountry();

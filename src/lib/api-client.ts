@@ -35,3 +35,4 @@ export * from './api/learning';
 export * from './api/notifications';
 export * from './api/calls';
 export * from './api/onboarding';
+export * from './api/referrals';

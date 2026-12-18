@@ -72,3 +72,9 @@ function minorUnitDigits(currency: string): number {
 export function fromMinorUnits(amount: number, currency: string = DEFAULT_CURRENCY): number {
   return amount / 10 ** minorUnitDigits(currency);
 }
+
+/** Formats a minor-unit amount; Stripe sends lowercase currency codes, so this uppercases them. */
+export function formatMinorUnits(amount: number, currency: string = DEFAULT_CURRENCY): string {
+  const code = currency.toUpperCase();
+  return formatMoney(fromMinorUnits(amount, code), code);
+}

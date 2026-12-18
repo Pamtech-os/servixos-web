@@ -127,6 +127,8 @@ export interface CreateBusinessInput {
   font?: string;
   services?: string[];
   timezone: string;
+  /** Optional; a bad code fails the whole call with a 400 and no business is created. */
+  referralCode?: string;
 }
 
 // ─── Auth input types ─────────────────────────────────────────────────────────

@@ -212,6 +212,8 @@ export interface WebsitePreview {
 export interface ApproveSetupInput {
   businessCategory?: string;
   timezone?: string;
+  /** Optional; a bad code fails the whole call with a 400 and no business is created. */
+  referralCode?: string;
 }
 
 // ─── Chat stream ──────────────────────────────────────────────────────────────

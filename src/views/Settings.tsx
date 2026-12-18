@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import ConfirmModal from '@/components/ConfirmModal';
 import SubscriptionTab from '@/components/settings/SubscriptionTab';
 import AiLearningTab from '@/components/settings/AiLearningTab';
+import ReferralsTab from '@/components/settings/ReferralsTab';
 import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
 import PasswordUpdateForm from '@/components/password/PasswordUpdateForm';
 import LanguageCard from '@/components/settings/LanguageCard';
@@ -30,6 +31,7 @@ import {
   Volume2,
   Sparkles,
   BadgeCheck,
+  Gift,
 } from 'lucide-react';
 import { useSoundAlerts } from '@/hooks/use-sound-alerts';
 import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
@@ -357,6 +359,9 @@ const AccountTab = () => {
 
 const Settings = () => {
   const t = useT();
+  const { auth } = useAuth();
+  // Referral endpoints are owner only; employees would get 403.
+  const isOwner = auth.userRole === 'owner';
   return (
     <div className='space-y-6'>
       <div>
@@ -365,7 +370,7 @@ const Settings = () => {
       </div>
 
       <Tabs defaultValue='business' className='space-y-6'>
-        <TabsList className='flex h-auto w-full min-h-0 flex-nowrap justify-start gap-1 overflow-x-auto p-1 lg:w-[600px]'>
+        <TabsList className='flex h-auto w-full min-h-0 flex-nowrap justify-start gap-1 overflow-x-auto p-1 lg:w-fit'>
           <TabsTrigger value='business' className='shrink-0 gap-1.5 px-3'>
             <Building2 size={16} /> {t('settings.tabs.business')}
           </TabsTrigger>
@@ -381,6 +386,11 @@ const Settings = () => {
           <TabsTrigger value='subscription' className='shrink-0 gap-1.5 px-3'>
             <CreditCard size={16} /> {t('settings.tabs.subscription')}
           </TabsTrigger>
+          {isOwner && (
+            <TabsTrigger value='referrals' className='shrink-0 gap-1.5 px-3'>
+              <Gift size={16} /> {t('settings.tabs.referrals')}
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value='business'>
@@ -402,6 +412,12 @@ const Settings = () => {
         <TabsContent value='subscription'>
           <SubscriptionTab />
         </TabsContent>
+
+        {isOwner && (
+          <TabsContent value='referrals'>
+            <ReferralsTab />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

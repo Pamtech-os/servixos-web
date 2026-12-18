@@ -31,6 +31,7 @@ import {
 import { toast } from '@/components/ui/sonner';
 import OnboardingChat from '@/components/onboarding/OnboardingChat';
 import ProfilePanel, { SECTION_LABEL_KEYS } from '@/components/onboarding/ProfilePanel';
+import ReferralCodeField, { REFERRAL_INPUT_ATTR } from '@/components/onboarding/ReferralCodeField';
 import RegistrationCard from '@/components/onboarding/RegistrationCard';
 import SetupOpening from '@/components/onboarding/SetupOpening';
 import WebsitePreviewPanel from '@/components/onboarding/WebsitePreviewPanel';
@@ -55,6 +56,7 @@ import {
   type StartingPoint,
 } from '@/lib/api-client';
 import { pathForOnboardingStep, pendingPin } from '@/lib/onboarding-route';
+import { normalizeReferralCode, referralCodeStore } from '@/lib/referral-code-store';
 import { HttpError, getApiErrorCode, getApiErrorDetails, getApiErrorMessage, getApiErrorEnglish } from '@/common/network/http-client';
 import { websiteImportNote } from '@/lib/onboarding-chat-notes';
 import { cn } from '@/lib/utils';
@@ -139,6 +141,12 @@ const OnboardingWorkspace = () => {
   const [highlighted, setHighlighted] = useState<ReadonlySet<ProfileSectionKey>>(new Set());
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [category, setCategory] = useState('');
+  // Prefilled from a /signup?ref= link; the store keeps edits across reloads of this tab.
+  const [referralCode, setReferralCode] = useState(referralCodeStore.get);
+  const [checkedReferralCode, setCheckedReferralCode] = useState(() =>
+    normalizeReferralCode(referralCodeStore.get())
+  );
+  const [referralError, setReferralError] = useState<string>();
 
   // Guard: only an onboarding session at the discovery step belongs here.
   useEffect(() => {
@@ -196,6 +204,25 @@ const OnboardingWorkspace = () => {
     );
   };
 
+  const changeReferralCode = (value: string) => {
+    setReferralCode(value);
+    setReferralError(undefined);
+    referralCodeStore.set(normalizeReferralCode(value));
+  };
+
+  const showReferralError = (message: string) => {
+    setReferralError(message);
+    setSideTab('profile');
+    setMobileTab('profile');
+    // The panel renders once per breakpoint; focus the copy that's on screen.
+    requestAnimationFrame(() => {
+      const inputs = document.querySelectorAll<HTMLInputElement>(`[${REFERRAL_INPUT_ATTR}]`);
+      const visible = Array.from(inputs).find((input) => input.offsetParent !== null);
+      visible?.focus();
+      visible?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  };
+
   const finishOnboarding = async () => {
     queryClient.removeQueries({ queryKey: [ONBOARDING_SESSION_KEY] });
     queryClient.removeQueries({ queryKey: [ONBOARDING_PREVIEW_KEY] });
@@ -222,10 +249,13 @@ const OnboardingWorkspace = () => {
       return;
     }
     try {
+      const code = normalizeReferralCode(referralCode);
       const newSession = await approveMutation.mutateAsync({
         businessCategory,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ...(code && { referralCode: code }),
       });
+      referralCodeStore.clear();
       setCategoryPickerOpen(false);
       setSession(newSession);
       toast.success(t('onboarding.welcome'), { description: t('onboarding.welcomeBody') });
@@ -251,6 +281,11 @@ const OnboardingWorkspace = () => {
         return;
       }
       const message = getApiErrorMessage(err);
+      if (err instanceof HttpError && err.status === 400 && /referral/i.test(getApiErrorEnglish(err))) {
+        setCategoryPickerOpen(false);
+        showReferralError(message);
+        return;
+      }
       if (err instanceof HttpError && err.status === 400 && /categor/i.test(getApiErrorEnglish(err))) {
         setCategoryPickerOpen(true);
         return;
@@ -286,8 +321,17 @@ const OnboardingWorkspace = () => {
     session?.startingPoint === 'existing_business' &&
     !!status &&
     REGISTRY_COUNTRIES.includes(status.country);
-  const profilePanel = (
+  const profilePanel = (breakpoint: 'desktop' | 'mobile') => (
     <div className='space-y-4'>
+      <ReferralCodeField
+        id={`referral-code-${breakpoint}`}
+        value={referralCode}
+        onChange={changeReferralCode}
+        checkedCode={checkedReferralCode}
+        onCommit={() => setCheckedReferralCode(normalizeReferralCode(referralCode))}
+        submitError={referralError}
+        disabled={approveMutation.isPending}
+      />
       {showRegistration && (
         <RegistrationCard
           country={status.country}
@@ -446,8 +490,8 @@ const OnboardingWorkspace = () => {
           </div>
           <div className='min-h-0 flex-1 overflow-y-auto p-4'>
             {/* Desktop follows sideTab, mobile follows mobileTab. */}
-            <div className='hidden lg:block'>{sideTab === 'profile' ? profilePanel : websitePanel}</div>
-            <div className='lg:hidden'>{mobileTab === 'website' ? websitePanel : profilePanel}</div>
+            <div className='hidden lg:block'>{sideTab === 'profile' ? profilePanel('desktop') : websitePanel}</div>
+            <div className='lg:hidden'>{mobileTab === 'website' ? websitePanel : profilePanel('mobile')}</div>
           </div>
         </section>
       </div>
