@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { currentLanguage, useT } from '@/i18n/I18nProvider';
 import type { TranslationKey } from '@/i18n/translate';
 import { rich } from '@/i18n/rich';
+import { formatBusinessDate } from '@/i18n/business-date';
 import { motion } from 'framer-motion';
 import {
   Check,
@@ -64,17 +65,6 @@ import {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const MANAGEABLE_STATUSES = new Set(['trialing', 'active', 'grace_period']);
-
-/** "15 Jan 2027", in the business's timezone when known so period ends match its calendar. */
-function formatDate(iso: string, timeZone?: string): string {
-  const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
-  try {
-    return new Date(iso).toLocaleDateString(currentLanguage(), { ...options, timeZone });
-  } catch {
-    // Unknown IANA zone: fall back to the viewer's own.
-    return new Date(iso).toLocaleDateString(currentLanguage(), options);
-  }
-}
 
 /** "a, b and c", or "a, b, c and 2 more" past `max` items, joined the app language's way. */
 function joinList(items: string[], t: ReturnType<typeof useT>, max = 3): string {
@@ -355,7 +345,7 @@ const TransactionHistory = () => {
             {txStatusIcon(tx.status)}
             <div>
               <p className='text-sm font-medium'>{txLabel(tx, t)}</p>
-              <p className='text-xs text-muted-foreground'>{formatDate(tx.createdAt, profile?.timezone)}</p>
+              <p className='text-xs text-muted-foreground'>{formatBusinessDate(tx.createdAt, profile?.timezone)}</p>
             </div>
           </div>
           <div className='text-end'>
@@ -386,7 +376,7 @@ const SubscriptionTab = () => {
 
   const { data: plans, isLoading: plansLoading } = useSubscriptionPlans();
   const { profile, sub, pollUntilPlanUpdated, pendingPlan } = useSubscription();
-  const fmt = (iso: string) => formatDate(iso, profile?.timezone);
+  const fmt = (iso: string) => formatBusinessDate(iso, profile?.timezone);
 
   const upgradeMutation = useUpgradePlanMutation();
   const downgradeMutation = useDowngradePlanMutation();
