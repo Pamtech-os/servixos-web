@@ -705,6 +705,7 @@ export const PT_MESSAGES: Messages = {
     signOut: 'Sair',
   },
   otp: {
+    digit: 'Dígito {position} de {total}',
     verifyEmail: 'Verifique seu e-mail',
     allDigits: 'Digite os 6 dígitos',
     tooMany: 'Muitas tentativas, aguarde um minuto.',

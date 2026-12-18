@@ -707,6 +707,7 @@ export const EN_MESSAGES = {
     signOut: 'Sign out',
   },
   otp: {
+    digit: 'Digit {position} of {total}',
     verifyEmail: 'Verify Your Email',
     allDigits: 'Please enter all 6 digits',
     tooMany: 'Too many attempts, please wait a minute.',
