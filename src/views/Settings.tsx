@@ -357,11 +357,31 @@ const AccountTab = () => {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+const TABS = ['business', 'notifications', 'ai', 'account', 'subscription', 'referrals'];
+
 const Settings = () => {
   const t = useT();
   const { auth } = useAuth();
   // Referral endpoints are owner only; employees would get 403.
   const isOwner = auth.userRole === 'owner';
+  const [tab, setTab] = useState('business');
+  // Owner-only tabs fall back until the role is known, then open as linked.
+  const activeTab = tab === 'referrals' && !isOwner ? 'business' : tab;
+
+  // Deep links such as /settings?tab=referrals (from emails). Read after mount
+  // so the server render and the first client render match.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    if (wanted && TABS.includes(wanted)) setTab(wanted);
+  }, []);
+
+  // Keep the open tab in the URL so a reload or Back lands on it again.
+  const handleTabChange = (value: string) => {
+    setTab(value);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', value);
+    window.history.replaceState(null, '', url);
+  };
   return (
     <div className='space-y-6'>
       <div>
@@ -369,7 +389,7 @@ const Settings = () => {
         <p className='text-muted-foreground'>{t('settings.subtitle')}</p>
       </div>
 
-      <Tabs defaultValue='business' className='space-y-6'>
+      <Tabs value={activeTab} onValueChange={handleTabChange} className='space-y-6'>
         <TabsList className='flex h-auto w-full min-h-0 flex-nowrap justify-start gap-1 overflow-x-auto p-1 lg:w-fit'>
           <TabsTrigger value='business' className='shrink-0 gap-1.5 px-3'>
             <Building2 size={16} /> {t('settings.tabs.business')}
