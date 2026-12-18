@@ -710,6 +710,7 @@ export const FR_MESSAGES: Messages = {
     signOut: 'Se déconnecter',
   },
   otp: {
+    digit: 'Chiffre {position} sur {total}',
     verifyEmail: 'Vérifiez votre e-mail',
     allDigits: 'Veuillez saisir les 6 chiffres',
     tooMany: 'Trop de tentatives, patientez une minute.',

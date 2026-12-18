@@ -698,6 +698,7 @@ export const AR_MESSAGES: Messages = {
     signOut: 'تسجيل الخروج',
   },
   otp: {
+    digit: 'الرقم {position} من {total}',
     verifyEmail: 'تحقق من بريدك الإلكتروني',
     allDigits: 'يُرجى إدخال الأرقام الستة',
     tooMany: 'محاولات كثيرة جدًا، يُرجى الانتظار دقيقة.',

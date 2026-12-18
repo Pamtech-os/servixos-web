@@ -709,6 +709,7 @@ export const ES_MESSAGES: Messages = {
     signOut: 'Cerrar sesión',
   },
   otp: {
+    digit: 'Dígito {position} de {total}',
     verifyEmail: 'Verifica tu correo',
     allDigits: 'Introduce los 6 dígitos',
     tooMany: 'Demasiados intentos, espera un minuto.',

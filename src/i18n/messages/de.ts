@@ -714,6 +714,7 @@ export const DE_MESSAGES: Messages = {
     signOut: 'Abmelden',
   },
   otp: {
+    digit: 'Ziffer {position} von {total}',
     verifyEmail: 'E-Mail bestätigen',
     allDigits: 'Bitte gib alle 6 Ziffern ein',
     tooMany: 'Zu viele Versuche, bitte warte eine Minute.',
