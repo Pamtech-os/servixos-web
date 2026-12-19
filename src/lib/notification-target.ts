@@ -1,5 +1,6 @@
 import type { useRouter } from 'next/navigation';
 import type { NotificationView } from '@/lib/api-client';
+import { openInvoice } from '@/lib/open-invoice';
 import { openJob } from '@/lib/open-job';
 import { openServiceRequest } from '@/lib/open-request';
 import { openSupportTicket } from '@/lib/open-ticket';
@@ -11,12 +12,15 @@ export interface NotificationTarget {
 
 /** Where clicking a notification leads, or null when it has nothing to open. */
 export function getNotificationTarget(notification: NotificationView): NotificationTarget | null {
-  const { jobId, requestId, callId, ticketId } = notification.data ?? {};
+  const { jobId, requestId, callId, ticketId, invoiceNumber } = notification.data ?? {};
   if (notification.type === 'conference_call_started' && callId) {
     return { label: 'Join call', open: (router) => router.push(`/calls/${callId}`) };
   }
   if (notification.type === 'support_ticket_resolved' && ticketId) {
     return { label: 'View ticket', open: (router) => openSupportTicket(router, ticketId) };
+  }
+  if (notification.type === 'online_payment_received' && invoiceNumber) {
+    return { label: 'View invoice', open: (router) => openInvoice(router, invoiceNumber) };
   }
   if (notification.type === 'contract_signed' && jobId) {
     return { label: 'View job', open: (router) => openJob(router, jobId) };

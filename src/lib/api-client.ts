@@ -36,3 +36,4 @@ export * from './api/notifications';
 export * from './api/calls';
 export * from './api/onboarding';
 export * from './api/referrals';
+export * from './api/online-payments';

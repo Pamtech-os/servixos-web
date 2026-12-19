@@ -6,6 +6,8 @@ import type { PaginationMeta } from '@/lib/pagination';
 export type PaymentMode = 'cash' | 'bank_transfer' | 'credit_card' | 'cheque' | 'mobile_money';
 /** Set by the server; every record is `recorded`. Paid/partial lives on the invoice. */
 export type PaymentStatus = 'recorded';
+/** Older records have no source; treat a missing value as manual. */
+export type PaymentSource = 'manual' | 'online';
 
 export interface Payment {
   _id: string;
@@ -19,6 +21,8 @@ export interface Payment {
   paymentMode: PaymentMode;
   amount: number;
   status: PaymentStatus;
+  /** `online` payments came through Stripe and can't be deleted. */
+  source?: PaymentSource;
   notes?: string;
   timezone: string;
   createdAt: string;

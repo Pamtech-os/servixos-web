@@ -78,6 +78,7 @@ export const FR_MESSAGES: Messages = {
       ai: 'IA',
       account: 'Compte',
       subscription: 'Abonnement',
+      payments: 'Paiements',
       referrals: 'Parrainage',
     },
     business: {
@@ -380,6 +381,7 @@ export const FR_MESSAGES: Messages = {
     markComplete: 'Marquer comme terminé',
     createInvoice: 'Créer une facture',
     recordDeposit: "Enregistrer l'acompte",
+    depositPaidOnline: "En attente du paiement en ligne de l'acompte par le client.",
     selectedOne: '{count} chantier sélectionné',
     selectedOther: '{count} chantiers sélectionnés',
   },
@@ -620,6 +622,7 @@ export const FR_MESSAGES: Messages = {
     pageOf: 'Page {page} sur {total}',
   },
   payments: {
+    online: 'En ligne',
     missingFields: 'Champs manquants',
     missingFieldsDescription:
       'Choisissez un client et une facture, puis indiquez la date et le montant.',
@@ -641,6 +644,7 @@ export const FR_MESSAGES: Messages = {
     title: 'Paiements',
     subtitle: 'Suivez vos revenus et paiements en attente',
     record: 'Enregistrer un paiement',
+    onlineOnlyHint: 'Les clients paient leurs factures en ligne. Leurs paiements apparaissent ici automatiquement.',
     history: 'Historique des paiements',
     search: 'Rechercher des paiements...',
     none: 'Aucun paiement trouvé.',
@@ -2138,6 +2142,19 @@ export const FR_MESSAGES: Messages = {
       expired: 'Le crédit n\'a pas été utilisé avant le {date}',
     },
     smallPrint: 'Votre crédit est retenu pendant {holdDays} jours après leur premier paiement. Vous pouvez obtenir au maximum {maxRewards} récompenses par an, et le crédit inutilisé expire au bout de {expiryDays} jours. Chaque récompense vaut un mois, quelle que soit la périodicité : une facture annuelle reçoit le même crédit qu\'une facture mensuelle.',
+  },
+  onlinePayments: {
+    title: 'Paiements en ligne',
+    unsupported: 'Les paiements par carte en ligne ne sont pas encore disponibles dans votre pays.',
+    notConnected: 'Permettez à vos clients de payer leurs factures par carte. L\'argent va directement sur votre compte bancaire via votre propre compte Stripe.',
+    pending: 'Terminez la configuration de votre compte Stripe pour commencer à accepter des paiements.',
+    restricted: 'Stripe a besoin d\'informations supplémentaires avant que vous puissiez accepter des paiements.',
+    active: 'Vos clients peuvent payer vos factures en ligne. Les virements et remboursements se gèrent dans Stripe.',
+    connect: 'Connecter Stripe',
+    continueSetup: 'Continuer la configuration',
+    updateDetails: 'Mettre à jour les informations',
+    openDashboard: 'Ouvrir le tableau de bord Stripe',
+    tryAgain: 'Réessayer',
   },
   passwordReminder: {
     title: 'Il est temps de changer votre mot de passe',

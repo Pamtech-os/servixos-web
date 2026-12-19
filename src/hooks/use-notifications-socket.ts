@@ -90,6 +90,9 @@ export function useNotificationsSocket(onNotification: (notification: Notificati
         } else if (notification.type === 'support_ticket_resolved') {
           // The list and an open ticket dialog should show the new status.
           void queryClient.invalidateQueries({ queryKey: ['support-tickets', businessId] });
+        } else if (notification.type === 'online_payment_received') {
+          void queryClient.invalidateQueries({ queryKey: ['payments', businessId] });
+          void queryClient.invalidateQueries({ queryKey: ['invoices', businessId] });
         }
         // Payments and signatures settle tracked outcomes; only refetches while the panel is open.
         void queryClient.invalidateQueries({ queryKey: trackedSuggestionsKey(businessId) });

@@ -9,6 +9,7 @@ export type NotificationType =
   | 'contract_signed'
   | 'conference_call_started'
   | 'support_ticket_resolved'
+  | 'online_payment_received'
   | (string & {});
 
 export interface NotificationView {
@@ -34,6 +35,10 @@ export interface NotificationView {
     ticketId?: string | null;
     /** e.g. "T-1001". Set on `support_ticket_resolved`; null for other types. */
     ticketNumber?: string | null;
+    /** Set on `online_payment_received`; null for other types. Older payloads omit it. */
+    invoiceId?: string | null;
+    /** e.g. "INV-0042". Set on `online_payment_received`; null for other types. */
+    invoiceNumber?: string | null;
   };
   readAt: string | null;
   createdAt: string;

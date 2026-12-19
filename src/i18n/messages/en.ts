@@ -78,6 +78,7 @@ export const EN_MESSAGES = {
       ai: 'AI',
       account: 'Account',
       subscription: 'Subscription',
+      payments: 'Payments',
       referrals: 'Referrals',
     },
     business: {
@@ -378,6 +379,7 @@ export const EN_MESSAGES = {
     markComplete: 'Mark Complete',
     createInvoice: 'Create Invoice',
     recordDeposit: 'Record Deposit',
+    depositPaidOnline: 'Waiting for the client to pay the deposit online.',
     selectedOne: '{count} job selected',
     selectedOther: '{count} jobs selected',
   },
@@ -618,6 +620,7 @@ export const EN_MESSAGES = {
     pageOf: 'Page {page} of {total}',
   },
   payments: {
+    online: 'Online',
     missingFields: 'Missing fields',
     missingFieldsDescription: 'Please select a client and invoice, and fill in date and amount.',
     invalidAmount: 'Invalid amount',
@@ -638,6 +641,7 @@ export const EN_MESSAGES = {
     title: 'Payments',
     subtitle: 'Track income and outstanding payments',
     record: 'Record Payment',
+    onlineOnlyHint: 'Clients pay invoices online. Their payments appear here automatically.',
     history: 'Payment History',
     search: 'Search payments...',
     none: 'No payments found.',
@@ -2113,6 +2117,19 @@ export const EN_MESSAGES = {
     },
     smallPrint:
       'Your credit is held for {holdDays} days after their first payment. You can earn at most {maxRewards} rewards a year, and unused credit expires after {expiryDays} days. Each reward is worth one month at either billing interval, so a yearly invoice gets the same credit as a monthly one.',
+  },
+  onlinePayments: {
+    title: 'Online payments',
+    unsupported: 'Online card payments are not available in your country yet.',
+    notConnected: 'Let clients pay invoices by card. Money goes straight to your bank through your own Stripe account.',
+    pending: 'Finish setting up your Stripe account to start taking payments.',
+    restricted: 'Stripe needs more details before you can take payments.',
+    active: 'Clients can pay your invoices online. Payouts and refunds are managed in Stripe.',
+    connect: 'Connect Stripe',
+    continueSetup: 'Continue setup',
+    updateDetails: 'Update details',
+    openDashboard: 'Open Stripe dashboard',
+    tryAgain: 'Try again',
   },
   passwordReminder: {
     title: 'Time to update your password',

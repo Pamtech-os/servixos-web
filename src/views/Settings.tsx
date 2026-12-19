@@ -16,6 +16,8 @@ import ConfirmModal from '@/components/ConfirmModal';
 import SubscriptionTab from '@/components/settings/SubscriptionTab';
 import AiLearningTab from '@/components/settings/AiLearningTab';
 import ReferralsTab from '@/components/settings/ReferralsTab';
+import OnlinePaymentsTab from '@/components/settings/OnlinePaymentsTab';
+import { useAccess } from '@/hooks/permissions/use-access';
 import { OPEN_SETTINGS_TAB_EVENT } from '@/lib/open-settings-tab';
 import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
 import PasswordUpdateForm from '@/components/password/PasswordUpdateForm';
@@ -33,6 +35,7 @@ import {
   Sparkles,
   BadgeCheck,
   Gift,
+  Wallet,
 } from 'lucide-react';
 import { useSoundAlerts } from '@/hooks/use-sound-alerts';
 import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
@@ -358,14 +361,15 @@ const AccountTab = () => {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-const TAB_VALUES = new Set(['business', 'notifications', 'ai', 'account', 'subscription', 'referrals']);
+const TAB_VALUES = new Set(['business', 'notifications', 'ai', 'account', 'subscription', 'payments', 'referrals']);
 
 const Settings = () => {
   const t = useT();
   const { auth } = useAuth();
+  const { canViewPayments } = useAccess();
   // Referral endpoints are owner only; employees would get 403.
   const isOwner = auth.userRole === 'owner';
-  // Links like /settings?tab=referrals (dashboard card, sidebar) open that tab.
+  // Links like /settings?tab=referrals (dashboard card, sidebar) or ?tab=payments (Stripe return) open that tab.
   const [tab, setTab] = useState(() => {
     const requested = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
     return requested && TAB_VALUES.has(requested) ? requested : 'business';
@@ -403,6 +407,11 @@ const Settings = () => {
           <TabsTrigger value='subscription' className='shrink-0 gap-1.5 px-3'>
             <CreditCard size={16} /> {t('settings.tabs.subscription')}
           </TabsTrigger>
+          {canViewPayments && (
+            <TabsTrigger value='payments' className='shrink-0 gap-1.5 px-3'>
+              <Wallet size={16} /> {t('settings.tabs.payments')}
+            </TabsTrigger>
+          )}
           {isOwner && (
             <TabsTrigger value='referrals' className='shrink-0 gap-1.5 px-3'>
               <Gift size={16} /> {t('settings.tabs.referrals')}
@@ -429,6 +438,12 @@ const Settings = () => {
         <TabsContent value='subscription'>
           <SubscriptionTab />
         </TabsContent>
+
+        {canViewPayments && (
+          <TabsContent value='payments'>
+            <OnlinePaymentsTab />
+          </TabsContent>
+        )}
 
         {isOwner && (
           <TabsContent value='referrals'>
