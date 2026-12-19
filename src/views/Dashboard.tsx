@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import AIGuidanceCard from '@/components/dashboard/AIGuidanceCard';
 import PrioritiesCard from '@/components/dashboard/PrioritiesCard';
+import ReferralPromoCard from '@/components/dashboard/ReferralPromoCard';
 import { useT } from '@/i18n/I18nProvider';
 import { useFormat } from '@/i18n/format';
 
@@ -102,6 +103,8 @@ const Dashboard = () => {
         <h1 className='font-display text-2xl font-bold md:text-3xl'>{t('dashboard.title')}</h1>
         <p className='text-sm text-muted-foreground'>{t('dashboard.subtitle')}</p>
       </div>
+
+      <ReferralPromoCard />
 
       <PrioritiesCard />
 
