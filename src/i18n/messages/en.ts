@@ -20,6 +20,7 @@ export const EN_MESSAGES = {
     failed: 'Could not change the language. Please try again.',
   },
   nav: {
+    referEarn: 'Refer & earn',
     dashboard: 'Dashboard',
     operations: 'Operations',
     clients: 'Clients',
@@ -2067,6 +2068,9 @@ export const EN_MESSAGES = {
     preview: 'Generated the website preview',
   },
   referrals: {
+    promoBody: 'Share your link. Businesses that sign up with it get {referee}% off their first payment, and you get {reward}% off your next one.',
+    viewReferrals: 'View referrals',
+    dismissPromo: 'Hide referral offer',
     fieldLabel: 'Referral code (optional)',
     fieldHint: 'Got a code from another business? Add it before you launch.',
     fieldPlaceholder: 'e.g. ACME-7K2Q',

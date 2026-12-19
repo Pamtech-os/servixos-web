@@ -18,6 +18,7 @@ import AiLearningTab from '@/components/settings/AiLearningTab';
 import ReferralsTab from '@/components/settings/ReferralsTab';
 import OnlinePaymentsTab from '@/components/settings/OnlinePaymentsTab';
 import { useAccess } from '@/hooks/permissions/use-access';
+import { OPEN_SETTINGS_TAB_EVENT } from '@/lib/open-settings-tab';
 import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
 import PasswordUpdateForm from '@/components/password/PasswordUpdateForm';
 import LanguageCard from '@/components/settings/LanguageCard';
@@ -368,11 +369,20 @@ const Settings = () => {
   const { canViewPayments } = useAccess();
   // Referral endpoints are owner only; employees would get 403.
   const isOwner = auth.userRole === 'owner';
-  // Links like /settings?tab=payments (Stripe sends owners back there) open that tab.
-  const [initialTab] = useState(() => {
-    const tab = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
-    return tab && TAB_VALUES.has(tab) ? tab : 'business';
+  // Links like /settings?tab=referrals (dashboard card, sidebar) or ?tab=payments (Stripe return) open that tab.
+  const [tab, setTab] = useState(() => {
+    const requested = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
+    return requested && TAB_VALUES.has(requested) ? requested : 'business';
   });
+
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const requested = (e as CustomEvent<string>).detail;
+      if (TAB_VALUES.has(requested)) setTab(requested);
+    };
+    window.addEventListener(OPEN_SETTINGS_TAB_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SETTINGS_TAB_EVENT, onOpen);
+  }, []);
   return (
     <div className='space-y-6'>
       <div>
@@ -380,7 +390,7 @@ const Settings = () => {
         <p className='text-muted-foreground'>{t('settings.subtitle')}</p>
       </div>
 
-      <Tabs defaultValue={initialTab} className='space-y-6'>
+      <Tabs value={tab} onValueChange={setTab} className='space-y-6'>
         <TabsList className='flex h-auto w-full min-h-0 flex-nowrap justify-start gap-1 overflow-x-auto p-1 lg:w-fit'>
           <TabsTrigger value='business' className='shrink-0 gap-1.5 px-3'>
             <Building2 size={16} /> {t('settings.tabs.business')}

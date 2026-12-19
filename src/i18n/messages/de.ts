@@ -18,6 +18,7 @@ export const DE_MESSAGES: Messages = {
     failed: 'Die Sprache konnte nicht geändert werden. Bitte versuche es erneut.',
   },
   nav: {
+    referEarn: 'Empfehlen & sparen',
     dashboard: 'Dashboard',
     operations: 'Betrieb',
     clients: 'Kunden',
@@ -2092,6 +2093,9 @@ export const DE_MESSAGES: Messages = {
     preview: 'Website-Vorschau erstellt',
   },
   referrals: {
+    promoBody: 'Teilen Sie Ihren Link. Unternehmen, die sich darüber registrieren, erhalten {referee} % Rabatt auf ihre erste Zahlung, und Sie {reward} % auf Ihre nächste.',
+    viewReferrals: 'Empfehlungen ansehen',
+    dismissPromo: 'Empfehlungsangebot ausblenden',
     fieldLabel: 'Empfehlungscode (optional)',
     fieldHint: 'Code von einem anderen Unternehmen erhalten? Fügen Sie ihn vor dem Start hinzu.',
     fieldPlaceholder: 'z. B. ACME-7K2Q',

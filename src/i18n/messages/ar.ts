@@ -18,6 +18,7 @@ export const AR_MESSAGES: Messages = {
     failed: 'تعذّر تغيير اللغة. يُرجى المحاولة مرة أخرى.',
   },
   nav: {
+    referEarn: 'أحِل واربح',
     dashboard: 'لوحة التحكم',
     operations: 'العمليات',
     clients: 'العملاء',
@@ -2032,6 +2033,9 @@ export const AR_MESSAGES: Messages = {
     preview: 'أنشأ معاينة الموقع',
   },
   referrals: {
+    promoBody: 'شارك رابطك. تحصل الأنشطة التي تسجّل عبره على خصم {referee}% على أول دفعة، وتحصل أنت على خصم {reward}% على دفعتك التالية.',
+    viewReferrals: 'عرض الإحالات',
+    dismissPromo: 'إخفاء عرض الإحالة',
     fieldLabel: 'رمز الإحالة (اختياري)',
     fieldHint: 'هل حصلت على رمز من نشاط تجاري آخر؟ أضفه قبل الإطلاق.',
     fieldPlaceholder: 'مثال: ACME-7K2Q',

@@ -18,6 +18,7 @@ export const PT_MESSAGES: Messages = {
     failed: 'Não foi possível mudar o idioma. Tente novamente.',
   },
   nav: {
+    referEarn: 'Indique e ganhe',
     dashboard: 'Painel',
     operations: 'Operações',
     clients: 'Clientes',
@@ -2071,6 +2072,9 @@ export const PT_MESSAGES: Messages = {
     preview: 'Gerou a prévia do site',
   },
   referrals: {
+    promoBody: 'Compartilhe seu link. Empresas que se cadastrarem com ele ganham {referee}% de desconto no primeiro pagamento, e você ganha {reward}% no próximo.',
+    viewReferrals: 'Ver indicações',
+    dismissPromo: 'Ocultar oferta de indicação',
     fieldLabel: 'Código de indicação (opcional)',
     fieldHint: 'Recebeu um código de outra empresa? Adicione-o antes de lançar.',
     fieldPlaceholder: 'ex.: ACME-7K2Q',

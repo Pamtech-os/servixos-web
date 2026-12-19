@@ -18,6 +18,7 @@ export const FR_MESSAGES: Messages = {
     failed: 'Impossible de changer la langue. Veuillez réessayer.',
   },
   nav: {
+    referEarn: 'Parrainer et gagner',
     dashboard: 'Tableau de bord',
     operations: 'Opérations',
     clients: 'Clients',
@@ -2094,6 +2095,9 @@ export const FR_MESSAGES: Messages = {
     preview: "A généré l'aperçu du site",
   },
   referrals: {
+    promoBody: 'Partagez votre lien. Les entreprises qui s\'inscrivent avec lui obtiennent {referee} % de réduction sur leur premier paiement, et vous {reward} % sur votre prochain.',
+    viewReferrals: 'Voir le parrainage',
+    dismissPromo: 'Masquer l\'offre de parrainage',
     fieldLabel: 'Code de parrainage (facultatif)',
     fieldHint: 'Une autre entreprise vous a donné un code ? Ajoutez-le avant le lancement.',
     fieldPlaceholder: 'ex. ACME-7K2Q',
