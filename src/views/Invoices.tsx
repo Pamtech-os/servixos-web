@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Clock,
@@ -48,6 +48,7 @@ import PaginationControls from '@/components/ui/pagination-controls';
 import { PriceInput } from '@/components/ui/price-input';
 import { useInvoices } from '@/hooks/queries/use-invoices';
 import { useClients } from '@/hooks/queries/use-clients';
+import { OPEN_INVOICE_EVENT } from '@/lib/open-invoice';
 import { useCreateInvoice, useDeleteInvoice, useSendInvoice, useGetInvoicePdf } from '@/hooks/mutations/use-invoices';
 import { getApiErrorMessage, HttpError } from '@/common/network/http-client';
 import type { Invoice, InvoiceClient, InvoiceLineItem, InvoiceStatus } from '@/lib/api-client';
@@ -83,12 +84,30 @@ const Invoices = () => {
   const money = useMoney();
   const t = useT();
   const statusLabel = useStatusLabel();
-  const [search, setSearch] = useState('');
+  // Deep link /invoices?invoice=<number> (from a payment notification) finds that invoice.
+  const [search, setSearch] = useState(() =>
+    typeof window === 'undefined'
+      ? ''
+      : new URLSearchParams(window.location.search).get('invoice') ?? ''
+  );
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all');
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null);
   const [sendTarget, setSendTarget] = useState<Invoice | null>(null);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('invoice')) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    const onOpen = (e: Event) => {
+      setSearch((e as CustomEvent<string>).detail);
+      setStatusFilter('all');
+      setPage(1);
+    };
+    window.addEventListener(OPEN_INVOICE_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_INVOICE_EVENT, onOpen);
+  }, []);
 
   const query = {
     search: search || undefined,

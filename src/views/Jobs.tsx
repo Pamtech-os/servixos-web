@@ -64,6 +64,7 @@ import {
 } from '@/hooks/mutations/use-jobs';
 import { useCreateContract, useSendJobContract } from '@/hooks/mutations/use-contracts';
 import { useContractByJob } from '@/hooks/queries/use-contracts';
+import { useManualPayments } from '@/hooks/queries/use-online-payments';
 import { useCreateInvoice } from '@/hooks/mutations/use-invoices';
 import CreateJobDialog from '@/components/jobs/CreateJobDialog';
 import DepositDialog from '@/components/jobs/DepositDialog';
@@ -136,6 +137,8 @@ const Jobs = () => {
   const { data: viewWorkflow } = useJobWorkflow(viewJob?._id);
   const depositSettled =
     viewWorkflow?.steps.some((step) => step.key === 'deposit_paid' && step.done) ?? false;
+  // Gateway businesses' clients pay the deposit online; the webhook records it.
+  const manualPayments = useManualPayments();
 
   useEffect(() => {
     const onOpen = (e: Event) => setLinkedId((e as CustomEvent<string>).detail);
@@ -743,16 +746,23 @@ const Jobs = () => {
                   </Button>
                 )}
 
-                {contractSigned && viewJob.status === 'pending' && !depositSettled && (
-                  <Button
-                    variant='outline'
-                    onClick={() => setDepositDialogOpen(true)}
-                    className='gap-2'
-                  >
-                    <Banknote size={14} />
-                    {t('jobs.recordDeposit')}
-                  </Button>
-                )}
+                {contractSigned &&
+                  viewJob.status === 'pending' &&
+                  !depositSettled &&
+                  (manualPayments ? (
+                    <Button
+                      variant='outline'
+                      onClick={() => setDepositDialogOpen(true)}
+                      className='gap-2'
+                    >
+                      <Banknote size={14} />
+                      {t('jobs.recordDeposit')}
+                    </Button>
+                  ) : (
+                    <p className='self-center text-sm text-muted-foreground'>
+                      {t('jobs.depositPaidOnline')}
+                    </p>
+                  ))}
               </div>
             </div>
           )}

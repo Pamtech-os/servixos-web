@@ -52,6 +52,7 @@ import { usePayments } from '@/hooks/queries/use-payments';
 import { useClients } from '@/hooks/queries/use-clients';
 import { useInvoices, useOpenInvoices } from '@/hooks/queries/use-invoices';
 import { useCreatePayment, useDeletePayment } from '@/hooks/mutations/use-payments';
+import { useManualPayments } from '@/hooks/queries/use-online-payments';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import type { Payment, PaymentMode } from '@/lib/api-client';
 import { useMoney } from '@/hooks/use-money';
@@ -87,6 +88,7 @@ const Payments = () => {
 
   const createPayment = useCreatePayment();
   const deletePayment = useDeletePayment();
+  const manualPayments = useManualPayments();
 
   const paymentList = data?.data ?? [];
   const meta = data?.meta;
@@ -221,17 +223,21 @@ const Payments = () => {
       <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
         <div>
           <h1 className='font-display text-2xl font-bold md:text-3xl'>{t('payments.title')}</h1>
-          <p className='text-sm text-muted-foreground'>{t('payments.subtitle')}</p>
+          <p className='text-sm text-muted-foreground'>
+            {manualPayments ? t('payments.subtitle') : t('payments.onlineOnlyHint')}
+          </p>
         </div>
-        <Button
-          onClick={() => {
-            resetForm();
-            setDialogOpen(true);
-          }}
-          className='gradient-bg text-primary-foreground'
-        >
-          <Plus size={16} className='me-1' /> {t('payments.record')}
-        </Button>
+        {manualPayments && (
+          <Button
+            onClick={() => {
+              resetForm();
+              setDialogOpen(true);
+            }}
+            className='gradient-bg text-primary-foreground'
+          >
+            <Plus size={16} className='me-1' /> {t('payments.record')}
+          </Button>
+        )}
       </div>
 
       {/* Summary cards */}
@@ -333,6 +339,7 @@ const Payments = () => {
                       const invoice = p.invoiceId
                         ? invoiceList.find((inv) => inv._id === p.invoiceId?.invoiceNumber)
                         : null;
+                      const isOnline = p.source === 'online';
                       return (
                         <TableRow key={p._id}>
                           <TableCell className='font-medium'>{client?.name ?? '—'}</TableCell>
@@ -346,21 +353,34 @@ const Payments = () => {
                             {money.format(p.amount)}
                           </TableCell>
                           <TableCell>
-                            <Badge variant='outline' className='text-muted-foreground'>
-                              {t('status.recorded')}
-                            </Badge>
+                            <div className='flex flex-wrap items-center gap-1'>
+                              <Badge variant='outline' className='text-muted-foreground'>
+                                {t('status.recorded')}
+                              </Badge>
+                              {isOnline && (
+                                <Badge
+                                  variant='outline'
+                                  className='border-primary/30 bg-primary/10 text-primary'
+                                >
+                                  {t('payments.online')}
+                                </Badge>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell className='text-end'>
                             <div className='flex items-center justify-end gap-1'>
-                              <Button
-                                variant='ghost'
-                                size='icon'
-                                aria-label={t('payments.deleteLabel')}
-                                className='h-8 w-8 text-destructive hover:text-destructive'
-                                onClick={() => setDeleteTarget(p)}
-                              >
-                                <Trash2 size={14} />
-                              </Button>
+                              {/* Online payments came through Stripe and can't be deleted. */}
+                              {!isOnline && (
+                                <Button
+                                  variant='ghost'
+                                  size='icon'
+                                  aria-label={t('payments.deleteLabel')}
+                                  className='h-8 w-8 text-destructive hover:text-destructive'
+                                  onClick={() => setDeleteTarget(p)}
+                                >
+                                  <Trash2 size={14} />
+                                </Button>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>
@@ -512,7 +532,6 @@ const Payments = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
     </div>
   );
 };

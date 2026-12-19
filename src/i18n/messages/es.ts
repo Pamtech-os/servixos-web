@@ -76,6 +76,7 @@ export const ES_MESSAGES: Messages = {
       ai: 'IA',
       account: 'Cuenta',
       subscription: 'Suscripción',
+      payments: 'Pagos',
       referrals: 'Referidos',
     },
     business: {
@@ -378,6 +379,7 @@ export const ES_MESSAGES: Messages = {
     markComplete: 'Marcar como completado',
     createInvoice: 'Crear factura',
     recordDeposit: 'Registrar depósito',
+    depositPaidOnline: 'Esperando a que el cliente pague el depósito en línea.',
     selectedOne: '{count} trabajo seleccionado',
     selectedOther: '{count} trabajos seleccionados',
   },
@@ -618,6 +620,7 @@ export const ES_MESSAGES: Messages = {
     pageOf: 'Página {page} de {total}',
   },
   payments: {
+    online: 'En línea',
     missingFields: 'Faltan campos',
     missingFieldsDescription:
       'Selecciona un cliente y una factura, e indica la fecha y el importe.',
@@ -639,6 +642,7 @@ export const ES_MESSAGES: Messages = {
     title: 'Pagos',
     subtitle: 'Sigue los ingresos y los pagos pendientes',
     record: 'Registrar pago',
+    onlineOnlyHint: 'Los clientes pagan las facturas en línea. Sus pagos aparecen aquí automáticamente.',
     history: 'Historial de pagos',
     search: 'Buscar pagos...',
     none: 'No se encontraron pagos.',
@@ -2121,6 +2125,19 @@ export const ES_MESSAGES: Messages = {
       expired: 'El crédito no se usó antes del {date}',
     },
     smallPrint: 'Tu crédito se retiene durante {holdDays} días después de su primer pago. Puedes obtener como máximo {maxRewards} recompensas al año, y el crédito no usado caduca a los {expiryDays} días. Cada recompensa equivale a un mes en cualquier periodo de facturación, así que una factura anual recibe el mismo crédito que una mensual.',
+  },
+  onlinePayments: {
+    title: 'Pagos en línea',
+    unsupported: 'Los pagos con tarjeta en línea aún no están disponibles en tu país.',
+    notConnected: 'Permite que tus clientes paguen sus facturas con tarjeta. El dinero va directo a tu banco a través de tu propia cuenta de Stripe.',
+    pending: 'Termina de configurar tu cuenta de Stripe para empezar a recibir pagos.',
+    restricted: 'Stripe necesita más datos antes de que puedas recibir pagos.',
+    active: 'Tus clientes pueden pagar tus facturas en línea. Los depósitos y reembolsos se gestionan en Stripe.',
+    connect: 'Conectar Stripe',
+    continueSetup: 'Continuar configuración',
+    updateDetails: 'Actualizar datos',
+    openDashboard: 'Abrir panel de Stripe',
+    tryAgain: 'Reintentar',
   },
   passwordReminder: {
     title: 'Es hora de actualizar tu contraseña',

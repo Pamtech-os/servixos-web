@@ -16,6 +16,8 @@ import ConfirmModal from '@/components/ConfirmModal';
 import SubscriptionTab from '@/components/settings/SubscriptionTab';
 import AiLearningTab from '@/components/settings/AiLearningTab';
 import ReferralsTab from '@/components/settings/ReferralsTab';
+import OnlinePaymentsTab from '@/components/settings/OnlinePaymentsTab';
+import { useAccess } from '@/hooks/permissions/use-access';
 import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
 import PasswordUpdateForm from '@/components/password/PasswordUpdateForm';
 import LanguageCard from '@/components/settings/LanguageCard';
@@ -32,6 +34,7 @@ import {
   Sparkles,
   BadgeCheck,
   Gift,
+  Wallet,
 } from 'lucide-react';
 import { useSoundAlerts } from '@/hooks/use-sound-alerts';
 import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
@@ -357,11 +360,19 @@ const AccountTab = () => {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+const TAB_VALUES = new Set(['business', 'notifications', 'ai', 'account', 'subscription', 'payments', 'referrals']);
+
 const Settings = () => {
   const t = useT();
   const { auth } = useAuth();
+  const { canViewPayments } = useAccess();
   // Referral endpoints are owner only; employees would get 403.
   const isOwner = auth.userRole === 'owner';
+  // Links like /settings?tab=payments (Stripe sends owners back there) open that tab.
+  const [initialTab] = useState(() => {
+    const tab = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
+    return tab && TAB_VALUES.has(tab) ? tab : 'business';
+  });
   return (
     <div className='space-y-6'>
       <div>
@@ -369,7 +380,7 @@ const Settings = () => {
         <p className='text-muted-foreground'>{t('settings.subtitle')}</p>
       </div>
 
-      <Tabs defaultValue='business' className='space-y-6'>
+      <Tabs defaultValue={initialTab} className='space-y-6'>
         <TabsList className='flex h-auto w-full min-h-0 flex-nowrap justify-start gap-1 overflow-x-auto p-1 lg:w-fit'>
           <TabsTrigger value='business' className='shrink-0 gap-1.5 px-3'>
             <Building2 size={16} /> {t('settings.tabs.business')}
@@ -386,6 +397,11 @@ const Settings = () => {
           <TabsTrigger value='subscription' className='shrink-0 gap-1.5 px-3'>
             <CreditCard size={16} /> {t('settings.tabs.subscription')}
           </TabsTrigger>
+          {canViewPayments && (
+            <TabsTrigger value='payments' className='shrink-0 gap-1.5 px-3'>
+              <Wallet size={16} /> {t('settings.tabs.payments')}
+            </TabsTrigger>
+          )}
           {isOwner && (
             <TabsTrigger value='referrals' className='shrink-0 gap-1.5 px-3'>
               <Gift size={16} /> {t('settings.tabs.referrals')}
@@ -412,6 +428,12 @@ const Settings = () => {
         <TabsContent value='subscription'>
           <SubscriptionTab />
         </TabsContent>
+
+        {canViewPayments && (
+          <TabsContent value='payments'>
+            <OnlinePaymentsTab />
+          </TabsContent>
+        )}
 
         {isOwner && (
           <TabsContent value='referrals'>
