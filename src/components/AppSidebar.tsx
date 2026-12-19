@@ -30,6 +30,7 @@ import {
   TrendingUp,
   Brain,
   Cog,
+  Gift,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useClock } from '@/contexts/ClockContext';
@@ -39,6 +40,7 @@ import servixLogo from '@/assets/servix-logo.png';
 import { useAccess } from '@/hooks/permissions/use-access';
 import { useI18n, useT } from '@/i18n/I18nProvider';
 import type { TranslationKey } from '@/i18n/translate';
+import { openSettingsTab } from '@/lib/open-settings-tab';
 
 type NavItem = {
   labelKey: TranslationKey;
@@ -347,6 +349,22 @@ const AppSidebar = () => {
   //   });
   // };
 
+  // Pinned outside the collapsible groups so owners always see the referral program.
+  const showReferEarn = !access.isResolving && access.isOwner;
+  const referEarnLink = (onNavigate?: () => void) =>
+    showReferEarn && (
+      <button
+        type='button'
+        onClick={() => {
+          openSettingsTab(router, 'referrals');
+          onNavigate?.();
+        }}
+        className='flex w-full items-center gap-3 rounded-lg bg-primary/10 px-3 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/15'
+      >
+        <Gift size={18} /> {t('nav.referEarn')}
+      </button>
+    );
+
   const handleLogout = () => {
     if (status !== 'clocked_out') {
       setShowClockWarning(true);
@@ -364,6 +382,7 @@ const AppSidebar = () => {
           <SidebarLogo />
           <SidebarNav entries={visibleNavEntries} pathname={pathname} />
           <div className='space-y-1 border-t border-border px-3 py-4'>
+            {referEarnLink()}
             {/* Light mode disabled — app is dark-only.
             <button
               onClick={toggleTheme}
@@ -420,6 +439,7 @@ const AppSidebar = () => {
                   onNavigate={() => setMobileSidebarOpen(false)}
                 />
                 <div className='space-y-1 border-t border-border px-3 py-4'>
+                  {referEarnLink(() => setMobileSidebarOpen(false))}
                   {/* Light mode disabled — app is dark-only.
                   <button
                     onClick={toggleTheme}

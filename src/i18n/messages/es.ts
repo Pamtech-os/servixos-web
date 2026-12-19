@@ -18,6 +18,7 @@ export const ES_MESSAGES: Messages = {
     failed: 'No se pudo cambiar el idioma. Inténtalo de nuevo.',
   },
   nav: {
+    referEarn: 'Recomienda y gana',
     dashboard: 'Panel',
     operations: 'Operaciones',
     clients: 'Clientes',
@@ -2077,6 +2078,9 @@ export const ES_MESSAGES: Messages = {
     preview: 'Generó la vista previa del sitio web',
   },
   referrals: {
+    promoBody: 'Comparte tu enlace. Las empresas que se registren con él obtienen un {referee} % de descuento en su primer pago, y tú un {reward} % en el próximo.',
+    viewReferrals: 'Ver referidos',
+    dismissPromo: 'Ocultar oferta de referidos',
     fieldLabel: 'Código de referido (opcional)',
     fieldHint: '¿Otra empresa te dio un código? Añádelo antes de lanzar.',
     fieldPlaceholder: 'p. ej. ACME-7K2Q',
