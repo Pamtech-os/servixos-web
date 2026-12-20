@@ -8,7 +8,7 @@ export const ONBOARDING_STATUS_KEY = 'onboarding-status';
 export const ONBOARDING_SESSION_KEY = 'onboarding-session';
 export const ONBOARDING_PREVIEW_KEY = 'onboarding-preview';
 
-export function useOnboardingStatus(options: { refetchWhilePending?: boolean } = {}) {
+export function useOnboardingStatus() {
   const { auth } = useAuth();
 
   return useQuery({
@@ -16,11 +16,6 @@ export function useOnboardingStatus(options: { refetchWhilePending?: boolean } =
     queryFn: () => onboarding.status(),
     enabled: auth.isLoggedIn,
     staleTime: 0,
-    // The registration number is checked in the background; poll until it settles.
-    refetchInterval: (query) =>
-      options.refetchWhilePending && query.state.data?.businessRegistration?.status === 'pending'
-        ? 5_000
-        : false,
   });
 }
 

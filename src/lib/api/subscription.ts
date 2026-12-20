@@ -1,6 +1,5 @@
 import { protectedGet, protectedRequest, protectedRequestWithMessage, publicGet } from './core';
 import type { PaginationMeta } from '@/lib/pagination';
-import type { BusinessRegistration } from './settings';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -76,7 +75,6 @@ export interface BusinessProfile {
   timezone?: string;
   /** ISO 4217 code the business trades in (from its country), e.g. "NGN". */
   currency?: string;
-  registration?: BusinessRegistration | null;
   subscription: BusinessSubscription;
 }
 
