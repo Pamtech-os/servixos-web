@@ -964,9 +964,11 @@ export const DE_MESSAGES: Messages = {
     toApprove: '{count} zu bestätigen',
     websitePreview: 'Website-Vorschau',
     pickCategory: 'Wähle deine Unternehmenskategorie',
-    pickCategoryBody: 'Wir konnten dein Unternehmen keiner Kategorie automatisch zuordnen.',
+    pickCategoryBody:
+      'Wir konnten dein Unternehmen keiner Kategorie automatisch zuordnen. Wenn keine passt, wähle Sonstiges.',
     category: 'Kategorie',
     selectCategory: 'Kategorie auswählen',
+    categoryOther: 'Sonstiges (keine passt)',
     optWebsite: 'Ja, ich habe eine Unternehmenswebsite',
     optExisting: 'Nein, ich habe ein Unternehmen und brauche eine Website',
     optIdea: 'Nein, ich habe eine Geschäftsidee',

@@ -953,9 +953,11 @@ export const PT_MESSAGES: Messages = {
     toApprove: '{count} para aprovar',
     websitePreview: 'Prévia do site',
     pickCategory: 'Escolha a categoria do seu negócio',
-    pickCategoryBody: 'Não conseguimos associar seu negócio a uma categoria automaticamente.',
+    pickCategoryBody:
+      'Não conseguimos associar seu negócio a uma categoria automaticamente. Se nenhuma servir, escolha Outra.',
     category: 'Categoria',
     selectCategory: 'Selecione uma categoria',
+    categoryOther: 'Outra (nenhuma serve)',
     optWebsite: 'Sim, tenho um site para o meu negócio',
     optExisting: 'Não, tenho um negócio e preciso de um site',
     optIdea: 'Não, tenho uma ideia de negócio',

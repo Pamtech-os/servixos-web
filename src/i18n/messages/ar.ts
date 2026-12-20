@@ -941,9 +941,11 @@ export const AR_MESSAGES: Messages = {
     toApprove: '{count} بانتظار الاعتماد',
     websitePreview: 'معاينة الموقع',
     pickCategory: 'اختر فئة نشاطك التجاري',
-    pickCategoryBody: 'لم نتمكن من مطابقة نشاطك التجاري مع فئة تلقائيًا.',
+    pickCategoryBody:
+      'لم نتمكن من مطابقة نشاطك التجاري مع فئة تلقائيًا. إذا لم تناسبك أي فئة، فاختر أخرى.',
     category: 'الفئة',
     selectCategory: 'اختر فئة',
+    categoryOther: 'أخرى (لا يناسبني أي منها)',
     optWebsite: 'نعم، لدي موقع إلكتروني لنشاطي',
     optExisting: 'لا، أدير نشاطًا تجاريًا وأحتاج إلى موقع',
     optIdea: 'لا، لدي فكرة مشروع',
