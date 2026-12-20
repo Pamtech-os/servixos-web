@@ -8,7 +8,6 @@ import {
   type CreateAccountInput,
   type OnboardingProfile,
   type OnboardingSession,
-  type OnboardingStatus,
   type ProfileSectionKey,
   type ProfileSectionMap,
   type SetPinInput,
@@ -16,11 +15,7 @@ import {
   type VerifyEmailInput,
   type WebsitePreview,
 } from '@/lib/api-client';
-import {
-  ONBOARDING_PREVIEW_KEY,
-  ONBOARDING_SESSION_KEY,
-  ONBOARDING_STATUS_KEY,
-} from '@/hooks/queries/use-onboarding';
+import { ONBOARDING_PREVIEW_KEY, ONBOARDING_SESSION_KEY } from '@/hooks/queries/use-onboarding';
 import { HttpError } from '@/common/network/http-client';
 
 export function useCreateAccount() {
@@ -107,24 +102,6 @@ export function useImportWebsite() {
       // 409: an import is already running, so resume polling it.
       if (err instanceof HttpError && err.status === 409) {
         void queryClient.invalidateQueries({ queryKey: [ONBOARDING_SESSION_KEY] });
-      }
-    },
-  });
-}
-
-export function useSubmitRegistration() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (registrationNumber: string) => onboardingWorkspace.submitRegistration(registrationNumber),
-    // Seeding `pending` starts the status poll straight away.
-    onSuccess: ({ number, status }) =>
-      queryClient.setQueriesData<OnboardingStatus>({ queryKey: [ONBOARDING_STATUS_KEY] }, (prev) =>
-        prev ? { ...prev, businessRegistration: { number, status, registeredName: null } } : prev
-      ),
-    onError: (err) => {
-      // Already submitted elsewhere: pull the real state instead of showing the form.
-      if (err instanceof HttpError && err.status === 409) {
-        void queryClient.invalidateQueries({ queryKey: [ONBOARDING_STATUS_KEY] });
       }
     },
   });

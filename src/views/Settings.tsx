@@ -33,7 +33,6 @@ import {
   Loader2,
   Volume2,
   Sparkles,
-  BadgeCheck,
   Gift,
   Wallet,
 } from 'lucide-react';
@@ -114,14 +113,6 @@ const BusinessTab = () => {
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className='space-y-4'>
-          {profileData?.registration?.verified && (
-            <div className='flex w-fit items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600'>
-              <BadgeCheck size={14} />
-              {t('settings.business.verified', {
-                name: profileData.registration.registeredName ?? '',
-              })}
-            </div>
-          )}
           <div className='grid gap-4 sm:grid-cols-2'>
             <div className='space-y-2'>
               <Label htmlFor='biz-name'>{t('settings.business.name')}</Label>

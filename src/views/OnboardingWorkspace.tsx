@@ -7,16 +7,13 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  BadgeCheck,
   Check,
-  Clock,
   Globe,
   LayoutList,
   Loader2,
   LogOut,
   MessageSquare,
   Rocket,
-  ShieldAlert,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -32,7 +29,6 @@ import { toast } from '@/components/ui/sonner';
 import OnboardingChat from '@/components/onboarding/OnboardingChat';
 import ProfilePanel, { SECTION_LABEL_KEYS } from '@/components/onboarding/ProfilePanel';
 import ReferralCodeField, { REFERRAL_INPUT_ATTR } from '@/components/onboarding/ReferralCodeField';
-import RegistrationCard from '@/components/onboarding/RegistrationCard';
 import SetupOpening from '@/components/onboarding/SetupOpening';
 import WebsitePreviewPanel from '@/components/onboarding/WebsitePreviewPanel';
 import { useAuth } from '@/contexts/AuthContext';
@@ -48,10 +44,8 @@ import { useBusinessCategories } from '@/hooks/queries/use-business-categories';
 import { useApproveSetup } from '@/hooks/mutations/use-onboarding';
 import { useOnboardingChat } from '@/hooks/use-onboarding-chat';
 import {
-  REGISTRY_COUNTRIES,
   REQUIRED_SECTIONS,
   auth as authApi,
-  type OnboardingStatus,
   type ProfileSectionKey,
   type StartingPoint,
 } from '@/lib/api-client';
@@ -77,50 +71,6 @@ const JOURNEY_LABELS: Record<StartingPoint, TranslationKey> = {
   existing_business: 'onboarding.journeyExisting',
 };
 
-const RegistrationBadge = ({ registration }: { registration: OnboardingStatus['businessRegistration'] }) => {
-  const t = useT();
-  if (!registration) return null;
-  const { status, number, registeredName } = registration;
-  const config = {
-    verified: {
-      icon: BadgeCheck,
-      text: registeredName
-        ? t('onboarding.regVerifiedName', { name: registeredName })
-        : t('onboarding.regVerified', { number }),
-      className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500',
-    },
-    pending: {
-      icon: Clock,
-      text: t('onboarding.regChecking', { number }),
-      className: 'border-border bg-muted text-muted-foreground',
-    },
-    not_found: {
-      icon: ShieldAlert,
-      text: t('onboarding.regNotFound', { number }),
-      className: 'border-amber-500/30 bg-amber-500/10 text-amber-500',
-    },
-    // The registry couldn't be reached: treat as unverified, not as an error.
-    unavailable: {
-      icon: Clock,
-      text: t('onboarding.regUnverified', { number }),
-      className: 'border-border bg-muted text-muted-foreground',
-    },
-  }[status];
-  const Icon = config.icon;
-
-  return (
-    <span
-      className={cn(
-        'hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs md:inline-flex',
-        config.className
-      )}
-    >
-      <Icon className='h-3.5 w-3.5' />
-      {config.text}
-    </span>
-  );
-};
-
 const OnboardingWorkspace = () => {
   const t = useT();
   const router = useRouter();
@@ -128,7 +78,7 @@ const OnboardingWorkspace = () => {
   const { auth, isHydrated, setSession, completeVerification, logout } = useAuth();
 
   const isOnboardingSession = isHydrated && auth.isLoggedIn && !auth.user?.businessId;
-  const statusQuery = useOnboardingStatus({ refetchWhilePending: true });
+  const statusQuery = useOnboardingStatus();
   const canUseWorkspace = isOnboardingSession && statusQuery.data?.nextStep === 'business_discovery';
   const sessionQuery = useOnboardingSession(canUseWorkspace);
   const previewQuery = useWebsitePreview(canUseWorkspace);
@@ -316,11 +266,6 @@ const OnboardingWorkspace = () => {
     );
   }
 
-  const status = statusQuery.data;
-  const showRegistration =
-    session?.startingPoint === 'existing_business' &&
-    !!status &&
-    REGISTRY_COUNTRIES.includes(status.country);
   const profilePanel = (breakpoint: 'desktop' | 'mobile') => (
     <div className='space-y-4'>
       <ReferralCodeField
@@ -332,13 +277,6 @@ const OnboardingWorkspace = () => {
         submitError={referralError}
         disabled={approveMutation.isPending}
       />
-      {showRegistration && (
-        <RegistrationCard
-          country={status.country}
-          registration={status.businessRegistration}
-          onAction={chat.sendAction}
-        />
-      )}
       <ProfilePanel
         profile={profile}
         highlighted={highlighted}
@@ -421,8 +359,6 @@ const OnboardingWorkspace = () => {
             })}
           </ol>
         )}
-
-        <RegistrationBadge registration={statusQuery.data?.businessRegistration ?? null} />
 
         <Button
           onClick={() => void handleLaunch()}

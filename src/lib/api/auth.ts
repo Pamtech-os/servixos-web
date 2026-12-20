@@ -98,11 +98,6 @@ export interface SetPinInput {
 export type OnboardingNextStep =
   'verify_email' | 'set_pin' | 'business_discovery' | 'payment_method' | 'dashboard';
 
-export type BusinessRegistrationStatus = 'pending' | 'verified' | 'not_found' | 'unavailable';
-
-/** Countries with a registry lookup (Nigeria CAC, Ghana, Canada); GB, US and OM get a 400. */
-export const REGISTRY_COUNTRIES: readonly LaunchCountry[] = ['NG', 'GH', 'CA'];
-
 export interface OnboardingStatus {
   stage: OnboardingStage;
   nextStep: OnboardingNextStep;
@@ -111,11 +106,6 @@ export interface OnboardingStatus {
   country: LaunchCountry;
   hasPin: boolean;
   businessId: string | null;
-  businessRegistration: {
-    number: string;
-    status: BusinessRegistrationStatus;
-    registeredName: string | null;
-  } | null;
 }
 
 export interface CreateBusinessInput {

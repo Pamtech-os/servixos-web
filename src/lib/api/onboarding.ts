@@ -2,7 +2,7 @@ import type { SiteIllustrations, SiteProfile } from '@/lib/website/site-content'
 import type { SiteImages } from '@/lib/website/site-images';
 import { HttpError, NetworkOfflineError } from '@/common/network/http-client';
 import { BASE_URL, buildSignedHeaders, sessionGet, sessionRequest, withSessionRefresh } from './core';
-import type { BusinessRegistrationStatus, SessionData } from './auth';
+import type { SessionData } from './auth';
 
 // ─── Profile sections ─────────────────────────────────────────────────────────
 
@@ -234,7 +234,6 @@ export type ChatAction =
   | { type: 'starting_point' }
   | { type: 'section_updated' | 'section_approved'; section: ProfileSectionKey }
   | { type: 'website_import' }
-  | { type: 'registration' }
   | { type: 'website_preview' };
 
 /** Either typed text or an action, never both (the server rejects both with 400). */
@@ -360,14 +359,6 @@ export const onboardingWorkspace = {
   /** Starts reading the owner's public site; poll the session while `websiteImport.status` is pending. */
   importWebsite: (url: string) =>
     sessionRequest<WebsiteImport>('POST', '/onboarding/website-import', { url }),
-
-  /** Queues the one billed registry lookup; the result arrives on the onboarding status. */
-  submitRegistration: (registrationNumber: string) =>
-    sessionRequest<{ number: string; status: BusinessRegistrationStatus }>(
-      'POST',
-      '/onboarding/registration',
-      { registrationNumber }
-    ),
 
   /** Turns the approved profile into a business and returns a full session. */
   approve: (input: ApproveSetupInput) =>
