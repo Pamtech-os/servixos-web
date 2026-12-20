@@ -965,9 +965,10 @@ export const FR_MESSAGES: Messages = {
     websitePreview: 'Aperçu du site',
     pickCategory: 'Choisissez la catégorie de votre entreprise',
     pickCategoryBody:
-      "Nous n'avons pas pu associer automatiquement votre entreprise à une catégorie.",
+      'Nous n’avons pas pu associer automatiquement votre entreprise à une catégorie. Si aucune ne convient, choisissez Autre.',
     category: 'Catégorie',
     selectCategory: 'Choisir une catégorie',
+    categoryOther: 'Autre (aucune ne convient)',
     optWebsite: "Oui, j'ai un site web pour mon entreprise",
     optExisting: "Non, j'ai une entreprise et il me faut un site",
     optIdea: "Non, j'ai une idée d'entreprise",

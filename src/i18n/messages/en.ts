@@ -953,9 +953,11 @@ export const EN_MESSAGES = {
     toApprove: '{count} to approve',
     websitePreview: 'Website preview',
     pickCategory: 'Pick your business category',
-    pickCategoryBody: "We couldn't match your business to a category automatically.",
+    pickCategoryBody:
+      "We couldn't match your business to a category automatically. If none fits, choose Other.",
     category: 'Category',
     selectCategory: 'Select a category',
+    categoryOther: 'Other (none of these fit)',
     optWebsite: 'Yes, I have a business website',
     optExisting: 'No, I run a business and need a website',
     optIdea: 'No, I have a business idea',

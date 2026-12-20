@@ -447,7 +447,7 @@ const OnboardingWorkspace = () => {
               <SelectContent>
                 {categories.map((c) => (
                   <SelectItem key={c._id} value={c._id}>
-                    {c.name}
+                    {c.slug === 'other' ? t('onboarding.categoryOther') : c.name}
                   </SelectItem>
                 ))}
               </SelectContent>
