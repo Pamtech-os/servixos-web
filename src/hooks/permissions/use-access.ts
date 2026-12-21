@@ -29,7 +29,7 @@ export function useAccess() {
     canViewMyWebsite: isOwner,
     canViewReviews: isOwner,
     canViewAiInsights: isOwner,
-    canViewAiAdvisor: isOwner && isPlanAtLeast(sub?.plan, 'pro'),
+    canViewAiAdvisor: isOwner && isPlanAtLeast(sub?.plan, 'growth'),
     canViewActivityLogs: isOwner,
 
     // ── Teams tabs ────────────────────────────────────────────────────────────
