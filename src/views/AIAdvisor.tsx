@@ -129,7 +129,7 @@ const AIAdvisor = () => {
         showUpgradeModal({
           featureName: t('advisor.featureName'),
           currentPlan: capitalize(subscriptionInfo.currentPlan) || undefined,
-          requiredPlan: capitalize(subscriptionInfo.requiredPlan) || 'Pro',
+          requiredPlan: capitalize(subscriptionInfo.requiredPlan) || 'Growth',
           onUpgrade: () => router.push(upgradeUrl),
         });
         return;
