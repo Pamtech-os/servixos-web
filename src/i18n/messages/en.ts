@@ -2184,8 +2184,6 @@ export const EN_MESSAGES = {
         "Unused included credits carry over to next month only, up to one month's allowance.",
       order: 'Included credits are used first, then purchased credits, soonest-expiring first.',
       packs: 'Purchased credits last 12 months and stay with you when you change plans.',
-      free:
-        'Cached answers, failed replies and background AI (insights, suggestions, translation, your website) are free.',
       planChange:
         "Upgrades raise this month's allowance straight away; downgrades apply at renewal.",
       running:

@@ -45,7 +45,6 @@ const RULES: TranslationKey[] = [
   'aiCredits.rules.order',
   'aiCredits.rules.rollover',
   'aiCredits.rules.packs',
-  'aiCredits.rules.free',
   'aiCredits.rules.planChange',
   'aiCredits.rules.running',
 ];

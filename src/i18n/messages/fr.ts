@@ -2209,8 +2209,6 @@ export const FR_MESSAGES: Messages = {
         'Les crédits inclus sont utilisés en premier, puis les crédits achetés, en commençant par ceux qui expirent le plus tôt.',
       packs:
         'Les crédits achetés sont valables 12 mois et vous suivent si vous changez de forfait.',
-      free:
-        "Les réponses en cache, les réponses en échec et l'IA en arrière-plan (analyses, suggestions, traduction, votre site web) sont gratuites.",
       planChange:
         "Une mise à niveau augmente immédiatement l'allocation du mois ; une rétrogradation s'applique au renouvellement.",
       running:

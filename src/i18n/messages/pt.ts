@@ -2187,8 +2187,6 @@ export const PT_MESSAGES: Messages = {
       order:
         'Os créditos incluídos são usados primeiro, depois os comprados, começando pelos que expiram primeiro.',
       packs: 'Os créditos comprados duram 12 meses e continuam com você quando muda de plano.',
-      free:
-        'Respostas em cache, respostas com falha e a IA em segundo plano (insights, sugestões, tradução, seu site) são gratuitas.',
       planChange:
         'Um upgrade aumenta o saldo do mês na hora; um downgrade vale a partir da renovação.',
       running:
