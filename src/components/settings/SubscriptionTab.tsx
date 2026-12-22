@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { currentLanguage, useT } from '@/i18n/I18nProvider';
+import { currentLanguage, useT, useTp } from '@/i18n/I18nProvider';
 import type { TranslationKey } from '@/i18n/translate';
 import { rich } from '@/i18n/rich';
 import { formatBusinessDate } from '@/i18n/business-date';
@@ -55,6 +55,7 @@ import {
 import { getApiErrorMessage, HttpError } from '@/common/network/http-client';
 import { formatMoney, fromMinorUnits } from '@/lib/money';
 import {
+  aiCreditsText,
   getLostFeatures,
   getPlanHighlights,
   getReducedLimits,
@@ -151,6 +152,7 @@ const PlanCard = ({
   index,
 }: PlanCardProps) => {
   const t = useT();
+  const tp = useTp();
   const isCurrent = plan.slug === currentPlanSlug;
   const isDowngrade = currentPlanSlug ? planOrder(plan.slug) < planOrder(currentPlanSlug) : false;
   const interval = isYearly ? 'yearly' : 'monthly';
@@ -217,7 +219,7 @@ const PlanCard = ({
             </div>
 
             <div className='space-y-2 pt-2'>
-              {getPlanHighlights(plan, t).map((highlight) => (
+              {getPlanHighlights(plan, t, tp).map((highlight) => (
                 <div key={highlight} className='flex items-start gap-2'>
                   <Check
                     size={13}
@@ -366,6 +368,7 @@ const TransactionHistory = () => {
 
 const SubscriptionTab = () => {
   const t = useT();
+  const tp = useTp();
   const [isYearly, setIsYearly] = useState(false);
   const [actingSlug, setActingSlug] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<{
@@ -797,6 +800,12 @@ const SubscriptionTab = () => {
                 </>
               )}
             </AlertDialogDescription>
+            {pendingAction && aiCreditsText(pendingAction.plan, tp) && (
+              <p className='flex items-center gap-1.5 text-sm font-medium text-foreground'>
+                <Sparkles size={14} className='text-primary' />
+                {aiCreditsText(pendingAction.plan, tp)}
+              </p>
+            )}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('billing.cancel')}</AlertDialogCancel>

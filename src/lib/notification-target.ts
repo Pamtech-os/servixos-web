@@ -2,6 +2,7 @@ import type { useRouter } from 'next/navigation';
 import type { NotificationView } from '@/lib/api-client';
 import { openInvoice } from '@/lib/open-invoice';
 import { openJob } from '@/lib/open-job';
+import { openSettingsTab } from '@/lib/open-settings-tab';
 import { openServiceRequest } from '@/lib/open-request';
 import { openSupportTicket } from '@/lib/open-ticket';
 
@@ -13,6 +14,9 @@ export interface NotificationTarget {
 /** Where clicking a notification leads, or null when it has nothing to open. */
 export function getNotificationTarget(notification: NotificationView): NotificationTarget | null {
   const { jobId, requestId, callId, ticketId, invoiceNumber } = notification.data ?? {};
+  if (notification.type === 'ai_credits_low' || notification.type === 'ai_credits_exhausted') {
+    return { label: 'View AI credits', open: (router) => openSettingsTab(router, 'ai-credits') };
+  }
   if (notification.type === 'conference_call_started' && callId) {
     return { label: 'Join call', open: (router) => router.push(`/calls/${callId}`) };
   }

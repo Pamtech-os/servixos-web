@@ -1626,6 +1626,7 @@ export const PT_MESSAGES: Messages = {
     lim_maxInvoicesPerMonth: 'Faturas por mês',
     lim_maxEmployees: 'Membros da equipe',
     lim_maxAiSuggestions: 'Sugestões de IA',
+    lim_aiCreditsPerMonth: 'Créditos de IA por mês',
     f_jobs_manage: 'Serviços',
     f_invoices_manage: 'Faturas',
     f_clients_manage: 'Clientes',
@@ -2093,6 +2094,112 @@ export const PT_MESSAGES: Messages = {
       expired: 'O crédito não foi usado antes de {date}',
     },
     smallPrint: 'Seu crédito fica retido por {holdDays} dias após o primeiro pagamento dela. Você pode ganhar no máximo {maxRewards} recompensas por ano, e o crédito não usado expira após {expiryDays} dias. Cada recompensa vale um mês em qualquer ciclo de cobrança, então uma fatura anual recebe o mesmo crédito que uma mensal.',
+  },
+  aiCredits: {
+    tab: 'Créditos de IA',
+    left: {
+      one: '{count} crédito restante',
+      other: '{count} créditos restantes',
+    },
+    actionsLeft: {
+      one: 'Cerca de {count} ação de IA restante',
+      other: 'Cerca de {count} ações de IA restantes',
+    },
+    resets: 'Renova em {date}',
+    included: '{used} de {total} créditos incluídos usados',
+    includedLeft: {
+      one: '{count} incluído restante',
+      other: '{count} incluídos restantes',
+    },
+    purchasedShort: {
+      one: '{count} comprado',
+      other: '{count} comprados',
+    },
+    rollover: {
+      one: 'Inclui {count} crédito transferido do mês passado',
+      other: 'Inclui {count} créditos transferidos do mês passado',
+    },
+    purchased: {
+      one: '{count} crédito comprado · expira em {date}',
+      other: '{count} créditos comprados · os primeiros expiram em {date}',
+    },
+    byFeature: 'Usados neste período',
+    noUsage: 'Nenhum crédito de IA usado neste período.',
+    feature: {
+      advisor: 'Consultor de IA',
+      learning: 'Saiba mais',
+      'guidance-plan': 'Plano de orientação',
+      contract: 'Gerador de contratos',
+      'price-estimate': 'Estimativas de preço',
+    },
+    estimate: {
+      one: 'Cerca de {count} crédito cada',
+      other: 'Cerca de {count} créditos cada',
+    },
+    buy: 'Comprar mais créditos',
+    pack: {
+      one: '{count} crédito · {price}',
+      other: '{count} créditos · {price}',
+    },
+    packActions: {
+      one: 'Cerca de {count} ação de IA',
+      other: 'Cerca de {count} ações de IA',
+    },
+    validFor: 'Válidos por 12 meses',
+    packsNote:
+      'Os créditos comprados são usados depois dos incluídos, começando pelos que expiram primeiro.',
+    confirming: 'Confirmando seu pagamento…',
+    added: {
+      one: '{count} crédito adicionado',
+      other: '{count} créditos adicionados',
+    },
+    processing: 'Seu pagamento está sendo processado. Seus créditos aparecerão em breve.',
+    cancelled: 'Compra cancelada',
+    history: 'Compras',
+    historyEmpty: 'Nenhuma compra ainda.',
+    grant: 'Adicionados pela ServixOS',
+    refunded: 'Reembolsado',
+    lotDetail: {
+      one: '{count} restante · expira em {date}',
+      other: '{count} restantes · expira em {date}',
+    },
+    outTitle: 'Você usou os créditos de IA deste mês',
+    outBody: 'Seus créditos renovam em {date}.',
+    trialBanner:
+      'Créditos de teste: {count}. Seus {monthly} créditos mensais completos começam quando sua assinatura começar.',
+    startNow: 'Começar a assinatura agora',
+    startNowConfirm: 'Você será cobrado em {price} hoje e seu plano começa agora.',
+    startNowNeedsCard: 'Adicione uma forma de pagamento antes de começar sua assinatura.',
+    startNowCanceling:
+      'Seu teste está programado para ser cancelado. Mantenha sua assinatura primeiro.',
+    activating: 'Iniciando seu plano…',
+    beta: 'Os créditos de IA estão sendo registrados e ainda não bloqueiam nada.',
+    loadFailed: 'Não foi possível carregar seus créditos de IA.',
+    tryAgain: 'Tentar novamente',
+    close: 'Fechar',
+    openBilling: 'Abrir faturamento',
+    rulesTitle: 'Como funcionam os créditos de IA',
+    rules: {
+      cost:
+        'Um crédito equivale a um centavo de dólar de uso de IA, então uma pergunta curta custa menos que um contrato longo.',
+      rollover:
+        'Créditos incluídos não usados passam apenas para o mês seguinte, até o valor de um mês.',
+      order:
+        'Os créditos incluídos são usados primeiro, depois os comprados, começando pelos que expiram primeiro.',
+      packs: 'Os créditos comprados duram 12 meses e continuam com você quando muda de plano.',
+      free:
+        'Respostas em cache, respostas com falha e a IA em segundo plano (insights, sugestões, tradução, seu site) são gratuitas.',
+      planChange:
+        'Um upgrade aumenta o saldo do mês na hora; um downgrade vale a partir da renovação.',
+      running:
+        'Uma ação já iniciada sempre termina, mesmo que deixe o saldo um pouco abaixo de zero.',
+    },
+  },
+  plans: {
+    aiCredits: {
+      one: '{count} crédito de IA / mês',
+      other: '{count} créditos de IA / mês',
+    },
   },
   onlinePayments: {
     title: 'Pagamentos online',

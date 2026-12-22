@@ -21,7 +21,7 @@ import { GRADIENT_BUTTON_CLASS } from '@/components/ReviewSuggestionDialog';
 import { PRINCIPLE_BOX_CLASS } from '@/components/learning/SuggestionEducationSection';
 import { useUiActions, useUiState, type LearnThreadRequest } from '@/common/state/ui-context';
 import { useConceptFeedback, useLearn } from '@/hooks/mutations/use-learning';
-import { getApiErrorMessage, HttpError } from '@/common/network/http-client';
+import { getApiErrorMessage, HttpError, isAiCreditsExhausted } from '@/common/network/http-client';
 import { LEARN_QUESTION_MAX_LENGTH, type LearnAnswer, type LearnSubject } from '@/lib/api-client';
 
 
@@ -66,6 +66,7 @@ const LearnThread = ({ thread }: { thread: LearnThreadRequest }) => {
         onSuccess: (answer) =>
           setTurns((prev) => prev.map((t) => (t.id === id ? { ...t, answer } : t))),
         onError: (err) => {
+          const outOfCredits = isAiCreditsExhausted(err);
           const notFound = err instanceof HttpError && err.status === 404;
           const isBadRequest = err instanceof HttpError && err.status === 400;
           if (isBadRequest) console.error('Learn More request rejected', err);
@@ -76,7 +77,7 @@ const LearnThread = ({ thread }: { thread: LearnThreadRequest }) => {
                     ...t,
                     error: {
                       message:
-                        notFound || isBadRequest
+                        notFound || isBadRequest || outOfCredits
                           ? getApiErrorMessage(err)
                           : tr('learn.unavailable'),
                       retryable: !notFound,

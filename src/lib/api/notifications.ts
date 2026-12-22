@@ -10,6 +10,8 @@ export type NotificationType =
   | 'conference_call_started'
   | 'support_ticket_resolved'
   | 'online_payment_received'
+  | 'ai_credits_low'
+  | 'ai_credits_exhausted'
   | (string & {});
 
 export interface NotificationView {
@@ -39,6 +41,10 @@ export interface NotificationView {
     invoiceId?: string | null;
     /** e.g. "INV-0042". Set on `online_payment_received`; null for other types. */
     invoiceNumber?: string | null;
+    /** 80 or 100 on `ai_credits_low` / `ai_credits_exhausted`; null for other types. */
+    percentUsed?: number | null;
+    /** Set on `ai_credits_low` / `ai_credits_exhausted`; null for other types. */
+    resetsAt?: string | null;
   };
   readAt: string | null;
   createdAt: string;

@@ -13,7 +13,13 @@ import { EN_MESSAGES, type Messages } from './messages/en';
 import { browserLanguage, directionOf, isLanguage, type Language } from './languages';
 import { applyDateLocale } from './date-locale';
 import { setRequestLanguage } from './request-language';
-import { translate, type TranslationKey, type TranslationValues } from './translate';
+import {
+  translate,
+  translatePlural,
+  type PluralKey,
+  type TranslationKey,
+  type TranslationValues,
+} from './translate';
 
 const STORAGE_KEY = 'servix.language';
 
@@ -32,6 +38,13 @@ interface I18nContextValue {
   /** Switches the whole app at once; does not save it to the account. */
   setLanguage: (language: Language) => void;
   t: (key: TranslationKey, values?: TranslationValues) => string;
+  /**
+   * The plural form of `key` for `count` in the current language. `{count}` is filled with the
+   * count formatted for the language ("1,068"); pass `count` in `values` to override it.
+   */
+  tp: (key: PluralKey, count: number, values?: TranslationValues) => string;
+  /** A whole or decimal number formatted for the current language, e.g. "1,068". */
+  formatNumber: (value: number) => string;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -113,15 +126,23 @@ export function I18nProvider({ children }: PropsWithChildren) {
     };
   }, [language]);
 
-  const value = useMemo<I18nContextValue>(
-    () => ({
+  const value = useMemo<I18nContextValue>(() => {
+    const pluralRules = new Intl.PluralRules(language);
+    const numberFormat = new Intl.NumberFormat(language);
+    const formatNumber = (n: number) => numberFormat.format(n);
+    return {
       language,
       dir: directionOf(language),
       setLanguage: languageStore.set,
       t: (key, values) => translate(dictionary, EN_MESSAGES, key, values),
-    }),
-    [dictionary, language]
-  );
+      tp: (key, count, values) =>
+        translatePlural(dictionary, EN_MESSAGES, key, pluralRules.select(count), {
+          count: formatNumber(count),
+          ...values,
+        }),
+      formatNumber,
+    };
+  }, [dictionary, language]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
@@ -130,6 +151,11 @@ export function useI18n(): I18nContextValue {
   const context = useContext(I18nContext);
   if (!context) throw new Error('useI18n must be used inside I18nProvider');
   return context;
+}
+
+/** The plural translate function for the current language. */
+export function useTp(): I18nContextValue['tp'] {
+  return useI18n().tp;
 }
 
 /** The translate function for the current language. */

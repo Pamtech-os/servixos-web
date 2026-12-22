@@ -17,6 +17,7 @@ import SubscriptionTab from '@/components/settings/SubscriptionTab';
 import AiLearningTab from '@/components/settings/AiLearningTab';
 import ReferralsTab from '@/components/settings/ReferralsTab';
 import OnlinePaymentsTab from '@/components/settings/OnlinePaymentsTab';
+import AiCreditsTab from '@/components/settings/AiCreditsTab';
 import { useAccess } from '@/hooks/permissions/use-access';
 import { OPEN_SETTINGS_TAB_EVENT } from '@/lib/open-settings-tab';
 import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
@@ -35,6 +36,7 @@ import {
   Sparkles,
   Gift,
   Wallet,
+  Coins,
 } from 'lucide-react';
 import { useSoundAlerts } from '@/hooks/use-sound-alerts';
 import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
@@ -352,13 +354,23 @@ const AccountTab = () => {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-const TAB_VALUES = new Set(['business', 'notifications', 'ai', 'account', 'subscription', 'payments', 'referrals']);
+const TAB_VALUES = new Set([
+  'business',
+  'notifications',
+  'ai',
+  'ai-credits',
+  'account',
+  'subscription',
+  'payments',
+  'referrals',
+]);
+const OWNER_ONLY_TABS = new Set(['ai-credits', 'referrals']);
 
 const Settings = () => {
   const t = useT();
   const { auth } = useAuth();
   const { canViewPayments } = useAccess();
-  // Referral endpoints are owner only; employees would get 403.
+  // Referral and AI credits endpoints are owner only; employees would get 403.
   const isOwner = auth.userRole === 'owner';
   // Links like /settings?tab=referrals (dashboard card, sidebar) or ?tab=payments (Stripe return) open that tab.
   const [tab, setTab] = useState(() => {
@@ -381,7 +393,11 @@ const Settings = () => {
         <p className='text-muted-foreground'>{t('settings.subtitle')}</p>
       </div>
 
-      <Tabs value={tab} onValueChange={setTab} className='space-y-6'>
+      <Tabs
+        value={!isOwner && OWNER_ONLY_TABS.has(tab) ? 'business' : tab}
+        onValueChange={setTab}
+        className='space-y-6'
+      >
         <TabsList className='flex h-auto w-full min-h-0 flex-nowrap justify-start gap-1 overflow-x-auto p-1 lg:w-fit'>
           <TabsTrigger value='business' className='shrink-0 gap-1.5 px-3'>
             <Building2 size={16} /> {t('settings.tabs.business')}
@@ -392,6 +408,11 @@ const Settings = () => {
           <TabsTrigger value='ai' className='shrink-0 gap-1.5 px-3'>
             <Sparkles size={16} /> {t('settings.tabs.ai')}
           </TabsTrigger>
+          {isOwner && (
+            <TabsTrigger value='ai-credits' className='shrink-0 gap-1.5 px-3'>
+              <Coins size={16} /> {t('aiCredits.tab')}
+            </TabsTrigger>
+          )}
           <TabsTrigger value='account' className='shrink-0 gap-1.5 px-3'>
             <Shield size={16} /> {t('settings.tabs.account')}
           </TabsTrigger>
@@ -421,6 +442,12 @@ const Settings = () => {
         <TabsContent value='ai'>
           <AiLearningTab />
         </TabsContent>
+
+        {isOwner && (
+          <TabsContent value='ai-credits'>
+            <AiCreditsTab />
+          </TabsContent>
+        )}
 
         <TabsContent value='account'>
           <AccountTab />

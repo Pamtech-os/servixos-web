@@ -3,7 +3,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, CalendarDays, CreditCard, FileSignature, LifeBuoy, PartyPopper, Sparkles, Video, Volume2, X } from 'lucide-react';
+import {
+  Battery,
+  Bell,
+  CalendarDays,
+  CreditCard,
+  FileSignature,
+  Gauge,
+  LifeBuoy,
+  PartyPopper,
+  Sparkles,
+  Video,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNotificationsSocket } from '@/hooks/use-notifications-socket';
 import { useMarkNotificationRead } from '@/hooks/mutations/use-notifications';
@@ -189,6 +202,8 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
   const isCall = notification.type === 'conference_call_started';
   const isTicketResolved = notification.type === 'support_ticket_resolved';
   const isPayment = notification.type === 'online_payment_received';
+  const isCreditsLow = notification.type === 'ai_credits_low';
+  const isCreditsOut = notification.type === 'ai_credits_exhausted';
   const Icon =
     notification.type === 'contract_signed'
       ? FileSignature
@@ -198,7 +213,11 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
           ? LifeBuoy
           : isPayment
             ? CreditCard
-            : Bell;
+            : isCreditsLow
+              ? Gauge
+              : isCreditsOut
+                ? Battery
+                : Bell;
 
   return (
     <div
@@ -211,7 +230,11 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
           'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
           notification.type === 'contract_signed' || isCall || isTicketResolved || isPayment
             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-            : 'bg-primary/10 text-primary'
+            : isCreditsLow
+              ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+              : isCreditsOut
+                ? 'bg-destructive/10 text-destructive'
+                : 'bg-primary/10 text-primary'
         )}
       >
         <Icon size={16} />

@@ -53,7 +53,7 @@ import { Separator } from '@/components/ui/separator';
 import PaginationControls from '@/components/ui/pagination-controls';
 import ConfirmModal from '@/components/ConfirmModal';
 import { toast } from '@/components/ui/sonner';
-import { getApiErrorMessage } from '@/common/network/http-client';
+import { getApiErrorMessage, isAiCreditsExhausted } from '@/common/network/http-client';
 import { useJob, useJobs, useJobWorkflow } from '@/hooks/queries/use-jobs';
 import { useClients } from '@/hooks/queries/use-clients';
 import {
@@ -264,6 +264,8 @@ const Jobs = () => {
       {
         onSuccess: (contract) => setReviewContractId(contract._id),
         onError: (err) => {
+          // The app-wide out-of-credits handler already told the user.
+          if (isAiCreditsExhausted(err)) return;
           toast.error(t('jobs.contractFailed'), { description: getApiErrorMessage(err) });
         },
       },

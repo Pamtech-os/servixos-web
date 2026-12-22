@@ -100,6 +100,7 @@ export function getApiErrorMessage(
 }
 
 export type ApiErrorCode =
+  | 'AI_CREDITS_EXHAUSTED'
   | 'CLOCK_IN_REQUIRED'
   | 'ONBOARDING_INCOMPLETE'
   | 'PASSWORD_EXPIRED'
@@ -126,6 +127,34 @@ export function getApiErrorDetails<T = Record<string, unknown>>(error: unknown):
   const details = (error.body as Record<string, unknown>).details;
   return details && typeof details === 'object' ? (details as T) : null;
 }
+
+export interface AiCreditsExhaustedInfo {
+  /** When the period's credits reset (ISO, UTC). */
+  resetsAt: string | null;
+  /** Whether the owner can buy a pack right now. */
+  canPurchase: boolean;
+  /** Already translated for the reader. */
+  message: string;
+}
+
+/** The 402 a charged AI route returns once the business's credits are used up; null otherwise. */
+export function getAiCreditsExhaustedInfo(error: unknown): AiCreditsExhaustedInfo | null {
+  if (!(error instanceof HttpError) || error.status !== 402) return null;
+  if (getApiErrorCode(error) !== 'AI_CREDITS_EXHAUSTED') return null;
+  const details = getApiErrorDetails<{ resetsAt?: unknown; canPurchase?: unknown }>(error);
+  return {
+    resetsAt: typeof details?.resetsAt === 'string' ? details.resetsAt : null,
+    canPurchase: details?.canPurchase === true,
+    message: error.message,
+  };
+}
+
+/**
+ * True when an AI action was refused for lack of credits. The app-wide handler already told
+ * the user, so callers stop their spinner and skip their own error message.
+ */
+export const isAiCreditsExhausted = (error: unknown): boolean =>
+  getAiCreditsExhaustedInfo(error) !== null;
 
 export interface SubscriptionRequiredInfo {
   currentPlan: string;

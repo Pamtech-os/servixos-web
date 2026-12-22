@@ -1,8 +1,9 @@
 import type { SubscriptionPlan } from '@/lib/api-client';
-import type { useT } from '@/i18n/I18nProvider';
+import type { useT, useTp } from '@/i18n/I18nProvider';
 import type { TranslationKey } from '@/i18n/translate';
 
 type T = ReturnType<typeof useT>;
+type Tp = ReturnType<typeof useTp>;
 
 /**
  * Plan highlights shown on pricing cards, keyed by plan slug.
@@ -80,18 +81,30 @@ const humanizeFeatureKey = (key: string) =>
     .map((word) => (word === 'ai' ? 'AI' : word.charAt(0).toUpperCase() + word.slice(1)))
     .join(' ');
 
-/** The marketing highlights for known plans; a readable list from the API's feature keys otherwise. */
-export function getPlanHighlights(plan: SubscriptionPlan, t: T): string[] {
+/** "1,200 AI credits / month", read from the plan's limits; null when the API doesn't send it. */
+export function aiCreditsText(plan: SubscriptionPlan, tp: Tp): string | null {
+  const credits = plan.limits.aiCreditsPerMonth;
+  return credits == null ? null : tp('plans.aiCredits', credits);
+}
+
+/**
+ * The marketing highlights for known plans, or a readable list from the API's feature keys
+ * otherwise, followed by the plan's monthly AI credits.
+ */
+export function getPlanHighlights(plan: SubscriptionPlan, t: T, tp: Tp): string[] {
+  const credits = aiCreditsText(plan, tp);
+  const withCredits = (items: string[]) => (credits ? [...items, credits] : items);
+
   const highlights = PLAN_HIGHLIGHTS[plan.slug.toLowerCase()];
-  if (highlights) return highlights.map((key) => t(key));
+  if (highlights) return withCredits(highlights.map((key) => t(key)));
 
   const { maxClients } = plan.limits;
-  return [
+  return withCredits([
     ...plan.features.map((key) => featureLabel(key, t)),
     maxClients === -1
       ? t('planFeatures.unlimitedClients')
       : t('planFeatures.upToClients', { count: maxClients }),
-  ];
+  ]);
 }
 
 /** A feature gate key's owner-facing name in the app language. */
@@ -120,6 +133,7 @@ const LIMIT_LABELS: [LimitKey, TranslationKey][] = [
   ['maxInvoicesPerMonth', 'planFeatures.lim_maxInvoicesPerMonth'],
   ['maxEmployees', 'planFeatures.lim_maxEmployees'],
   ['maxAiSuggestions', 'planFeatures.lim_maxAiSuggestions'],
+  ['aiCreditsPerMonth', 'planFeatures.lim_aiCreditsPerMonth'],
 ];
 
 export interface ReducedLimit {
@@ -144,6 +158,8 @@ export function getReducedLimits(
   return LIMIT_LABELS.flatMap(([key, label]) => {
     const from = current.limits[key];
     const to = target.limits[key];
+    // Limits newer than the API response (e.g. aiCreditsPerMonth) can be missing.
+    if (from == null || to == null) return [];
     const reduced = !isUnlimited(to) && (isUnlimited(from) || to < from);
     return reduced ? [{ key, label: t(label), from, to }] : [];
   });
