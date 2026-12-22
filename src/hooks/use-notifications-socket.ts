@@ -19,6 +19,7 @@ import { NOTIFICATIONS_KEY, NOTIFICATIONS_UNREAD_KEY } from '@/hooks/queries/use
 import { AI_PRIORITIES_KEY } from '@/hooks/queries/use-ai-priorities';
 import { AI_SUGGESTIONS_KEY, trackedSuggestionsKey } from '@/hooks/queries/use-ai-suggestions';
 import { JOB_WORKFLOW_KEY } from '@/hooks/queries/use-jobs';
+import { AI_CREDITS_KEY } from '@/hooks/queries/use-ai-credits';
 
 const SERVER_DISCONNECT_RETRY_MS = 5_000;
 
@@ -93,6 +94,11 @@ export function useNotificationsSocket(onNotification: (notification: Notificati
         } else if (notification.type === 'online_payment_received') {
           void queryClient.invalidateQueries({ queryKey: ['payments', businessId] });
           void queryClient.invalidateQueries({ queryKey: ['invoices', businessId] });
+        } else if (
+          notification.type === 'ai_credits_low' ||
+          notification.type === 'ai_credits_exhausted'
+        ) {
+          void queryClient.invalidateQueries({ queryKey: [AI_CREDITS_KEY, businessId] });
         }
         // Payments and signatures settle tracked outcomes; only refetches while the panel is open.
         void queryClient.invalidateQueries({ queryKey: trackedSuggestionsKey(businessId) });

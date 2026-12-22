@@ -1642,6 +1642,7 @@ export const DE_MESSAGES: Messages = {
     lim_maxInvoicesPerMonth: 'Rechnungen pro Monat',
     lim_maxEmployees: 'Teammitglieder',
     lim_maxAiSuggestions: 'KI-Vorschläge',
+    lim_aiCreditsPerMonth: 'KI-Credits pro Monat',
     f_jobs_manage: 'Aufträge',
     f_invoices_manage: 'Rechnungen',
     f_clients_manage: 'Kunden',
@@ -2113,6 +2114,111 @@ export const DE_MESSAGES: Messages = {
       expired: 'Das Guthaben wurde nicht vor dem {date} genutzt',
     },
     smallPrint: 'Ihr Guthaben wird nach der ersten Zahlung {holdDays} Tage lang zurückgehalten. Sie können höchstens {maxRewards} Belohnungen pro Jahr erhalten, und nicht genutztes Guthaben verfällt nach {expiryDays} Tagen. Jede Belohnung entspricht einem Monat bei beiden Abrechnungszeiträumen, eine Jahresrechnung erhält also dasselbe Guthaben wie eine Monatsrechnung.',
+  },
+  aiCredits: {
+    tab: 'KI-Credits',
+    left: {
+      one: '{count} Credit übrig',
+      other: '{count} Credits übrig',
+    },
+    actionsLeft: {
+      one: 'Etwa {count} KI-Aktion übrig',
+      other: 'Etwa {count} KI-Aktionen übrig',
+    },
+    resets: 'Erneuert am {date}',
+    included: '{used} von {total} enthaltenen Credits genutzt',
+    includedLeft: {
+      one: '{count} enthaltener übrig',
+      other: '{count} enthaltene übrig',
+    },
+    purchasedShort: {
+      one: '{count} gekauft',
+      other: '{count} gekauft',
+    },
+    rollover: {
+      one: 'Inklusive {count} aus dem Vormonat übertragenem Credit',
+      other: 'Inklusive {count} aus dem Vormonat übertragener Credits',
+    },
+    purchased: {
+      one: '{count} gekaufter Credit · läuft am {date} ab',
+      other: '{count} gekaufte Credits · die ersten laufen am {date} ab',
+    },
+    byFeature: 'In diesem Zeitraum genutzt',
+    noUsage: 'In diesem Zeitraum wurden noch keine KI-Credits genutzt.',
+    feature: {
+      advisor: 'KI-Berater',
+      learning: 'Mehr erfahren',
+      'guidance-plan': 'Leitplan',
+      contract: 'Vertragsgenerator',
+      'price-estimate': 'Preisschätzungen',
+    },
+    estimate: {
+      one: 'Etwa {count} Credit pro Aktion',
+      other: 'Etwa {count} Credits pro Aktion',
+    },
+    buy: 'Weitere Credits kaufen',
+    pack: {
+      one: '{count} Credit · {price}',
+      other: '{count} Credits · {price}',
+    },
+    packActions: {
+      one: 'Etwa {count} KI-Aktion',
+      other: 'Etwa {count} KI-Aktionen',
+    },
+    validFor: '12 Monate gültig',
+    packsNote:
+      'Gekaufte Credits werden nach den enthaltenen Credits genutzt, die zuerst ablaufenden zuerst.',
+    confirming: 'Deine Zahlung wird bestätigt…',
+    added: {
+      one: '{count} Credit hinzugefügt',
+      other: '{count} Credits hinzugefügt',
+    },
+    processing: 'Deine Zahlung wird verarbeitet. Deine Credits erscheinen in Kürze.',
+    cancelled: 'Kauf abgebrochen',
+    history: 'Käufe',
+    historyEmpty: 'Noch keine Käufe.',
+    grant: 'Von ServixOS hinzugefügt',
+    refunded: 'Erstattet',
+    lotDetail: {
+      one: '{count} übrig · läuft am {date} ab',
+      other: '{count} übrig · läuft am {date} ab',
+    },
+    outTitle: 'Du hast die KI-Credits dieses Monats aufgebraucht',
+    outBody: 'Deine Credits werden am {date} erneuert.',
+    trialBanner:
+      'Test-Credits: {count}. Deine vollen {monthly} monatlichen Credits beginnen mit deinem Abo.',
+    startNow: 'Abo jetzt starten',
+    startNowConfirm: 'Dir werden heute {price} berechnet und dein Tarif beginnt sofort.',
+    startNowNeedsCard: 'Füge eine Zahlungsmethode hinzu, bevor du dein Abo startest.',
+    startNowCanceling: 'Dein Test ist zur Kündigung vorgemerkt. Behalte zuerst dein Abo.',
+    activating: 'Dein Tarif wird gestartet…',
+    beta: 'KI-Credits werden erfasst, blockieren aber noch nichts.',
+    loadFailed: 'Deine KI-Credits konnten nicht geladen werden.',
+    tryAgain: 'Erneut versuchen',
+    close: 'Schließen',
+    openBilling: 'Abrechnung öffnen',
+    rulesTitle: 'So funktionieren KI-Credits',
+    rules: {
+      cost:
+        'Ein Credit entspricht einem US-Cent KI-Nutzung, eine kurze Frage kostet also weniger als ein langer Vertrag.',
+      rollover:
+        'Nicht genutzte enthaltene Credits werden nur in den nächsten Monat übertragen, bis zu einem Monatskontingent.',
+      order:
+        'Zuerst werden die enthaltenen Credits genutzt, dann die gekauften, die zuerst ablaufenden zuerst.',
+      packs: 'Gekaufte Credits sind 12 Monate gültig und bleiben bei einem Tarifwechsel erhalten.',
+      free:
+        'Zwischengespeicherte Antworten, fehlgeschlagene Antworten und Hintergrund-KI (Insights, Vorschläge, Übersetzung, deine Website) sind kostenlos.',
+      planChange:
+        'Ein Upgrade erhöht das Kontingent des Monats sofort; ein Downgrade gilt ab der Verlängerung.',
+      running:
+        'Eine bereits gestartete Aktion wird immer abgeschlossen, auch wenn das Guthaben dadurch leicht unter null fällt.',
+    },
+  },
+  plans: {
+    aiCredits: {
+      one: '{count} KI-Credit / Monat',
+      other: '{count} KI-Credits / Monat',
+    },
   },
   onlinePayments: {
     title: 'Online-Zahlungen',

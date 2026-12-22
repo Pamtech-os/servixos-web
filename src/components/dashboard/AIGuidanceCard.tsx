@@ -27,7 +27,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/sonner';
-import { getApiErrorMessage, HttpError } from '@/common/network/http-client';
+import { getApiErrorMessage, HttpError, isAiCreditsExhausted } from '@/common/network/http-client';
 import { useAiGuidance } from '@/hooks/queries/use-ai-guidance';
 import {
   useCreateGuidanceTask,
@@ -242,6 +242,8 @@ const AIGuidanceCard = () => {
     regenerate.mutate(undefined, {
       onSuccess: () => toast.info(t('guidance.rewriting'), { description: t('guidance.readySoon') }),
       onError: (err) => {
+        // The app-wide out-of-credits handler already told the user.
+        if (isAiCreditsExhausted(err)) return;
         if (err instanceof HttpError && err.status === 429) {
           toast.error(t('guidance.rewriteLimited'), { description: t('guidance.tryLater') });
         } else {

@@ -26,7 +26,7 @@ import SuggestionEducationSection from '@/components/learning/SuggestionEducatio
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUiActions, useUiState } from '@/common/state/ui-context';
 import { toast } from '@/components/ui/sonner';
-import { getApiErrorMessage, HttpError } from '@/common/network/http-client';
+import { getApiErrorMessage, HttpError, isAiCreditsExhausted } from '@/common/network/http-client';
 import { useAiSuggestions, useTrackedSuggestions } from '@/hooks/queries/use-ai-suggestions';
 import { useApplySuggestion, useDismissSuggestion } from '@/hooks/mutations/use-ai-suggestions';
 import { useSendJobContract } from '@/hooks/mutations/use-contracts';
@@ -278,6 +278,9 @@ const AISuggestionsPanel = () => {
           }
         },
         onError: (err) => {
+          // Out of AI credits (e.g. "Generate contract"): the app-wide handler explains it, and
+          // the dialog stays open with the user's edits.
+          if (isAiCreditsExhausted(err)) return;
           if (err instanceof HttpError && err.status === 404) {
             close();
             toast.info('This step is already done or no longer needed.');

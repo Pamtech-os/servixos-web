@@ -20,7 +20,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { toast } from '@/components/ui/sonner';
-import { getApiErrorMessage, getSubscriptionRequiredInfo } from '@/common/network/http-client';
+import {
+  getApiErrorMessage,
+  getSubscriptionRequiredInfo,
+  isAiCreditsExhausted,
+} from '@/common/network/http-client';
 import { useAskAdvisor } from '@/hooks/mutations/use-ai-advisor';
 import { useUpgradePlan } from '@/common/state/upgrade-plan-context';
 import { useUiActions } from '@/common/state/ui-context';
@@ -103,9 +107,10 @@ const AIAdvisor = () => {
     const trimmed = question.trim();
     if (!trimmed || isPending) return;
 
+    const userMessageId = `msg-${Date.now()}-user`;
     setMessages((prev) => [
       ...prev,
-      { id: `msg-${Date.now()}-user`, role: 'user', content: trimmed, timestamp: timestamp() },
+      { id: userMessageId, role: 'user', content: trimmed, timestamp: timestamp() },
     ]);
     setInput('');
 
@@ -123,6 +128,12 @@ const AIAdvisor = () => {
         },
       ]);
     } catch (err) {
+      if (isAiCreditsExhausted(err)) {
+        // The app-wide dialog explains it; give the question back so it can be sent again later.
+        setMessages((prev) => prev.filter((m) => m.id !== userMessageId));
+        setInput(trimmed);
+        return;
+      }
       const subscriptionInfo = getSubscriptionRequiredInfo(err);
       if (subscriptionInfo) {
         const upgradeUrl = subscriptionInfo.upgradeUrl || '/settings?tab=subscription';

@@ -1,3 +1,5 @@
+import type { PluralCategory, PluralForms } from '../translate';
+
 /**
  * English UI text: the source every other language is checked against.
  * Placeholders use {name}. Keep keys grouped by screen.
@@ -1623,6 +1625,7 @@ export const EN_MESSAGES = {
     lim_maxInvoicesPerMonth: 'Invoices per month',
     lim_maxEmployees: 'Team members',
     lim_maxAiSuggestions: 'AI suggestions',
+    lim_aiCreditsPerMonth: 'AI credits per month',
     f_jobs_manage: 'Jobs',
     f_invoices_manage: 'Invoices',
     f_clients_manage: 'Clients',
@@ -2092,6 +2095,109 @@ export const EN_MESSAGES = {
     smallPrint:
       'Your credit is held for {holdDays} days after their first payment. You can earn at most {maxRewards} rewards a year, and unused credit expires after {expiryDays} days. Each reward is worth one month at either billing interval, so a yearly invoice gets the same credit as a monthly one.',
   },
+  aiCredits: {
+    tab: 'AI credits',
+    left: {
+      one: '{count} credit left',
+      other: '{count} credits left',
+    },
+    actionsLeft: {
+      one: 'About {count} AI action left',
+      other: 'About {count} AI actions left',
+    },
+    resets: 'Resets {date}',
+    included: '{used} of {total} included credits used',
+    includedLeft: {
+      one: '{count} included left',
+      other: '{count} included left',
+    },
+    purchasedShort: {
+      one: '{count} purchased',
+      other: '{count} purchased',
+    },
+    rollover: {
+      one: 'Includes {count} credit carried over from last month',
+      other: 'Includes {count} credits carried over from last month',
+    },
+    purchased: {
+      one: '{count} purchased credit · first expires {date}',
+      other: '{count} purchased credits · first expire {date}',
+    },
+    byFeature: 'Used this period',
+    noUsage: 'No AI credits used yet this period.',
+    feature: {
+      advisor: 'AI Advisor',
+      learning: 'Learn more',
+      'guidance-plan': 'Guidance plan',
+      contract: 'Contract generator',
+      'price-estimate': 'Price estimates',
+    },
+    estimate: {
+      one: 'About {count} credit each',
+      other: 'About {count} credits each',
+    },
+    buy: 'Buy more credits',
+    pack: {
+      one: '{count} credit · {price}',
+      other: '{count} credits · {price}',
+    },
+    packActions: {
+      one: 'About {count} AI action',
+      other: 'About {count} AI actions',
+    },
+    validFor: 'Valid for 12 months',
+    packsNote: 'Purchased credits are used after your included credits, soonest-expiring first.',
+    confirming: 'Confirming your payment…',
+    added: {
+      one: '{count} credit added',
+      other: '{count} credits added',
+    },
+    processing: 'Your payment is being processed. Your credits will appear shortly.',
+    cancelled: 'Purchase cancelled',
+    history: 'Purchases',
+    historyEmpty: 'No purchases yet.',
+    grant: 'Added by ServixOS',
+    refunded: 'Refunded',
+    lotDetail: {
+      one: '{count} left · expires {date}',
+      other: '{count} left · expires {date}',
+    },
+    outTitle: "You've used this month's AI credits",
+    outBody: 'Your credits reset on {date}.',
+    trialBanner:
+      'Trial credits: {count}. Your full {monthly} monthly credits start when your subscription does.',
+    startNow: 'Start subscription now',
+    startNowConfirm: "You'll be charged {price} today and your plan starts now.",
+    startNowNeedsCard: 'Add a payment method before starting your subscription.',
+    startNowCanceling: 'Your trial is set to cancel. Keep your subscription first.',
+    activating: 'Starting your plan…',
+    beta: "AI credits are being tracked and won't block anything yet.",
+    loadFailed: "Couldn't load your AI credits.",
+    tryAgain: 'Try again',
+    close: 'Close',
+    openBilling: 'Open billing',
+    rulesTitle: 'How AI credits work',
+    rules: {
+      cost:
+        'One credit is one US cent of AI use, so a short question costs less than a long contract.',
+      rollover:
+        "Unused included credits carry over to next month only, up to one month's allowance.",
+      order: 'Included credits are used first, then purchased credits, soonest-expiring first.',
+      packs: 'Purchased credits last 12 months and stay with you when you change plans.',
+      free:
+        'Cached answers, failed replies and background AI (insights, suggestions, translation, your website) are free.',
+      planChange:
+        "Upgrades raise this month's allowance straight away; downgrades apply at renewal.",
+      running:
+        'An action that has already started always finishes, even if it takes the balance slightly below zero.',
+    },
+  },
+  plans: {
+    aiCredits: {
+      one: '{count} AI credit / month',
+      other: '{count} AI credits / month',
+    },
+  },
   onlinePayments: {
     title: 'Online payments',
     unsupported: 'Online card payments are not available in your country yet.',
@@ -2118,8 +2224,15 @@ export const EN_MESSAGES = {
   },
 };
 
+// `{ one, other }` entries become PluralForms, so a language can add the categories it needs.
 type Stringify<T> = {
-  [K in keyof T]: T[K] extends string ? string : Stringify<T[K]>;
+  [K in keyof T]: T[K] extends string
+    ? string
+    : T[K] extends { other: string }
+      ? Exclude<keyof T[K], PluralCategory> extends never
+        ? PluralForms
+        : Stringify<T[K]>
+      : Stringify<T[K]>;
 };
 
 /** The shape every language's dictionary must match, key for key. */

@@ -30,6 +30,8 @@ export interface SubscriptionPlanLimits {
   maxEmployees: number;
   maxAiSuggestions: number;
   activityLogDays: number;
+  /** Included AI credits a month. Older API responses omit it. */
+  aiCreditsPerMonth?: number;
 }
 
 export interface SubscriptionPlan {
