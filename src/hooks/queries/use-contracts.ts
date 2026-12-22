@@ -32,7 +32,9 @@ export function useContractByJob(jobId: string | undefined, clientId: string | u
     queryKey: ['contracts', businessId, 'byJob', jobId],
     queryFn: async () => {
       const result = await contracts.list(businessId, { clientId: clientId! });
-      return result.data.find((c) => c.jobId === jobId) ?? null;
+      // A redraft leaves the cancelled contract behind: the live one wins. O(n).
+      const forJob = result.data.filter((c) => c.jobId === jobId);
+      return forJob.find((c) => c.status !== 'cancelled') ?? forJob[0] ?? null;
     },
     enabled: isReady && !!jobId && !!clientId,
     staleTime: 30_000,

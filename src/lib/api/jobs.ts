@@ -74,11 +74,29 @@ export interface Contract {
   signedAt?: string;
   signingUrl?: string;
   clientAppDeliveredAt?: string;
+  /** The money terms the server writes into the Payment Terms section. */
+  terms?: ContractTerms;
   timezone: string;
   deletedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
+
+export interface ContractTerms {
+  /** Null while the job has no price, as are the amounts. */
+  price: number | null;
+  depositPercent: number;
+  depositAmount: number | null;
+  balanceAmount: number | null;
+  currency: string;
+}
+
+/** Text and deposit can change only while the contract is a draft. */
+export const isContractEditable = (status: ContractStatus): boolean => status === 'draft';
+
+/** Sent and signed contracts fix the job's price; cancel one to change it. */
+export const contractLocksPrice = (status: ContractStatus): boolean =>
+  status === 'sent' || status === 'signed';
 
 export interface ContractsQuery {
   clientId?: string;
@@ -98,6 +116,10 @@ export interface CreateContractInput {
 export interface UpdateContractInput {
   status?: ContractStatus;
   signedAt?: string;
+  /** Draft only. */
+  html?: string;
+  /** Draft only: a whole number from 0 to 100; 0 means no deposit. */
+  depositPercent?: number;
 }
 
 // ─── Workflow types ───────────────────────────────────────────────────────────
@@ -139,6 +161,10 @@ export interface JobWorkflow {
   stage: JobWorkflowStage;
   /** Server order is pipeline order. */
   steps: JobWorkflowStep[];
+  /** False on plans without contracts: the steps go straight to the deposit invoice. */
+  contractsEnabled?: boolean;
+  /** The contract's deposit, else the platform default. */
+  depositPercent?: number;
   contractId: string | null;
   invoiceId: string | null;
   price: number | null;
@@ -200,6 +226,10 @@ export const jobs = {
    */
   sendContract: (businessId: string, jobId: string): Promise<{ queued: boolean }> =>
     protectedRequest<{ queued: boolean }>('POST', `/jobs/${jobId}/contract/send`, businessId),
+
+  /** Drafts a new contract for the job; keeps the deposit percent of an existing draft. */
+  generateContract: (businessId: string, jobId: string): Promise<Contract> =>
+    protectedRequest<Contract>('POST', `/jobs/${jobId}/contract/generate`, businessId),
 };
 
 // ─── Contracts API ────────────────────────────────────────────────────────────

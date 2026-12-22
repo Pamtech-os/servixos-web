@@ -54,7 +54,9 @@ import {
   useUpdateEmployee,
 } from '@/hooks/mutations/use-employees';
 import { toast } from '@/components/ui/sonner';
-import { getApiErrorMessage } from '@/common/network/http-client';
+import { getApiErrorMessage, isPlanLimitReached } from '@/common/network/http-client';
+import { usePlanLimitGuard } from '@/components/plan-limits/plan-limit-store';
+import { PlanUsageHint } from '@/components/plan-limits/PlanUsage';
 import type { Employee } from '@/lib/api-client';
 
 const PAGE_SIZE = 5;
@@ -117,6 +119,7 @@ const EmployeesTab = () => {
   const rolesQuery = useRoles();
 
   const createEmployee = useCreateEmployee();
+  const planLimitReached = usePlanLimitGuard();
   const updateEmployee = useUpdateEmployee();
   const deleteEmployee = useDeleteEmployee();
 
@@ -149,6 +152,7 @@ const EmployeesTab = () => {
   };
 
   const openAddDialog = () => {
+    if (planLimitReached('employees')) return;
     resetForm();
     setShowAdd(true);
   };
@@ -211,6 +215,8 @@ const EmployeesTab = () => {
           setPage(1);
         },
         onError: (err) => {
+          // The plan limit dialog explains it; the form keeps what was typed.
+          if (isPlanLimitReached(err)) return;
           toast.error(t('employees.createFailed'), { description: getApiErrorMessage(err) });
         },
       }
@@ -309,9 +315,12 @@ const EmployeesTab = () => {
             </SelectContent>
           </Select>
         </div>
-        <Button size='sm' className='gap-1.5' onClick={openAddDialog}>
-          <Plus size={14} /> {t('employees.add')}
-        </Button>
+        <div className='flex items-center gap-2'>
+          <PlanUsageHint resource='employees' />
+          <Button size='sm' className='gap-1.5' onClick={openAddDialog}>
+            <Plus size={14} /> {t('employees.add')}
+          </Button>
+        </div>
       </div>
 
       {employeesQuery.isLoading ? (

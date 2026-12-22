@@ -18,6 +18,7 @@ import {
   Banknote,
   Loader2,
   Ban,
+  Lock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,7 +34,15 @@ import { format, isValid } from 'date-fns';
 import { toast } from '@/components/ui/sonner';
 import ConfirmModal from '@/components/ConfirmModal';
 import ChatUI from '@/components/ChatUI';
-import { getApiErrorMessage } from '@/common/network/http-client';
+import {
+  getApiErrorMessage,
+  getSubscriptionRequiredInfo,
+  isPlanLimitReached,
+} from '@/common/network/http-client';
+import { useAccess } from '@/hooks/permissions/use-access';
+import { useFeatureUpgrade } from '@/hooks/use-feature-upgrade';
+import { usePlanLimitGuard } from '@/components/plan-limits/plan-limit-store';
+import { PlanUsageHint } from '@/components/plan-limits/PlanUsage';
 import {
   useServiceRequests,
   useServiceRequest,
@@ -186,9 +195,20 @@ function AiPriceButton({
 }) {
   const { refetch, isFetching } = useRequestPriceEstimate(requestId);
   const t = useT();
+  const { canUsePricingAssistant } = useAccess();
+  const showFeatureUpgrade = useFeatureUpgrade();
 
   const handleClick = async () => {
+    if (!canUsePricingAssistant) {
+      showFeatureUpgrade('ai.pricing-assistant');
+      return;
+    }
     const result = await refetch();
+    const required = getSubscriptionRequiredInfo(result.error);
+    if (required) {
+      showFeatureUpgrade('ai.pricing-assistant', required);
+      return;
+    }
     if (result.data) {
       onEstimate(result.data.suggestedPrice);
       const { confidence } = result.data;
@@ -209,7 +229,13 @@ function AiPriceButton({
       onClick={handleClick}
       disabled={isFetching || hasEstimate}
     >
-      {isFetching ? <Loader2 className='h-3 w-3 animate-spin' /> : <Sparkles size={12} />}
+      {isFetching ? (
+        <Loader2 className='h-3 w-3 animate-spin' />
+      ) : canUsePricingAssistant ? (
+        <Sparkles size={12} />
+      ) : (
+        <Lock size={12} />
+      )}
       {isFetching
         ? t('requests.analyzing')
         : hasEstimate
@@ -274,6 +300,8 @@ const Requests = () => {
   const meta = data?.meta ?? buildPaginationMeta({ page, limit: ITEMS_PER_PAGE, total: 0 });
 
   const updateRequest = useUpdateRequest();
+  // Accepting a booking creates a job, so it counts against the monthly job cap.
+  const planLimitReached = usePlanLimitGuard();
   const deleteRequest = useDeleteRequest();
   const emailCooldowns = useCooldowns(EMAIL_COOLDOWN_MS);
 
@@ -383,8 +411,9 @@ const Requests = () => {
           setDetailOpen(false);
         },
         onError: (err) => {
-          toast.error(t('requests.updateFailed'), { description: getApiErrorMessage(err) });
           setConfirmAction(null);
+          if (isPlanLimitReached(err)) return;
+          toast.error(t('requests.updateFailed'), { description: getApiErrorMessage(err) });
         },
       }
     );
@@ -717,12 +746,18 @@ const Requests = () => {
                 )}
                 {detailRequest.status === 'pending' && (
                   <>
-                    <Button
-                      className='w-full gap-1.5 bg-emerald-600 text-primary-foreground hover:bg-emerald-700 sm:flex-1'
-                      onClick={() => setConfirmAction({ type: 'accept', request: detailRequest })}
-                    >
-                      <CheckCircle2 size={14} /> {t('requests.accept')}
-                    </Button>
+                    <div className='flex w-full flex-col items-center gap-1 sm:flex-1'>
+                      <Button
+                        className='w-full gap-1.5 bg-emerald-600 text-primary-foreground hover:bg-emerald-700'
+                        onClick={() => {
+                          if (planLimitReached('jobs')) return;
+                          setConfirmAction({ type: 'accept', request: detailRequest });
+                        }}
+                      >
+                        <CheckCircle2 size={14} /> {t('requests.accept')}
+                      </Button>
+                      <PlanUsageHint resource='jobs' />
+                    </div>
                     <Button
                       variant='destructive'
                       className='w-full gap-1.5 sm:flex-1'

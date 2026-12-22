@@ -419,7 +419,7 @@ export const PT_MESSAGES: Messages = {
     failed: 'Não foi possível registrar o sinal',
     title: 'Registrar sinal',
     description:
-      'Registre um sinal para "{title}". Ele conta para o mínimo de 50% exigido para iniciar o serviço.',
+      'Registre um sinal para "{title}". Ele conta para o mínimo de {percent}% exigido para iniciar o serviço.',
     invoice: 'Fatura',
     loadingInvoices: 'Carregando faturas...',
     noUnpaid: 'Nenhuma fatura em aberto para este serviço',
@@ -2198,6 +2198,85 @@ export const PT_MESSAGES: Messages = {
       one: '{count} crédito de IA / mês',
       other: '{count} créditos de IA / mês',
     },
+  },
+  planUsage: {
+    title: 'Uso do plano',
+    heading: 'Plano {plan} · {month}',
+    thisMonth: '{used} de {limit} este mês',
+    total: '{used} de {limit}',
+    unlimited: 'Ilimitado',
+    ownerOnly: 'Só o proprietário',
+    resets: 'Reinicia em {date}',
+    used: '{used} de {limit} usados',
+    resource: {
+      jobs: 'Serviços',
+      invoices: 'Faturas',
+      clients: 'Clientes',
+      employees: 'Equipe',
+    },
+  },
+  planLimit: {
+    jobs: {
+      title: 'Você usou os {limit} serviços deste mês',
+    },
+    invoices: {
+      title: 'Você usou as {limit} faturas deste mês',
+    },
+    clients: {
+      title: 'Você chegou a {limit} clientes',
+    },
+    employees: {
+      title: 'Seu plano não inclui mais membros da equipe',
+    },
+    resetsOn: 'Sua contagem recomeça em {date}.',
+    upgrade: 'Ver {plan}',
+    askOwner: 'Peça ao proprietário da empresa para fazer o upgrade.',
+    notNow: 'Agora não',
+    allows: {
+      jobs: {
+        one: '{plan} permite {count} serviço por mês.',
+        other: '{plan} permite {count} serviços por mês.',
+      },
+      invoices: {
+        one: '{plan} permite {count} fatura por mês.',
+        other: '{plan} permite {count} faturas por mês.',
+      },
+      clients: {
+        one: '{plan} permite {count} cliente.',
+        other: '{plan} permite {count} clientes.',
+      },
+      employees: {
+        one: '{plan} permite até {count} membro da equipe.',
+        other: '{plan} permite até {count} membros da equipe.',
+      },
+    },
+    unlimited: {
+      jobs: '{plan} tem serviços ilimitados.',
+      invoices: '{plan} tem faturas ilimitadas.',
+      clients: '{plan} tem clientes ilimitados.',
+      employees: '{plan} tem membros da equipe ilimitados.',
+    },
+  },
+  contract: {
+    locked: 'Enviado ao cliente. Para alterá-lo, cancele-o e crie um novo.',
+    cancelAndRedraft: 'Cancelar e refazer',
+    depositPercent: 'Sinal antes de começar o serviço',
+    noDeposit: 'Sem sinal',
+    view: 'Ver contrato',
+    saveDeposit: 'Salvar',
+    depositSplit: '{deposit} de sinal, {balance} na conclusão',
+    depositInvalid: 'O sinal deve ser um número inteiro de 0 a 100',
+    depositFailed: 'Não foi possível alterar o sinal',
+    redraftConfirm:
+      'O cliente não poderá mais assinar este contrato. Um novo rascunho é criado para você revisar e enviar.',
+    redrafted: 'Novo rascunho pronto para revisar',
+    redraftFailed: 'Não foi possível criar um novo contrato',
+  },
+  job: {
+    priceLocked: 'O preço está em um contrato que o cliente recebeu.',
+  },
+  contracts: {
+    upsell: 'Contratos estão no Growth. Faça o upgrade para enviar contratos para assinatura.',
   },
   onlinePayments: {
     title: 'Pagamentos online',

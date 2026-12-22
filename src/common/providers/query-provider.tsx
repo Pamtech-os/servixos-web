@@ -1,12 +1,22 @@
 'use client';
 
-import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type PropsWithChildren } from 'react';
 import { toast } from '@/components/ui/sonner';
 import { NetworkOfflineError } from '@/common/network/http-client';
 
+// Not imported from the hooks: the provider must not depend on feature modules.
+const PLAN_USAGE_KEY = 'subscription-usage';
+
 function createQueryClient() {
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
+    // Creates, deletes, accepted bookings and plan changes all move the plan counts, and some
+    // happen outside a hook (the AI panel). Refetching only touches a usage query on screen.
+    mutationCache: new MutationCache({
+      onSuccess: () => {
+        void client.invalidateQueries({ queryKey: [PLAN_USAGE_KEY] });
+      },
+    }),
     queryCache: new QueryCache({
       onError: (error) => {
         if (error instanceof NetworkOfflineError) {
@@ -42,6 +52,7 @@ function createQueryClient() {
       },
     },
   });
+  return client;
 }
 
 export function AppQueryProvider({ children }: PropsWithChildren) {

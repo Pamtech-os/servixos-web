@@ -426,7 +426,7 @@ export const DE_MESSAGES: Messages = {
     failed: 'Anzahlung konnte nicht erfasst werden',
     title: 'Anzahlung erfassen',
     description:
-      'Erfasse eine Anzahlung für „{title}“. Sie zählt zu den mindestens 50 %, die zum Start des Auftrags nötig sind.',
+      'Erfasse eine Anzahlung für „{title}“. Sie zählt zu den mindestens {percent} %, die zum Start des Auftrags nötig sind.',
     invoice: 'Rechnung',
     loadingInvoices: 'Rechnungen werden geladen...',
     noUnpaid: 'Keine offenen Rechnungen für diesen Auftrag',
@@ -2217,6 +2217,86 @@ export const DE_MESSAGES: Messages = {
       one: '{count} KI-Credit / Monat',
       other: '{count} KI-Credits / Monat',
     },
+  },
+  planUsage: {
+    title: 'Tarifnutzung',
+    heading: 'Tarif {plan} · {month}',
+    thisMonth: '{used} von {limit} in diesem Monat',
+    total: '{used} von {limit}',
+    unlimited: 'Unbegrenzt',
+    ownerOnly: 'Nur Inhaber',
+    resets: 'Zurückgesetzt am {date}',
+    used: '{used} von {limit} genutzt',
+    resource: {
+      jobs: 'Aufträge',
+      invoices: 'Rechnungen',
+      clients: 'Kunden',
+      employees: 'Team',
+    },
+  },
+  planLimit: {
+    jobs: {
+      title: 'Du hast die {limit} Aufträge dieses Monats genutzt',
+    },
+    invoices: {
+      title: 'Du hast die {limit} Rechnungen dieses Monats genutzt',
+    },
+    clients: {
+      title: 'Du hast {limit} Kunden erreicht',
+    },
+    employees: {
+      title: 'Dein Tarif enthält keine weiteren Teammitglieder',
+    },
+    resetsOn: 'Deine Zählung beginnt am {date} neu.',
+    upgrade: '{plan} ansehen',
+    askOwner: 'Bitte den Inhaber des Unternehmens, den Tarif zu wechseln.',
+    notNow: 'Nicht jetzt',
+    allows: {
+      jobs: {
+        one: '{plan} erlaubt {count} Auftrag pro Monat.',
+        other: '{plan} erlaubt {count} Aufträge pro Monat.',
+      },
+      invoices: {
+        one: '{plan} erlaubt {count} Rechnung pro Monat.',
+        other: '{plan} erlaubt {count} Rechnungen pro Monat.',
+      },
+      clients: {
+        one: '{plan} erlaubt {count} Kunden.',
+        other: '{plan} erlaubt {count} Kunden.',
+      },
+      employees: {
+        one: '{plan} erlaubt bis zu {count} Teammitglied.',
+        other: '{plan} erlaubt bis zu {count} Teammitglieder.',
+      },
+    },
+    unlimited: {
+      jobs: '{plan} bietet unbegrenzt Aufträge.',
+      invoices: '{plan} bietet unbegrenzt Rechnungen.',
+      clients: '{plan} bietet unbegrenzt Kunden.',
+      employees: '{plan} bietet unbegrenzt Teammitglieder.',
+    },
+  },
+  contract: {
+    locked: 'An den Kunden gesendet. Um ihn zu ändern, storniere ihn und erstelle einen neuen.',
+    cancelAndRedraft: 'Stornieren und neu entwerfen',
+    depositPercent: 'Anzahlung vor Arbeitsbeginn',
+    noDeposit: 'Keine Anzahlung',
+    view: 'Vertrag ansehen',
+    saveDeposit: 'Speichern',
+    depositSplit: '{deposit} Anzahlung, {balance} bei Abschluss',
+    depositInvalid: 'Die Anzahlung muss eine ganze Zahl von 0 bis 100 sein',
+    depositFailed: 'Die Anzahlung konnte nicht geändert werden',
+    redraftConfirm:
+      'Der Kunde kann diesen Vertrag dann nicht mehr unterschreiben. Ein neuer Entwurf wird erstellt, den du prüfen und senden kannst.',
+    redrafted: 'Neuer Entwurf bereit zur Prüfung',
+    redraftFailed: 'Es konnte kein neuer Vertrag entworfen werden',
+  },
+  job: {
+    priceLocked: 'Der Preis steht in einem Vertrag, den der Kunde erhalten hat.',
+  },
+  contracts: {
+    upsell:
+      'Verträge gibt es ab Growth. Wechsle den Tarif, um Verträge zur Unterschrift zu senden.',
   },
   onlinePayments: {
     title: 'Online-Zahlungen',

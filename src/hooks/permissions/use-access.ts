@@ -11,6 +11,9 @@ export function useAccess() {
 
   const can = (perm: string) => isOwner || hasPermission(permissions, perm);
   const isResolving = isResolvingPermissions || isResolvingSubscription;
+  // The API's plan-gated feature keys. Until the plan loads, nothing is locked: the API still
+  // refuses what the plan lacks.
+  const hasFeature = (key: string) => !sub || sub.features.includes(key);
 
   return {
     isOwner,
@@ -31,6 +34,10 @@ export function useAccess() {
     canViewAiInsights: isOwner,
     canViewAiAdvisor: isOwner && isPlanAtLeast(sub?.plan, 'growth'),
     canViewActivityLogs: isOwner,
+
+    // ── Plan-gated features (Growth and up) ───────────────────────────────────
+    canUsePricingAssistant: hasFeature('ai.pricing-assistant'),
+    canGenerateContracts: hasFeature('ai.contract-generator'),
 
     // ── Teams tabs ────────────────────────────────────────────────────────────
     canViewEmployees: can('employees.view'),

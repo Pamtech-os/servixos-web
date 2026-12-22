@@ -1,5 +1,6 @@
 import { protectedGet, protectedRequest, protectedRequestWithMessage, publicGet } from './core';
 import type { PaginationMeta } from '@/lib/pagination';
+import type { PlanLimitResource } from '@/common/network/http-client';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -172,6 +173,27 @@ export interface SubscriptionTransaction {
   createdAt: string;
 }
 
+export interface PlanResourceUsage {
+  resource: PlanLimitResource;
+  /** Null when the plan has no cap. */
+  limit: number | null;
+  used: number;
+  /** Null when the plan has no cap. */
+  remaining: number | null;
+  period: 'month' | 'total';
+  /** When a monthly count starts again (ISO, UTC); null for totals. */
+  resetsAt: string | null;
+  /** The cheapest plan with a higher cap; null when there is none. */
+  upgradePlan: string | null;
+}
+
+export interface PlanUsage {
+  plan: string;
+  periodStart: string;
+  periodEnd: string;
+  usage: Record<PlanLimitResource, PlanResourceUsage>;
+}
+
 // ─── API ──────────────────────────────────────────────────────────────────────
 
 export const subscription = {
@@ -179,6 +201,12 @@ export const subscription = {
 
   me: async (businessId: string): Promise<BusinessProfile> => {
     const envelope = await protectedGet<BusinessProfile>('/me', businessId);
+    return envelope.data;
+  },
+
+  /** Every cap, what is used and when it resets. Any team member can read it. */
+  usage: async (businessId: string): Promise<PlanUsage> => {
+    const envelope = await protectedGet<PlanUsage>('/subscription/usage', businessId);
     return envelope.data;
   },
 

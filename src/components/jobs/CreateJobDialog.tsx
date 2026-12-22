@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
-import { getApiErrorMessage } from '@/common/network/http-client';
+import { getApiErrorMessage, isPlanLimitReached } from '@/common/network/http-client';
 import { useCreateJob } from '@/hooks/mutations/use-jobs';
 import { useMoney } from '@/hooks/use-money';
 import type { Client } from '@/lib/api-client';
@@ -83,6 +83,7 @@ export default function CreateJobDialog({ open, onOpenChange, clientList }: Crea
           resetForm();
         },
         onError: (err) => {
+          if (isPlanLimitReached(err)) return;
           toast.error(t('createJob.failed'), { description: getApiErrorMessage(err) });
         },
       },

@@ -26,7 +26,12 @@ import SuggestionEducationSection from '@/components/learning/SuggestionEducatio
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUiActions, useUiState } from '@/common/state/ui-context';
 import { toast } from '@/components/ui/sonner';
-import { getApiErrorMessage, HttpError, isAiCreditsExhausted } from '@/common/network/http-client';
+import {
+  getApiErrorMessage,
+  HttpError,
+  isAiCreditsExhausted,
+  isPlanLimitReached,
+} from '@/common/network/http-client';
 import { useAiSuggestions, useTrackedSuggestions } from '@/hooks/queries/use-ai-suggestions';
 import { useApplySuggestion, useDismissSuggestion } from '@/hooks/mutations/use-ai-suggestions';
 import { useSendJobContract } from '@/hooks/mutations/use-contracts';
@@ -281,6 +286,12 @@ const AISuggestionsPanel = () => {
           // Out of AI credits (e.g. "Generate contract"): the app-wide handler explains it, and
           // the dialog stays open with the user's edits.
           if (isAiCreditsExhausted(err)) return;
+          // The plan's invoice cap (e.g. "Create & send deposit invoice"): the plan limit dialog
+          // explains it, so this isn't reported as a permission problem.
+          if (isPlanLimitReached(err)) {
+            close();
+            return;
+          }
           if (err instanceof HttpError && err.status === 404) {
             close();
             toast.info('This step is already done or no longer needed.');
@@ -619,6 +630,10 @@ const AISuggestionsPanel = () => {
         contractId={contractReview?.contractId ?? null}
         isSending={applySuggestion.isPending || sendJobContract.isPending}
         onSend={handleSendContract}
+        jobId={contractReview?.jobId}
+        onRedrafted={(contractId) =>
+          setContractReview((prev) => prev && { ...prev, contractId, suggestionId: null })
+        }
       />
 
       <DismissSuggestionDialog
