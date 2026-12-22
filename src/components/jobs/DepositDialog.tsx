@@ -35,9 +35,16 @@ interface DepositDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   job: Job | null;
+  /** The job's deposit from its workflow; it is not always 50%. */
+  depositPercent?: number;
 }
 
-export default function DepositDialog({ open, onOpenChange, job }: DepositDialogProps) {
+export default function DepositDialog({
+  open,
+  onOpenChange,
+  job,
+  depositPercent = 50,
+}: DepositDialogProps) {
   const money = useMoney();
   const t = useT();
   const [depositAmount, setDepositAmount] = useState(0);
@@ -111,7 +118,7 @@ export default function DepositDialog({ open, onOpenChange, job }: DepositDialog
         <DialogHeader>
           <DialogTitle>{t('deposit.title')}</DialogTitle>
           <DialogDescription>
-            {t('deposit.description', { title: job?.title ?? '' })}
+            {t('deposit.description', { title: job?.title ?? '', percent: depositPercent })}
           </DialogDescription>
         </DialogHeader>
         <div className='space-y-4 py-2'>

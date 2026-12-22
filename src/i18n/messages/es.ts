@@ -422,7 +422,7 @@ export const ES_MESSAGES: Messages = {
     failed: 'No se pudo registrar el depósito',
     title: 'Registrar depósito',
     description:
-      'Registra un depósito para «{title}». Contará para el 50 % mínimo necesario para iniciar el trabajo.',
+      'Registra un depósito para «{title}». Contará para el {percent} % mínimo necesario para iniciar el trabajo.',
     invoice: 'Factura',
     loadingInvoices: 'Cargando facturas...',
     noUnpaid: 'No hay facturas pendientes para este trabajo',
@@ -2206,6 +2206,85 @@ export const ES_MESSAGES: Messages = {
       one: '{count} crédito de IA / mes',
       other: '{count} créditos de IA / mes',
     },
+  },
+  planUsage: {
+    title: 'Uso del plan',
+    heading: 'Plan {plan} · {month}',
+    thisMonth: '{used} de {limit} este mes',
+    total: '{used} de {limit}',
+    unlimited: 'Ilimitado',
+    ownerOnly: 'Solo el propietario',
+    resets: 'Se reinicia el {date}',
+    used: '{used} de {limit} usados',
+    resource: {
+      jobs: 'Trabajos',
+      invoices: 'Facturas',
+      clients: 'Clientes',
+      employees: 'Equipo',
+    },
+  },
+  planLimit: {
+    jobs: {
+      title: 'Has usado los {limit} trabajos de este mes',
+    },
+    invoices: {
+      title: 'Has usado las {limit} facturas de este mes',
+    },
+    clients: {
+      title: 'Has llegado a {limit} clientes',
+    },
+    employees: {
+      title: 'Tu plan no incluye más miembros del equipo',
+    },
+    resetsOn: 'Tu recuento vuelve a empezar el {date}.',
+    upgrade: 'Ver {plan}',
+    askOwner: 'Pide al propietario del negocio que mejore el plan.',
+    notNow: 'Ahora no',
+    allows: {
+      jobs: {
+        one: '{plan} permite {count} trabajo al mes.',
+        other: '{plan} permite {count} trabajos al mes.',
+      },
+      invoices: {
+        one: '{plan} permite {count} factura al mes.',
+        other: '{plan} permite {count} facturas al mes.',
+      },
+      clients: {
+        one: '{plan} permite {count} cliente.',
+        other: '{plan} permite {count} clientes.',
+      },
+      employees: {
+        one: '{plan} permite hasta {count} miembro del equipo.',
+        other: '{plan} permite hasta {count} miembros del equipo.',
+      },
+    },
+    unlimited: {
+      jobs: '{plan} tiene trabajos ilimitados.',
+      invoices: '{plan} tiene facturas ilimitadas.',
+      clients: '{plan} tiene clientes ilimitados.',
+      employees: '{plan} tiene miembros del equipo ilimitados.',
+    },
+  },
+  contract: {
+    locked: 'Enviado al cliente. Para cambiarlo, cancélalo y redacta uno nuevo.',
+    cancelAndRedraft: 'Cancelar y redactar de nuevo',
+    depositPercent: 'Depósito antes de empezar el trabajo',
+    noDeposit: 'Sin depósito',
+    view: 'Ver contrato',
+    saveDeposit: 'Guardar',
+    depositSplit: '{deposit} de depósito, {balance} al terminar',
+    depositInvalid: 'El depósito debe ser un número entero de 0 a 100',
+    depositFailed: 'No se pudo cambiar el depósito',
+    redraftConfirm:
+      'El cliente ya no podrá firmar este contrato. Se crea un nuevo borrador para que lo revises y lo envíes.',
+    redrafted: 'Nuevo borrador listo para revisar',
+    redraftFailed: 'No se pudo redactar un nuevo contrato',
+  },
+  job: {
+    priceLocked: 'El precio está en un contrato que el cliente ha recibido.',
+  },
+  contracts: {
+    upsell: 'Los contratos están en Growth. Mejora tu plan para enviar contratos para firmar.',
   },
   onlinePayments: {
     title: 'Pagos en línea',

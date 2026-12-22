@@ -13,6 +13,7 @@ import { AppQueryProvider } from '@/common/providers/query-provider';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import SubscriptionModals from '@/components/SubscriptionModals';
 import AiCreditsExhaustedHandler from '@/components/ai-credits/AiCreditsExhaustedHandler';
+import PlanLimitHandler from '@/components/plan-limits/PlanLimitHandler';
 
 export function AppProviders({ children }: PropsWithChildren) {
   // Light mode disabled — app is dark-only. Restore to re-enable theme switching:
@@ -36,6 +37,7 @@ export function AppProviders({ children }: PropsWithChildren) {
                       {children}
                       <SubscriptionModals />
                       <AiCreditsExhaustedHandler />
+                      <PlanLimitHandler />
                     </UpgradePlanProvider>
                     <Toaster closeButton />
                   </UiProvider>

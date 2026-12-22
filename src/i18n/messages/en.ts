@@ -2196,6 +2196,85 @@ export const EN_MESSAGES = {
       other: '{count} AI credits / month',
     },
   },
+  planUsage: {
+    title: 'Plan usage',
+    heading: '{plan} plan · {month}',
+    thisMonth: '{used} of {limit} this month',
+    total: '{used} of {limit}',
+    unlimited: 'Unlimited',
+    ownerOnly: 'Owner only',
+    resets: 'Resets {date}',
+    used: '{used} of {limit} used',
+    resource: {
+      jobs: 'Jobs',
+      invoices: 'Invoices',
+      clients: 'Clients',
+      employees: 'Team',
+    },
+  },
+  planLimit: {
+    jobs: {
+      title: "You've used this month's {limit} jobs",
+    },
+    invoices: {
+      title: "You've used this month's {limit} invoices",
+    },
+    clients: {
+      title: "You've reached {limit} clients",
+    },
+    employees: {
+      title: "Your plan doesn't include more team members",
+    },
+    resetsOn: 'Your count starts again on {date}.',
+    upgrade: 'See {plan}',
+    askOwner: 'Ask the business owner to upgrade.',
+    notNow: 'Not now',
+    allows: {
+      jobs: {
+        one: '{plan} allows {count} job a month.',
+        other: '{plan} allows {count} jobs a month.',
+      },
+      invoices: {
+        one: '{plan} allows {count} invoice a month.',
+        other: '{plan} allows {count} invoices a month.',
+      },
+      clients: {
+        one: '{plan} allows {count} client.',
+        other: '{plan} allows {count} clients.',
+      },
+      employees: {
+        one: '{plan} allows up to {count} team member.',
+        other: '{plan} allows up to {count} team members.',
+      },
+    },
+    unlimited: {
+      jobs: '{plan} has unlimited jobs.',
+      invoices: '{plan} has unlimited invoices.',
+      clients: '{plan} has unlimited clients.',
+      employees: '{plan} has unlimited team members.',
+    },
+  },
+  contract: {
+    locked: 'Sent to the client. To change it, cancel it and draft a new one.',
+    cancelAndRedraft: 'Cancel and redraft',
+    depositPercent: 'Deposit before work starts',
+    noDeposit: 'No deposit',
+    view: 'View contract',
+    saveDeposit: 'Save',
+    depositSplit: '{deposit} deposit, {balance} on completion',
+    depositInvalid: 'Deposit must be a whole number from 0 to 100',
+    depositFailed: "Couldn't change the deposit",
+    redraftConfirm:
+      'The client can no longer sign this contract. A new draft is made for you to review and send.',
+    redrafted: 'New draft ready to review',
+    redraftFailed: "Couldn't draft a new contract",
+  },
+  job: {
+    priceLocked: 'The price is in a contract the client has received.',
+  },
+  contracts: {
+    upsell: 'Contracts are on Growth. Upgrade to send contracts for signature.',
+  },
   onlinePayments: {
     title: 'Online payments',
     unsupported: 'Online card payments are not available in your country yet.',

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { WebsitePublicData, BookingField, BookingFieldKey } from '../types';
 import { DEFAULT_BOOKING_FIELDS } from '../types';
-import { fetchJson } from '@/common/network/http-client';
+import { fetchJson, getApiErrorCode } from '@/common/network/http-client';
 import { DateValuePicker, formatDateValue } from '@/components/ui/date-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -50,6 +50,9 @@ export default function BookingFormClient({ data, subdomain, isPreview = false }
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The business is at its plan's client cap and can't take new people online; the API's
+  // message says so without naming the plan.
+  const [unavailable, setUnavailable] = useState<string | null>(null);
 
   const handleChange = (key: string, raw: string) => {
     const value = key === 'clientPhone' ? sanitizePhone(raw) : raw;
@@ -91,12 +94,52 @@ export default function BookingFormClient({ data, subdomain, isPreview = false }
       await fetchJson(`${API_BASE}/requests?businessSlug=${subdomain}`, { method: 'POST', body: JSON.stringify(body) });
       setSubmitted(true);
     } catch (err) {
+      if (getApiErrorCode(err) === 'BOOKINGS_UNAVAILABLE') {
+        setUnavailable(
+          err instanceof Error && err.message
+            ? err.message
+            : 'This business is not taking new customers online right now. Please contact them directly.',
+        );
+        return;
+      }
       const message = err instanceof Error ? err.message : null;
       setError(message ?? 'Something went wrong. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
+
+  if (unavailable) {
+    return (
+      <div className='flex min-h-[60vh] flex-col items-center justify-center px-4 py-20 text-center'>
+        <div
+          className='mb-6 flex h-16 w-16 items-center justify-center rounded-full'
+          style={{ backgroundColor: `${colorPrimary}20` }}
+        >
+          <svg
+            className='h-8 w-8'
+            style={{ color: colorPrimary }}
+            fill='none'
+            viewBox='0 0 24 24'
+            stroke='currentColor'
+            strokeWidth={2}
+            aria-hidden
+          >
+            <path strokeLinecap='round' strokeLinejoin='round' d='M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' />
+          </svg>
+        </div>
+        <h2 className='mb-3 text-2xl font-bold text-gray-900'>{business.name}</h2>
+        <p className='mb-8 max-w-md text-gray-500'>{unavailable}</p>
+        <a
+          href='.'
+          className='rounded-xl px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90'
+          style={{ backgroundColor: colorPrimary }}
+        >
+          Back to Home
+        </a>
+      </div>
+    );
+  }
 
   if (submitted) {
     return (

@@ -30,8 +30,34 @@ export function useUpdateContract() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: UpdateContractInput }) =>
       contracts.update(businessId, id, input),
-    onSuccess: () => {
+    onSuccess: (contract) => {
       void queryClient.invalidateQueries({ queryKey: ['contracts', businessId] });
+      // The deposit percent and status feed the job's workflow.
+      void queryClient.invalidateQueries({
+        queryKey: [JOB_WORKFLOW_KEY, businessId, contract.jobId],
+      });
+    },
+  });
+}
+
+/**
+ * Replaces a sent or signed contract, which can no longer change: cancels it, then drafts a
+ * new one for the job (POST /jobs/:id/contract/generate), which starts again as a draft.
+ */
+export function useRedraftContract() {
+  const { businessId } = useBusinessAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ contractId, jobId }: { contractId: string; jobId: string }) => {
+      await contracts.update(businessId, contractId, { status: 'cancelled' });
+      return jobs.generateContract(businessId, jobId);
+    },
+    // Refresh even when drafting fails: the old contract may already be cancelled.
+    onSettled: (_data, _error, { jobId }) => {
+      void queryClient.invalidateQueries({ queryKey: ['contracts', businessId] });
+      void queryClient.invalidateQueries({ queryKey: [JOB_WORKFLOW_KEY, businessId, jobId] });
+      void queryClient.invalidateQueries({ queryKey: [AI_SUGGESTIONS_KEY, businessId] });
     },
   });
 }

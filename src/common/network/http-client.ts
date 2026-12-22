@@ -101,10 +101,12 @@ export function getApiErrorMessage(
 
 export type ApiErrorCode =
   | 'AI_CREDITS_EXHAUSTED'
+  | 'BOOKINGS_UNAVAILABLE'
   | 'CLOCK_IN_REQUIRED'
   | 'ONBOARDING_INCOMPLETE'
   | 'PASSWORD_EXPIRED'
   | 'PAYMENT_METHOD_REQUIRED'
+  | 'PLAN_LIMIT_REACHED'
   | 'SETUP_NOT_APPROVED'
   | 'SUBSCRIPTION_REQUIRED';
 
@@ -156,7 +158,52 @@ export function getAiCreditsExhaustedInfo(error: unknown): AiCreditsExhaustedInf
 export const isAiCreditsExhausted = (error: unknown): boolean =>
   getAiCreditsExhaustedInfo(error) !== null;
 
+export type PlanLimitResource = 'clients' | 'jobs' | 'invoices' | 'employees';
+
+export interface PlanLimitInfo {
+  resource: PlanLimitResource;
+  limit: number;
+  used: number;
+  period: 'month' | 'total';
+  /** When a monthly count starts again (ISO, UTC); null for totals. */
+  resetsAt: string | null;
+  currentPlan: string;
+  /** Null when no higher plan has a bigger cap: show the message without an upgrade button. */
+  requiredPlan: string | null;
+  upgradeUrl: string;
+  /** Already translated for the reader. */
+  message: string;
+}
+
+/** The 403 a create returns once the plan's cap for that resource is used up; null otherwise. */
+export function getPlanLimitInfo(error: unknown): PlanLimitInfo | null {
+  if (!(error instanceof HttpError) || error.status !== 403) return null;
+  if (getApiErrorCode(error) !== 'PLAN_LIMIT_REACHED') return null;
+  const d = getApiErrorDetails(error) ?? {};
+  const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
+  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
+  return {
+    resource: (str(d.resource) ?? 'jobs') as PlanLimitResource,
+    limit: num(d.limit),
+    used: num(d.used),
+    period: d.period === 'month' ? 'month' : 'total',
+    resetsAt: str(d.resetsAt),
+    currentPlan: str(d.currentPlan) ?? '',
+    requiredPlan: str(d.requiredPlan),
+    upgradeUrl: str(d.upgradeUrl) ?? '/settings?tab=subscription',
+    message: error.message,
+  };
+}
+
+/**
+ * True when a create was refused by the plan's cap. The app-wide dialog already explains it,
+ * so callers stop their spinner and skip their own error message.
+ */
+export const isPlanLimitReached = (error: unknown): boolean => getPlanLimitInfo(error) !== null;
+
 export interface SubscriptionRequiredInfo {
+  /** The gated feature key, e.g. "ai.advisor". */
+  feature: string;
   currentPlan: string;
   requiredPlan: string;
   upgradeUrl: string;
@@ -168,15 +215,17 @@ export function getSubscriptionRequiredInfo(error: unknown): SubscriptionRequire
   if (getApiErrorCode(error) !== 'SUBSCRIPTION_REQUIRED') return null;
 
   const body = error.body as Record<string, unknown>;
-  const source =
-    body.message && typeof body.message === 'object' ? body.message : (body.details ?? body);
-  const info = source as Record<string, unknown>;
+  // The plan fields arrive in `details`; older APIs nested them under `message`.
+  const legacy = body.message && typeof body.message === 'object' ? body.message : null;
+  const info = (legacy ?? getApiErrorDetails(error) ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
   return {
-    currentPlan: typeof info.currentPlan === 'string' ? info.currentPlan : '',
-    requiredPlan: typeof info.requiredPlan === 'string' ? info.requiredPlan : '',
-    upgradeUrl: typeof info.upgradeUrl === 'string' ? info.upgradeUrl : '',
-    message: typeof info.message === 'string' ? info.message : '',
+    feature: str(info.feature),
+    currentPlan: str(info.currentPlan),
+    requiredPlan: str(info.requiredPlan),
+    upgradeUrl: str(info.upgradeUrl),
+    message: str(info.message) || error.message,
   };
 }
 

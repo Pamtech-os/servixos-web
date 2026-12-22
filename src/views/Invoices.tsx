@@ -50,7 +50,7 @@ import { useInvoices } from '@/hooks/queries/use-invoices';
 import { useClients } from '@/hooks/queries/use-clients';
 import { OPEN_INVOICE_EVENT } from '@/lib/open-invoice';
 import { useCreateInvoice, useDeleteInvoice, useSendInvoice, useGetInvoicePdf } from '@/hooks/mutations/use-invoices';
-import { getApiErrorMessage, HttpError } from '@/common/network/http-client';
+import { getApiErrorMessage, HttpError, isPlanLimitReached } from '@/common/network/http-client';
 import type { Invoice, InvoiceClient, InvoiceLineItem, InvoiceStatus } from '@/lib/api-client';
 import { useMoney } from '@/hooks/use-money';
 import { useT } from '@/i18n/I18nProvider';
@@ -179,6 +179,7 @@ const Invoices = () => {
           resetForm();
         },
         onError: (err) => {
+          if (isPlanLimitReached(err)) return;
           toast.error(t('invoices.createFailed'), { description: getApiErrorMessage(err) });
         },
       },

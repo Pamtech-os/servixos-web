@@ -5,6 +5,7 @@ import { currentLanguage, useT, useTp } from '@/i18n/I18nProvider';
 import type { TranslationKey } from '@/i18n/translate';
 import { rich } from '@/i18n/rich';
 import { formatBusinessDate } from '@/i18n/business-date';
+import { PlanUsageCard } from '@/components/plan-limits/PlanUsage';
 import { motion } from 'framer-motion';
 import {
   Check,
@@ -679,6 +680,8 @@ const SubscriptionTab = () => {
           )}
         </motion.div>
       )}
+
+      <PlanUsageCard />
 
       {/* Billing toggle */}
       <div className='flex flex-col items-center justify-center gap-2 md:gap-3'>

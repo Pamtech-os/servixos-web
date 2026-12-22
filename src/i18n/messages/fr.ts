@@ -423,7 +423,7 @@ export const FR_MESSAGES: Messages = {
     failed: "Impossible d'enregistrer l'acompte",
     title: 'Enregistrer un acompte',
     description:
-      'Enregistrez un acompte pour « {title} ». Il compte dans le minimum de 50 % requis pour démarrer le chantier.',
+      'Enregistrez un acompte pour « {title} ». Il compte dans le minimum de {percent} % requis pour démarrer le chantier.',
     invoice: 'Facture',
     loadingInvoices: 'Chargement des factures...',
     noUnpaid: 'Aucune facture impayée pour ce chantier',
@@ -2220,6 +2220,86 @@ export const FR_MESSAGES: Messages = {
       one: '{count} crédit IA / mois',
       other: '{count} crédits IA / mois',
     },
+  },
+  planUsage: {
+    title: 'Utilisation du forfait',
+    heading: 'Forfait {plan} · {month}',
+    thisMonth: '{used} sur {limit} ce mois-ci',
+    total: '{used} sur {limit}',
+    unlimited: 'Illimité',
+    ownerOnly: 'Propriétaire uniquement',
+    resets: 'Réinitialisation le {date}',
+    used: '{used} sur {limit} utilisés',
+    resource: {
+      jobs: 'Interventions',
+      invoices: 'Factures',
+      clients: 'Clients',
+      employees: 'Équipe',
+    },
+  },
+  planLimit: {
+    jobs: {
+      title: 'Vous avez utilisé les {limit} interventions de ce mois-ci',
+    },
+    invoices: {
+      title: 'Vous avez utilisé les {limit} factures de ce mois-ci',
+    },
+    clients: {
+      title: 'Vous avez atteint {limit} clients',
+    },
+    employees: {
+      title: "Votre forfait n'inclut pas d'autres membres d'équipe",
+    },
+    resetsOn: 'Votre compteur repart à zéro le {date}.',
+    upgrade: 'Voir {plan}',
+    askOwner: "Demandez au propriétaire de l'entreprise de changer de forfait.",
+    notNow: 'Plus tard',
+    allows: {
+      jobs: {
+        one: '{plan} permet {count} intervention par mois.',
+        other: '{plan} permet {count} interventions par mois.',
+      },
+      invoices: {
+        one: '{plan} permet {count} facture par mois.',
+        other: '{plan} permet {count} factures par mois.',
+      },
+      clients: {
+        one: '{plan} permet {count} client.',
+        other: '{plan} permet {count} clients.',
+      },
+      employees: {
+        one: "{plan} permet jusqu'à {count} membre d'équipe.",
+        other: "{plan} permet jusqu'à {count} membres d'équipe.",
+      },
+    },
+    unlimited: {
+      jobs: '{plan} offre des interventions illimitées.',
+      invoices: '{plan} offre des factures illimitées.',
+      clients: '{plan} offre des clients illimités.',
+      employees: "{plan} offre des membres d'équipe illimités.",
+    },
+  },
+  contract: {
+    locked: 'Envoyé au client. Pour le modifier, annulez-le et rédigez-en un nouveau.',
+    cancelAndRedraft: 'Annuler et rédiger à nouveau',
+    depositPercent: 'Acompte avant le début des travaux',
+    noDeposit: "Pas d'acompte",
+    view: 'Voir le contrat',
+    saveDeposit: 'Enregistrer',
+    depositSplit: '{deposit} d’acompte, {balance} à la fin',
+    depositInvalid: "L'acompte doit être un nombre entier de 0 à 100",
+    depositFailed: "Impossible de modifier l'acompte",
+    redraftConfirm:
+      'Le client ne pourra plus signer ce contrat. Un nouveau brouillon est créé pour que vous le relisiez et l’envoyiez.',
+    redrafted: 'Nouveau brouillon prêt à relire',
+    redraftFailed: 'Impossible de rédiger un nouveau contrat',
+  },
+  job: {
+    priceLocked: 'Le prix figure dans un contrat que le client a reçu.',
+  },
+  contracts: {
+    upsell:
+      'Les contrats sont inclus dans Growth. Changez de forfait pour envoyer des contrats à signer.',
   },
   onlinePayments: {
     title: 'Paiements en ligne',

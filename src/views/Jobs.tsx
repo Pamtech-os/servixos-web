@@ -20,6 +20,7 @@ import {
   Send,
   Loader2,
   Receipt,
+  Lock,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -53,7 +54,14 @@ import { Separator } from '@/components/ui/separator';
 import PaginationControls from '@/components/ui/pagination-controls';
 import ConfirmModal from '@/components/ConfirmModal';
 import { toast } from '@/components/ui/sonner';
-import { getApiErrorMessage, isAiCreditsExhausted } from '@/common/network/http-client';
+import {
+  getApiErrorMessage,
+  getSubscriptionRequiredInfo,
+  isAiCreditsExhausted,
+  isPlanLimitReached,
+} from '@/common/network/http-client';
+import { useAccess } from '@/hooks/permissions/use-access';
+import { useFeatureUpgrade } from '@/hooks/use-feature-upgrade';
 import { useJob, useJobs, useJobWorkflow } from '@/hooks/queries/use-jobs';
 import { useClients } from '@/hooks/queries/use-clients';
 import {
@@ -71,7 +79,7 @@ import DepositDialog from '@/components/jobs/DepositDialog';
 import ContractReviewDialog from '@/components/jobs/ContractReviewDialog';
 import JobWorkflowTracker from '@/components/jobs/JobWorkflowTracker';
 import { OPEN_JOB_EVENT } from '@/lib/open-job';
-import type { Job, JobStatus } from '@/lib/api-client';
+import { contractLocksPrice, type Job, type JobStatus } from '@/lib/api-client';
 import { useMoney } from '@/hooks/use-money';
 import { useT } from '@/i18n/I18nProvider';
 import { useStatusLabel } from '@/i18n/status';
@@ -127,6 +135,8 @@ const Jobs = () => {
   const jobContract = jobContractQuery.data ?? null;
   const createInvoice = useCreateInvoice();
   const sendJobContract = useSendJobContract();
+  const { isOwner, canGenerateContracts } = useAccess();
+  const showFeatureUpgrade = useFeatureUpgrade();
 
   // Deep link /jobs?id=<id> (from a notification or an AI card) opens that job once.
   const [linkedId, setLinkedId] = useState(() =>
@@ -163,10 +173,16 @@ const Jobs = () => {
     [clientList],
   );
 
-  const contractSigned = jobContract?.status === 'signed';
-  const contractSent = jobContract?.status === 'sent';
-  const contractIsDraft = jobContract?.status === 'draft';
-  const hasContract = !!jobContract;
+  // A cancelled contract no longer counts: the job needs a new one, or none on Starter.
+  const liveContract = jobContract && jobContract.status !== 'cancelled' ? jobContract : null;
+  const contractSigned = liveContract?.status === 'signed';
+  const contractSent = liveContract?.status === 'sent';
+  const contractIsDraft = liveContract?.status === 'draft';
+  const priceLocked = !!liveContract && contractLocksPrice(liveContract.status);
+  // Plans without contracts go straight to the deposit invoice. A contract made before a
+  // downgrade is still followed through, so it must be signed first.
+  const contractsEnabled = viewWorkflow?.contractsEnabled !== false;
+  const contractCleared = liveContract ? contractSigned : !contractsEnabled && !!viewWorkflow;
 
   const selectedJobsCount = selectedJobIds.length;
   const allVisibleSelected =
@@ -254,6 +270,10 @@ const Jobs = () => {
 
   const handleGenerateContract = () => {
     if (!viewJob) return;
+    if (!canGenerateContracts) {
+      showFeatureUpgrade('ai.contract-generator');
+      return;
+    }
     createContract.mutate(
       {
         clientId: viewJob.clientId,
@@ -266,6 +286,8 @@ const Jobs = () => {
         onError: (err) => {
           // The app-wide out-of-credits handler already told the user.
           if (isAiCreditsExhausted(err)) return;
+          const required = getSubscriptionRequiredInfo(err);
+          if (required) return showFeatureUpgrade('ai.contract-generator', required);
           toast.error(t('jobs.contractFailed'), { description: getApiErrorMessage(err) });
         },
       },
@@ -310,6 +332,7 @@ const Jobs = () => {
           });
         },
         onError: (err) => {
+          if (isPlanLimitReached(err)) return;
           toast.error(t('jobs.invoiceFailed'), { description: getApiErrorMessage(err) });
         },
       },
@@ -622,7 +645,15 @@ const Jobs = () => {
                     <Banknote size={14} className='text-muted-foreground' />
                     <span className='text-muted-foreground'>{t('jobs.price')}</span>
                     <span className='font-medium'>{money.format(viewJob.price)}</span>
+                    {priceLocked && (
+                      <Lock size={12} className='text-muted-foreground' aria-hidden />
+                    )}
                   </div>
+                )}
+                {priceLocked && (
+                  <p className='text-xs text-muted-foreground sm:col-span-2'>
+                    {t('job.priceLocked')}
+                  </p>
                 )}
                 {viewJob.location && (
                   <div className='flex items-center gap-2 text-sm sm:col-span-2'>
@@ -659,7 +690,23 @@ const Jobs = () => {
               </div>
               <Separator />
               <div className='flex flex-wrap gap-2'>
-                {!hasContract && (
+                {!liveContract && !contractsEnabled && (
+                  <div className='flex w-full flex-wrap items-center gap-2 rounded-lg border border-dashed p-3'>
+                    <p className='flex-1 text-sm text-muted-foreground'>{t('contracts.upsell')}</p>
+                    {isOwner && (
+                      <Button
+                        size='sm'
+                        variant='outline'
+                        className='gap-1.5'
+                        onClick={() => showFeatureUpgrade('ai.contract-generator')}
+                      >
+                        <Lock size={12} /> {t('planLimit.upgrade', { plan: 'Growth' })}
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {!liveContract && contractsEnabled && viewWorkflow && (
                   <Button
                     onClick={handleGenerateContract}
                     className='gap-2'
@@ -678,9 +725,19 @@ const Jobs = () => {
                   <Button
                     variant='outline'
                     className='gap-2'
-                    onClick={() => setReviewContractId(jobContract._id)}
+                    onClick={() => setReviewContractId(liveContract._id)}
                   >
                     <FileText size={14} /> {t('jobs.reviewSendContract')}
+                  </Button>
+                )}
+
+                {(contractSent || contractSigned) && (
+                  <Button
+                    variant='outline'
+                    className='gap-2'
+                    onClick={() => setReviewContractId(liveContract!._id)}
+                  >
+                    <FileText size={14} /> {t('contract.view')}
                   </Button>
                 )}
 
@@ -702,7 +759,7 @@ const Jobs = () => {
                   </Badge>
                 )}
 
-                {contractSigned && viewJob.status === 'pending' && (
+                {contractCleared && viewJob.status === 'pending' && (
                   <Button
                     onClick={() => handleStartJob(viewJob)}
                     className='gap-2'
@@ -716,7 +773,7 @@ const Jobs = () => {
                     {t('jobs.start')}
                   </Button>
                 )}
-                {contractSigned && viewJob.status === 'in_progress' && (
+                {viewJob.status === 'in_progress' && (
                   <Button
                     onClick={() => handleCompleteJob(viewJob)}
                     className='gap-2'
@@ -732,7 +789,7 @@ const Jobs = () => {
                 )}
 
                 {/* Billing happens before the job starts; once it's under way the deposit is settled. */}
-                {contractSigned && viewJob.status === 'pending' && (
+                {contractCleared && viewJob.status === 'pending' && (
                   <Button
                     variant='outline'
                     onClick={handleCreateInvoice}
@@ -748,7 +805,7 @@ const Jobs = () => {
                   </Button>
                 )}
 
-                {contractSigned &&
+                {contractCleared &&
                   viewJob.status === 'pending' &&
                   !depositSettled &&
                   (manualPayments ? (
@@ -779,12 +836,15 @@ const Jobs = () => {
         contractId={reviewContractId}
         isSending={sendJobContract.isPending}
         onSend={handleSendContract}
+        jobId={viewJob?._id}
+        onRedrafted={setReviewContractId}
       />
 
       <DepositDialog
         open={depositDialogOpen}
         onOpenChange={setDepositDialogOpen}
         job={viewJob}
+        depositPercent={viewWorkflow?.depositPercent}
       />
 
       <CreateJobDialog
