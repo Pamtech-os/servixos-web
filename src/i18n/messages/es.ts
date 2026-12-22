@@ -2195,8 +2195,6 @@ export const ES_MESSAGES: Messages = {
       order:
         'Primero se usan los créditos incluidos y después los comprados, empezando por los que vencen antes.',
       packs: 'Los créditos comprados duran 12 meses y se mantienen si cambias de plan.',
-      free:
-        'Las respuestas en caché, las respuestas fallidas y la IA en segundo plano (análisis, sugerencias, traducción, tu sitio web) son gratis.',
       planChange:
         'Al mejorar el plan, la asignación del mes sube al instante; al bajarlo, el cambio se aplica en la renovación.',
       running:

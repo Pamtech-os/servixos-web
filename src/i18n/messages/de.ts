@@ -2206,8 +2206,6 @@ export const DE_MESSAGES: Messages = {
       order:
         'Zuerst werden die enthaltenen Credits genutzt, dann die gekauften, die zuerst ablaufenden zuerst.',
       packs: 'Gekaufte Credits sind 12 Monate gültig und bleiben bei einem Tarifwechsel erhalten.',
-      free:
-        'Zwischengespeicherte Antworten, fehlgeschlagene Antworten und Hintergrund-KI (Insights, Vorschläge, Übersetzung, deine Website) sind kostenlos.',
       planChange:
         'Ein Upgrade erhöht das Kontingent des Monats sofort; ein Downgrade gilt ab der Verlängerung.',
       running:
