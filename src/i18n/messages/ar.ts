@@ -1232,6 +1232,9 @@ export const AR_MESSAGES: Messages = {
     startExploring: 'ابدأ الاستكشاف',
   },
   suggestions: {
+    stillWorking: 'لا يزال قيد التنفيذ',
+    stillWorkingBody:
+      'يستغرق هذا وقتًا أطول من المعتاد. تتحدّث البطاقة تلقائيًا عند الانتهاء.',
     reasonHandled: 'تعاملت مع هذا بالفعل',
     reasonLater: 'ذكّرني لاحقًا',
     reasonIrrelevant: 'غير مهم لنشاطي التجاري',

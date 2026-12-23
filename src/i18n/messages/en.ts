@@ -1256,6 +1256,9 @@ export const EN_MESSAGES = {
     startExploring: 'Start exploring',
   },
   suggestions: {
+    stillWorking: 'Still working on it',
+    stillWorkingBody:
+      "This is taking longer than usual. The card updates by itself when it's done.",
     reasonHandled: 'I’ve already dealt with this',
     reasonLater: 'Remind me later',
     reasonIrrelevant: 'Not relevant to my business',

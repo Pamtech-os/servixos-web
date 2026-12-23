@@ -55,6 +55,10 @@ export interface BulkDeleteResult {
   deletedCount: number;
 }
 
+// Drafting a contract waits on an AI call; the default 15 s request timeout aborted it while
+// the server finished and saved the draft, so the user saw a failure for a contract that existed.
+const CONTRACT_GENERATE_TIMEOUT_MS = 60_000;
+
 // ─── Contract types ───────────────────────────────────────────────────────────
 
 export type ContractStatus = 'draft' | 'sent' | 'signed' | 'cancelled';
@@ -229,7 +233,9 @@ export const jobs = {
 
   /** Drafts a new contract for the job; keeps the deposit percent of an existing draft. */
   generateContract: (businessId: string, jobId: string): Promise<Contract> =>
-    protectedRequest<Contract>('POST', `/jobs/${jobId}/contract/generate`, businessId),
+    protectedRequest<Contract>('POST', `/jobs/${jobId}/contract/generate`, businessId, undefined, {
+      timeoutMs: CONTRACT_GENERATE_TIMEOUT_MS,
+    }),
 };
 
 // ─── Contracts API ────────────────────────────────────────────────────────────

@@ -15,7 +15,7 @@ import {
 } from '@/hooks/queries/use-ai-suggestions';
 import { AI_PRIORITIES_KEY } from '@/hooks/queries/use-ai-priorities';
 import { JOB_WORKFLOW_KEY } from '@/hooks/queries/use-jobs';
-import { HttpError } from '@/common/network/http-client';
+import { HttpError, RequestTimeoutError } from '@/common/network/http-client';
 
 function removeSuggestion(
   prev: SuggestionsResult | undefined,
@@ -108,6 +108,14 @@ export function useApplySuggestion() {
       if (jobId) void queryClient.invalidateQueries({ queryKey: [JOB_WORKFLOW_KEY, businessId, jobId] });
     },
     onError: (err, { id }) => {
+      // The app stopped waiting, but the server keeps going: the card is `executing` there, so
+      // the execution watcher polls it and reports the real result.
+      if (err instanceof RequestTimeoutError) {
+        queryClient.setQueryData<SuggestionsResult>(queryKey, (prev) =>
+          patchSuggestion(prev, id, { status: 'executing', failure: null })
+        );
+        return;
+      }
       if (!(err instanceof HttpError)) return;
       if (err.status === 404) {
         // The job moved past this step (e.g. done from the jobs page), so the card expired.

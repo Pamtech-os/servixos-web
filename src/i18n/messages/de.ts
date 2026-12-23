@@ -1271,6 +1271,9 @@ export const DE_MESSAGES: Messages = {
     startExploring: 'Loslegen',
   },
   suggestions: {
+    stillWorking: 'Wird noch bearbeitet',
+    stillWorkingBody:
+      'Das dauert länger als üblich. Die Karte aktualisiert sich von selbst, sobald es fertig ist.',
     reasonHandled: 'Habe ich schon erledigt',
     reasonLater: 'Später erinnern',
     reasonIrrelevant: 'Für mein Unternehmen nicht relevant',

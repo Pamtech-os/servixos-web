@@ -1269,6 +1269,9 @@ export const FR_MESSAGES: Messages = {
     startExploring: 'Commencer à explorer',
   },
   suggestions: {
+    stillWorking: 'Toujours en cours',
+    stillWorkingBody:
+      "Cela prend plus de temps que d'habitude. La carte se met à jour d'elle-même une fois terminé.",
     reasonHandled: "Je m'en suis déjà occupé",
     reasonLater: 'Me le rappeler plus tard',
     reasonIrrelevant: 'Pas pertinent pour mon entreprise',
