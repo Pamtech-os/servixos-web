@@ -1451,6 +1451,7 @@ export const PT_MESSAGES: Messages = {
     nameLabel: 'Nome da função',
     namePlaceholder: 'ex.: Técnico',
     locked: 'O nome e as permissões da função de dono estão bloqueados.',
+    systemNameLocked: 'O nome das funções do sistema não pode ser alterado. Você ainda pode alterar as permissões dela.',
     permissions: 'Permissões',
     permissionsHelp: 'Escolha o que esta função pode acessar e modificar.',
     selectedOf: '{selected} selecionadas de {total}',

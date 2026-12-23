@@ -1465,6 +1465,7 @@ export const FR_MESSAGES: Messages = {
     nameLabel: 'Nom du rôle',
     namePlaceholder: 'ex. Technicien',
     locked: 'Le nom et les autorisations du rôle propriétaire sont verrouillés.',
+    systemNameLocked: 'Le nom des rôles système ne peut pas être modifié. Vous pouvez toujours modifier ses autorisations.',
     permissions: 'Autorisations',
     permissionsHelp: 'Choisissez ce que ce rôle peut consulter et modifier.',
     selectedOf: '{selected} sélectionnées sur {total}',

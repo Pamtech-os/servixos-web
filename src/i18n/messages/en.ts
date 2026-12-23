@@ -1451,6 +1451,7 @@ export const EN_MESSAGES = {
     nameLabel: 'Role Name',
     namePlaceholder: 'e.g. Technician',
     locked: 'Owner role name and permissions are locked.',
+    systemNameLocked: "System role names can't be changed. You can still change its permissions.",
     permissions: 'Permissions',
     permissionsHelp: 'Choose what this role can access and modify.',
     selectedOf: '{selected} selected of {total}',

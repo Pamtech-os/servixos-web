@@ -209,6 +209,8 @@ const RoleEdit = () => {
   };
 
   const isLocked = !isNew && existingRole?.isOwnerRole;
+  // System role names identify the role, so only their permissions can change
+  const isNameLocked = !isNew && !isLocked && !!existingRole?.isSystem;
   const pageTitle = isNew ? t('roles.create') : t('roles.editTitle');
   const pageSubtitle = isNew
     ? t('roles.createSubtitle')
@@ -304,13 +306,24 @@ const RoleEdit = () => {
             setRoleName(e.target.value);
             setNameError('');
           }}
-          className={cn('max-w-sm', nameError && 'border-destructive')}
+          className={cn(
+            'max-w-sm',
+            nameError && 'border-destructive',
+            isNameLocked && 'cursor-default bg-muted text-muted-foreground'
+          )}
           maxLength={60}
           disabled={isSaving || isLocked}
+          readOnly={isNameLocked}
+          aria-describedby={isNameLocked ? 'role-name-locked' : undefined}
         />
         {nameError && <p className='text-xs text-destructive'>{nameError}</p>}
         {isLocked && (
           <p className='text-xs text-muted-foreground'>{t('roles.locked')}</p>
+        )}
+        {isNameLocked && (
+          <p id='role-name-locked' className='text-xs text-muted-foreground'>
+            {t('roles.systemNameLocked')}
+          </p>
         )}
       </div>
 

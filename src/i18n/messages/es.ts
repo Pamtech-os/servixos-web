@@ -1458,6 +1458,7 @@ export const ES_MESSAGES: Messages = {
     nameLabel: 'Nombre del rol',
     namePlaceholder: 'p. ej., Técnico',
     locked: 'El nombre y los permisos del rol de propietario están bloqueados.',
+    systemNameLocked: 'El nombre de los roles del sistema no se puede cambiar. Aún puedes cambiar sus permisos.',
     permissions: 'Permisos',
     permissionsHelp: 'Elige a qué puede acceder y qué puede modificar este rol.',
     selectedOf: '{selected} seleccionados de {total}',
