@@ -26,11 +26,13 @@ import SuggestionEducationSection from '@/components/learning/SuggestionEducatio
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUiActions, useUiState } from '@/common/state/ui-context';
 import { toast } from '@/components/ui/sonner';
+import { useT } from '@/i18n/I18nProvider';
 import {
   getApiErrorMessage,
   HttpError,
   isAiCreditsExhausted,
   isPlanLimitReached,
+  RequestTimeoutError,
 } from '@/common/network/http-client';
 import { useAiSuggestions, useTrackedSuggestions } from '@/hooks/queries/use-ai-suggestions';
 import { useApplySuggestion, useDismissSuggestion } from '@/hooks/mutations/use-ai-suggestions';
@@ -148,6 +150,7 @@ const SuggestionSkeleton = () => (
 
 const AISuggestionsPanel = () => {
   const router = useRouter();
+  const t = useT();
   const { isAiSuggestionsOpen: isOpen, reviewSuggestionId } = useUiState();
   const { setAiSuggestionsOpen, setReviewSuggestionId, openLearn } = useUiActions();
   const { data, isLoading, isError } = useAiSuggestions();
@@ -286,6 +289,15 @@ const AISuggestionsPanel = () => {
           // Out of AI credits (e.g. "Generate contract"): the app-wide handler explains it, and
           // the dialog stays open with the user's edits.
           if (isAiCreditsExhausted(err)) return;
+          // The server is still finishing (the card now shows it as in progress and updates
+          // itself), so this is not a failure and a second click must not repeat it.
+          if (err instanceof RequestTimeoutError) {
+            close();
+            toast.info(t('suggestions.stillWorking'), {
+              description: t('suggestions.stillWorkingBody'),
+            });
+            return;
+          }
           // The plan's invoice cap (e.g. "Create & send deposit invoice"): the plan limit dialog
           // explains it, so this isn't reported as a permission problem.
           if (isPlanLimitReached(err)) {

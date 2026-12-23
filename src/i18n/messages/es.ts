@@ -1262,6 +1262,9 @@ export const ES_MESSAGES: Messages = {
     startExploring: 'Empezar a explorar',
   },
   suggestions: {
+    stillWorking: 'Todavía en proceso',
+    stillWorkingBody:
+      'Está tardando más de lo habitual. La tarjeta se actualiza sola cuando termina.',
     reasonHandled: 'Ya me he ocupado de esto',
     reasonLater: 'Recordármelo más tarde',
     reasonIrrelevant: 'No es relevante para mi negocio',
