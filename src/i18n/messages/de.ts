@@ -1467,6 +1467,7 @@ export const DE_MESSAGES: Messages = {
     nameLabel: 'Rollenname',
     namePlaceholder: 'z. B. Techniker',
     locked: 'Name und Berechtigungen der Inhaberrolle sind gesperrt.',
+    systemNameLocked: 'Namen von Systemrollen können nicht geändert werden. Die Berechtigungen kannst du weiterhin ändern.',
     permissions: 'Berechtigungen',
     permissionsHelp: 'Wähle, worauf diese Rolle zugreifen und was sie ändern darf.',
     selectedOf: '{selected} von {total} ausgewählt',

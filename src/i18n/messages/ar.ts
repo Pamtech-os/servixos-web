@@ -1423,6 +1423,7 @@ export const AR_MESSAGES: Messages = {
     nameLabel: 'اسم الدور',
     namePlaceholder: 'مثال: فني',
     locked: 'اسم دور المالك وصلاحياته مقفلة.',
+    systemNameLocked: 'لا يمكن تغيير أسماء أدوار النظام. لا يزال بإمكانك تغيير صلاحياته.',
     permissions: 'الصلاحيات',
     permissionsHelp: 'اختر ما يمكن لهذا الدور الوصول إليه وتعديله.',
     selectedOf: '{selected} محددة من {total}',
