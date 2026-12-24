@@ -87,13 +87,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  // Light mode disabled — app is dark-only.
-  // themeColor: [
-  //   { media: '(prefers-color-scheme: light)', color: '#f8fafc' },
-  //   { media: '(prefers-color-scheme: dark)', color: '#0b1220' },
-  // ],
-  themeColor: '#0b1220',
-  colorScheme: 'dark',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f8fafc' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b1220' },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -107,7 +104,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <html lang='en' className='dark' style={{ colorScheme: 'dark' }} suppressHydrationWarning>
+    <html lang='en' suppressHydrationWarning>
       <body
         suppressHydrationWarning
         className={`${dmSans.variable} ${spaceGrotesk.variable} ${notoArabic.variable} min-h-screen bg-background text-foreground antialiased`}

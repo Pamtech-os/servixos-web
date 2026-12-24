@@ -16,16 +16,8 @@ import AiCreditsExhaustedHandler from '@/components/ai-credits/AiCreditsExhauste
 import PlanLimitHandler from '@/components/plan-limits/PlanLimitHandler';
 
 export function AppProviders({ children }: PropsWithChildren) {
-  // Light mode disabled — app is dark-only. Restore to re-enable theme switching:
-  // <ThemeProvider attribute='class' defaultTheme='system' enableSystem disableTransitionOnChange>
   return (
-    <ThemeProvider
-      attribute='class'
-      forcedTheme='dark'
-      defaultTheme='dark'
-      enableSystem={false}
-      disableTransitionOnChange
-    >
+    <ThemeProvider attribute='class' defaultTheme='system' enableSystem disableTransitionOnChange>
       <AppQueryProvider>
         <I18nProvider>
           <TooltipProvider>

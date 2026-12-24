@@ -24,8 +24,7 @@ import {
 } from '@/lib/api-client';
 import { pathForOnboardingStep } from '@/lib/onboarding-route';
 import servixLogo from '@/assets/servix-logo.png';
-// Light mode disabled — app is dark-only.
-// import ThemeToggle from '@/components/ThemeToggle';
+import ThemeToggle from '@/components/ThemeToggle';
 
 const Login = () => {
   const t = useT();
@@ -149,7 +148,7 @@ const Login = () => {
 
   return (
     <div className='relative flex min-h-dvh items-center justify-center overflow-x-hidden overflow-y-auto bg-background px-3 py-2 sm:min-h-screen sm:px-4 sm:py-8'>
-      {/* <ThemeToggle /> */}
+      <ThemeToggle />
       {/* Animated background orbs */}
       {[...Array(5)].map((_, i) => (
         <motion.div

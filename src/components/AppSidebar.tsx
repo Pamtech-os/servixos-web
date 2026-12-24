@@ -14,8 +14,6 @@ import {
   LogOut,
   Menu,
   X,
-  // Moon,
-  // Sun,
   Activity,
   Inbox,
   Sparkles,
@@ -41,6 +39,7 @@ import { useAccess } from '@/hooks/permissions/use-access';
 import { useI18n, useT } from '@/i18n/I18nProvider';
 import type { TranslationKey } from '@/i18n/translate';
 import { openSettingsTab } from '@/lib/open-settings-tab';
+import ThemeToggle from '@/components/ThemeToggle';
 
 type NavItem = {
   labelKey: TranslationKey;
@@ -327,28 +326,6 @@ const AppSidebar = () => {
   });
   const [showClockWarning, setShowClockWarning] = useState(false);
 
-  // Light mode disabled — app is dark-only (forced in AppProviders).
-  // const [dark, setDark] = useState(false);
-  // useEffect(() => {
-  //   const stored = localStorage.getItem('theme');
-  //   if (
-  //     stored === 'dark' ||
-  //     (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  //   ) {
-  //     setDark(true);
-  //     document.documentElement.classList.add('dark');
-  //   }
-  // }, []);
-
-  // const toggleTheme = () => {
-  //   setDark((prev) => {
-  //     const next = !prev;
-  //     document.documentElement.classList.toggle('dark', next);
-  //     localStorage.setItem('theme', next ? 'dark' : 'light');
-  //     return next;
-  //   });
-  // };
-
   // Pinned outside the collapsible groups so owners always see the referral program.
   const showReferEarn = !access.isResolving && access.isOwner;
   const referEarnLink = (onNavigate?: () => void) =>
@@ -383,14 +360,7 @@ const AppSidebar = () => {
           <SidebarNav entries={visibleNavEntries} pathname={pathname} />
           <div className='space-y-1 border-t border-border px-3 py-4'>
             {referEarnLink()}
-            {/* Light mode disabled — app is dark-only.
-            <button
-              onClick={toggleTheme}
-              className='flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
-            >
-              {dark ? <Sun size={18} /> : <Moon size={18} />}
-              {dark ? 'Light Mode' : 'Dark Mode'}
-            </button> */}
+            <ThemeToggle variant='inline' className='mb-2' />
             <button
               onClick={handleLogout}
               className='flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-500 transition-colors hover:bg-destructive/10'
@@ -440,14 +410,7 @@ const AppSidebar = () => {
                 />
                 <div className='space-y-1 border-t border-border px-3 py-4'>
                   {referEarnLink(() => setMobileSidebarOpen(false))}
-                  {/* Light mode disabled — app is dark-only.
-                  <button
-                    onClick={toggleTheme}
-                    className='flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
-                  >
-                    {dark ? <Sun size={18} /> : <Moon size={18} />}{' '}
-                    {dark ? 'Light Mode' : 'Dark Mode'}
-                  </button> */}
+                  <ThemeToggle variant='inline' className='mb-2' />
                   <button
                     onClick={handleLogout}
                     className='flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-500 transition-colors hover:bg-destructive/10'

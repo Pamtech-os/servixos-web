@@ -1197,8 +1197,10 @@ export const FR_MESSAGES: Messages = {
     logOut: 'Se déconnecter',
   },
   theme: {
-    toLight: 'Passer en mode clair',
-    toDark: 'Passer en mode sombre',
+    label: 'Thème',
+    light: 'Clair',
+    dark: 'Sombre',
+    system: 'Système',
   },
   subModals: {
     thisFeature: 'cette fonctionnalité',

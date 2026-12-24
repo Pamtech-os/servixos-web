@@ -1164,8 +1164,10 @@ export const AR_MESSAGES: Messages = {
     logOut: 'تسجيل الخروج',
   },
   theme: {
-    toLight: 'التبديل إلى الوضع الفاتح',
-    toDark: 'التبديل إلى الوضع الداكن',
+    label: 'المظهر',
+    light: 'فاتح',
+    dark: 'داكن',
+    system: 'النظام',
   },
   subModals: {
     thisFeature: 'هذه الميزة',

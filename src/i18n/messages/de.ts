@@ -1200,8 +1200,10 @@ export const DE_MESSAGES: Messages = {
     logOut: 'Abmelden',
   },
   theme: {
-    toLight: 'Zum hellen Modus wechseln',
-    toDark: 'Zum dunklen Modus wechseln',
+    label: 'Design',
+    light: 'Hell',
+    dark: 'Dunkel',
+    system: 'System',
   },
   subModals: {
     thisFeature: 'diese Funktion',

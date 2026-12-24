@@ -1186,8 +1186,10 @@ export const EN_MESSAGES = {
     logOut: 'Log out',
   },
   theme: {
-    toLight: 'Switch to light mode',
-    toDark: 'Switch to dark mode',
+    label: 'Theme',
+    light: 'Light',
+    dark: 'Dark',
+    system: 'System',
   },
   subModals: {
     thisFeature: 'this feature',
