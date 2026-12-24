@@ -51,8 +51,8 @@ const DEFAULT_PLAN = 'starter';
 const formatDate = (iso: string) => format(new Date(iso), 'EEE, PPP');
 
 function useStripeElementStyle() {
-  const { resolvedTheme, forcedTheme } = useTheme();
-  const isDark = (forcedTheme ?? resolvedTheme) === 'dark';
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
   return {
     style: {
       base: {

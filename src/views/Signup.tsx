@@ -44,8 +44,7 @@ import { isValidPersonName, sanitizePersonName } from '@/lib/person-name';
 import { normalizeReferralCode, referralCodeStore } from '@/lib/referral-code-store';
 import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
 import servixLogo from '@/assets/servix-logo.png';
-// Light mode disabled — app is dark-only.
-// import ThemeToggle from '@/components/ThemeToggle';
+import ThemeToggle from '@/components/ThemeToggle';
 import OtpVerify from '@/components/OtpVerify';
 import SuggestPasswordButton from '@/components/SuggestPasswordButton';
 import PhoneInput, {
@@ -754,7 +753,7 @@ const Signup = () => {
 
   return (
     <div className='relative flex min-h-dvh items-center justify-center overflow-x-hidden overflow-y-auto bg-background px-3 py-2 sm:min-h-screen sm:px-4 sm:py-8'>
-      {/* <ThemeToggle /> */}
+      <ThemeToggle />
 
       {[...Array(6)].map((_, i) => (
         <motion.div

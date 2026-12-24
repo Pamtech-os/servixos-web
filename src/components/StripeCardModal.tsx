@@ -33,8 +33,8 @@ const stripePromise = loadStripe(
 // ─── Stripe element style helpers ────────────────────────────────────────────
 
 function useStripeElementStyle() {
-  const { resolvedTheme, forcedTheme } = useTheme();
-  const isDark = (forcedTheme ?? resolvedTheme) === 'dark';
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
 
   return {
     style: {

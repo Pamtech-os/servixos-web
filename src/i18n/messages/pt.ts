@@ -1184,8 +1184,10 @@ export const PT_MESSAGES: Messages = {
     logOut: 'Sair',
   },
   theme: {
-    toLight: 'Mudar para o modo claro',
-    toDark: 'Mudar para o modo escuro',
+    label: 'Tema',
+    light: 'Claro',
+    dark: 'Escuro',
+    system: 'Sistema',
   },
   subModals: {
     thisFeature: 'este recurso',

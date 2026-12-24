@@ -1192,8 +1192,10 @@ export const ES_MESSAGES: Messages = {
     logOut: 'Cerrar sesión',
   },
   theme: {
-    toLight: 'Cambiar a modo claro',
-    toDark: 'Cambiar a modo oscuro',
+    label: 'Tema',
+    light: 'Claro',
+    dark: 'Oscuro',
+    system: 'Sistema',
   },
   subModals: {
     thisFeature: 'esta función',
