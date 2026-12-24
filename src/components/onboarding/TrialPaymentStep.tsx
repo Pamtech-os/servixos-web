@@ -39,6 +39,7 @@ import { useSubscriptionPlans, useTrialQuote } from '@/hooks/queries/use-subscri
 import { useSetupIntentMutation, useSubscribeMutation } from '@/hooks/mutations/use-subscription';
 import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
 import type { BillingInterval, TrialQuote } from '@/lib/api-client';
+import { getPlanHighlights } from '@/lib/plan-features';
 import { cn } from '@/lib/utils';
 import servixLogo from '@/assets/servix-logo.png';
 
@@ -295,7 +296,7 @@ const CardForm = ({ clientSecret, plan, billingInterval, quote, refetchQuote }: 
  * and accept the trial terms before any business route will answer.
  */
 const TrialPaymentStep = () => {
-  const { t, language } = useI18n();
+  const { t, tp, language } = useI18n();
   const { auth, logout } = useAuth();
   const { data: plans, isLoading: plansLoading } = useSubscriptionPlans();
   const [plan, setPlan] = useState(DEFAULT_PLAN);
@@ -401,12 +402,13 @@ const TrialPaymentStep = () => {
                 ))}
           </div>
 
-          {selectedPlan && selectedPlan.features.length > 0 && (
+          {/* Same list as the website's pricing cards and Settings → Subscription. */}
+          {selectedPlan && (
             <ul className='grid gap-1.5 text-xs text-muted-foreground sm:grid-cols-2'>
-              {selectedPlan.features.slice(0, 8).map((f) => (
-                <li key={f} className='flex gap-1.5'>
+              {getPlanHighlights(selectedPlan, t, tp).map((highlight) => (
+                <li key={highlight} className='flex gap-1.5'>
                   <Check className='mt-0.5 h-3 w-3 shrink-0 text-emerald-500' />
-                  {f}
+                  {highlight}
                 </li>
               ))}
             </ul>
