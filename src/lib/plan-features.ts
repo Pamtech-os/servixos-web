@@ -27,6 +27,7 @@ const PLAN_HIGHLIGHTS: Record<string, TranslationKey[]> = {
     'planFeatures.hl_pricing',
     'planFeatures.hl_contracts',
     'planFeatures.hl_advisor',
+    'planFeatures.hl_jobs50',
     'planFeatures.hl_inv50',
     'planFeatures.hl_cli50',
     'planFeatures.hl_team10',
@@ -34,6 +35,7 @@ const PLAN_HIGHLIGHTS: Record<string, TranslationKey[]> = {
   pro: [
     'planFeatures.hl_allGrowth',
     'planFeatures.hl_suggUnl',
+    'planFeatures.hl_jobsUnl',
     'planFeatures.hl_invUnl',
     'planFeatures.hl_cliUnl',
     'planFeatures.hl_teamUnl',
@@ -89,11 +91,12 @@ export function aiCreditsText(plan: SubscriptionPlan, tp: Tp): string | null {
 
 /**
  * The marketing highlights for known plans, or a readable list from the API's feature keys
- * otherwise, followed by the plan's monthly AI credits.
+ * otherwise, with the plan's monthly AI credits second, as on the website's pricing cards.
  */
 export function getPlanHighlights(plan: SubscriptionPlan, t: T, tp: Tp): string[] {
   const credits = aiCreditsText(plan, tp);
-  const withCredits = (items: string[]) => (credits ? [...items, credits] : items);
+  const withCredits = (items: string[]) =>
+    credits ? [...items.slice(0, 1), credits, ...items.slice(1)] : items;
 
   const highlights = PLAN_HIGHLIGHTS[plan.slug.toLowerCase()];
   if (highlights) return withCredits(highlights.map((key) => t(key)));
