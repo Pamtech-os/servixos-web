@@ -94,6 +94,9 @@ export function useNotificationsSocket(onNotification: (notification: Notificati
         } else if (notification.type === 'online_payment_received') {
           void queryClient.invalidateQueries({ queryKey: ['payments', businessId] });
           void queryClient.invalidateQueries({ queryKey: ['invoices', businessId] });
+        } else if (notification.type === 'review_received') {
+          // Covers both the reviews list and the rating stats.
+          void queryClient.invalidateQueries({ queryKey: ['reviews'] });
         } else if (
           notification.type === 'ai_credits_low' ||
           notification.type === 'ai_credits_exhausted'

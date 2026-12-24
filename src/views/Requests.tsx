@@ -18,7 +18,6 @@ import {
   Banknote,
   Loader2,
   Ban,
-  Lock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -195,14 +194,9 @@ function AiPriceButton({
 }) {
   const { refetch, isFetching } = useRequestPriceEstimate(requestId);
   const t = useT();
-  const { canUsePricingAssistant } = useAccess();
   const showFeatureUpgrade = useFeatureUpgrade();
 
   const handleClick = async () => {
-    if (!canUsePricingAssistant) {
-      showFeatureUpgrade('ai.pricing-assistant');
-      return;
-    }
     const result = await refetch();
     const required = getSubscriptionRequiredInfo(result.error);
     if (required) {
@@ -231,10 +225,8 @@ function AiPriceButton({
     >
       {isFetching ? (
         <Loader2 className='h-3 w-3 animate-spin' />
-      ) : canUsePricingAssistant ? (
-        <Sparkles size={12} />
       ) : (
-        <Lock size={12} />
+        <Sparkles size={12} />
       )}
       {isFetching
         ? t('requests.analyzing')
@@ -249,6 +241,8 @@ function AiPriceButton({
 
 const Requests = () => {
   const t = useT();
+  // Pricing help is a Growth feature: Starter doesn't see the AI price button at all.
+  const { canUsePricingAssistant } = useAccess();
   const statusLabel = useStatusLabel();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -695,7 +689,7 @@ const Requests = () => {
                       <span className='text-destructive'>*</span>
                     )}
                   </p>
-                  {detailRequest.status === 'pending' && (
+                  {detailRequest.status === 'pending' && canUsePricingAssistant && (
                     <AiPriceButton
                       requestId={detailRequest._id}
                       hasEstimate={detailRequest.hasAiPriceEstimate}
