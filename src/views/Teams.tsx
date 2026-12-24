@@ -2,21 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Video } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import EmployeesTab from '@/components/teams/EmployeesTab';
 import SchedulingTab from '@/components/teams/SchedulingTab';
 import TimeTrackingTab from '@/components/teams/TimeTrackingTab';
 import TasksTab from '@/components/teams/TasksTab';
 import CommunicationsTab from '@/components/teams/CommunicationsTab';
-import { toast } from '@/components/ui/sonner';
 import { useAccess } from '@/hooks/permissions/use-access';
-import { useRouter } from 'next/navigation';
-import { useActiveCall } from '@/hooks/queries/use-active-call';
-import { useStartCall } from '@/hooks/mutations/use-calls';
-import { getApiErrorMessage } from '@/common/network/http-client';
 
 type TabDef = {
   value: string;
@@ -34,9 +27,6 @@ const TAB_DEFS: TabDef[] = [
 
 const Teams = () => {
   const access = useAccess();
-  const router = useRouter();
-  const { data: activeCall } = useActiveCall();
-  const startCall = useStartCall();
 
   // Only show tabs the user actually has access to — never show all while resolving
   const visibleTabs = TAB_DEFS.filter((t) => !!access[t.visibleKey]);
@@ -70,20 +60,6 @@ const Teams = () => {
     window.history.replaceState(null, '', url);
   };
 
-  const handleConferenceCall = async () => {
-    if (activeCall) {
-      router.push(`/calls/${activeCall.id}`);
-      return;
-    }
-    try {
-      const { call, message } = await startCall.mutateAsync();
-      toast.success(message);
-      router.push(`/calls/${call.id}`);
-    } catch (err) {
-      toast.error(getApiErrorMessage(err));
-    }
-  };
-
   return (
     <div className='space-y-4 sm:space-y-6'>
       <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
@@ -93,18 +69,7 @@ const Teams = () => {
             Manage your team, schedules, tasks, and communications.
           </p>
         </div>
-        <Button
-          onClick={() => void handleConferenceCall()}
-          disabled={startCall.isPending}
-          className='w-full gap-2 bg-gradient-to-r from-primary to-secondary text-primary-foreground hover:opacity-90 sm:w-auto'
-        >
-          <Video size={16} />
-          {startCall.isPending
-            ? 'Starting…'
-            : activeCall
-              ? `Join Call${activeCall.participants.length ? ` (${activeCall.participants.length})` : ''}`
-              : 'Conference Call'}
-        </Button>
+        {/* Conference Call button hidden for now; the call hooks and /calls page stay for its return. */}
       </div>
 
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>

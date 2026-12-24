@@ -13,6 +13,7 @@ import {
   LifeBuoy,
   PartyPopper,
   Sparkles,
+  Star,
   Video,
   Volume2,
   X,
@@ -204,6 +205,7 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
   const isPayment = notification.type === 'online_payment_received';
   const isCreditsLow = notification.type === 'ai_credits_low';
   const isCreditsOut = notification.type === 'ai_credits_exhausted';
+  const isReview = notification.type === 'review_received';
   const Icon =
     notification.type === 'contract_signed'
       ? FileSignature
@@ -217,7 +219,9 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
               ? Gauge
               : isCreditsOut
                 ? Battery
-                : Bell;
+                : isReview
+                  ? Star
+                  : Bell;
 
   return (
     <div
@@ -230,7 +234,7 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
           'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
           notification.type === 'contract_signed' || isCall || isTicketResolved || isPayment
             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-            : isCreditsLow
+            : isCreditsLow || isReview
               ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
               : isCreditsOut
                 ? 'bg-destructive/10 text-destructive'

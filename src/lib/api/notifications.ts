@@ -12,6 +12,7 @@ export type NotificationType =
   | 'online_payment_received'
   | 'ai_credits_low'
   | 'ai_credits_exhausted'
+  | 'review_received'
   | (string & {});
 
 export interface NotificationView {
@@ -45,6 +46,8 @@ export interface NotificationView {
     percentUsed?: number | null;
     /** Set on `ai_credits_low` / `ai_credits_exhausted`; null for other types. */
     resetsAt?: string | null;
+    /** Stars (1–5) on `review_received`; null for other types. Older payloads omit it. */
+    rating?: number | null;
   };
   readAt: string | null;
   createdAt: string;

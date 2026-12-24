@@ -26,6 +26,9 @@ export function getNotificationTarget(notification: NotificationView): Notificat
   if (notification.type === 'online_payment_received' && invoiceNumber) {
     return { label: 'View invoice', open: (router) => openInvoice(router, invoiceNumber) };
   }
+  if (notification.type === 'review_received') {
+    return { label: 'View reviews', open: (router) => router.push('/reviews') };
+  }
   if (notification.type === 'contract_signed' && jobId) {
     return { label: 'View job', open: (router) => openJob(router, jobId) };
   }
