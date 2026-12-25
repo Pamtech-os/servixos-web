@@ -141,7 +141,7 @@ const Jobs = () => {
   const { data: suggestionsData } = useAiSuggestions();
   const { setAiSuggestionsOpen, setReviewSuggestionId } = useUiActions();
   const sendJobContract = useSendJobContract();
-  const { isOwner, canGenerateContracts } = useAccess();
+  const { isOwner, canGenerateContracts, canDeleteJobs } = useAccess();
   const showFeatureUpgrade = useFeatureUpgrade();
 
   // Deep link /jobs?id=<id> (from a notification or an AI card) opens that job once.
@@ -406,7 +406,7 @@ const Jobs = () => {
         </Select>
       </div>
 
-      {selectedJobsCount > 0 && (
+      {selectedJobsCount > 0 && canDeleteJobs && (
         <Card className='card-shadow p-3'>
           <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
             <p className='text-sm font-medium'>
@@ -471,14 +471,16 @@ const Jobs = () => {
                         <Button variant='ghost' size='icon' onClick={() => setViewJob(job)}>
                           <Eye size={16} />
                         </Button>
-                        <Button
-                          variant='ghost'
-                          size='icon'
-                          onClick={() => setDeleteTarget(job)}
-                          className='text-destructive hover:text-destructive'
-                        >
-                          <Trash2 size={16} />
-                        </Button>
+                        {canDeleteJobs && (
+                          <Button
+                            variant='ghost'
+                            size='icon'
+                            onClick={() => setDeleteTarget(job)}
+                            className='text-destructive hover:text-destructive'
+                          >
+                            <Trash2 size={16} />
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </Card>
@@ -547,14 +549,16 @@ const Jobs = () => {
                           <Button variant='ghost' size='icon' onClick={() => setViewJob(job)}>
                             <Eye size={16} />
                           </Button>
-                          <Button
-                            variant='ghost'
-                            size='icon'
-                            onClick={() => setDeleteTarget(job)}
-                            className='text-destructive hover:text-destructive'
-                          >
-                            <Trash2 size={16} />
-                          </Button>
+                          {canDeleteJobs && (
+                            <Button
+                              variant='ghost'
+                              size='icon'
+                              onClick={() => setDeleteTarget(job)}
+                              className='text-destructive hover:text-destructive'
+                            >
+                              <Trash2 size={16} />
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     </motion.tr>
@@ -577,7 +581,7 @@ const Jobs = () => {
 
       {/* Delete modal */}
       <ConfirmModal
-        open={!!deleteTarget}
+        open={canDeleteJobs && !!deleteTarget}
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}

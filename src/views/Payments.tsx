@@ -1,6 +1,7 @@
 'use client';
 
 import { useT } from '@/i18n/I18nProvider';
+import { useAccess } from '@/hooks/permissions/use-access';
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { motion } from 'framer-motion';
@@ -75,6 +76,7 @@ const Payments = () => {
   const [page, setPage] = useState(1);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null);
+  const { canDeletePayments } = useAccess();
 
   const query = {
     search: search || undefined,
@@ -394,7 +396,7 @@ const Payments = () => {
                           <TableCell className='text-end'>
                             <div className='flex items-center justify-end gap-1'>
                               {/* Online payments came through Stripe and can't be deleted. */}
-                              {!isOnline && (
+                              {!isOnline && canDeletePayments && (
                                 <Button
                                   variant='ghost'
                                   size='icon'
@@ -429,7 +431,7 @@ const Payments = () => {
 
       {/* Delete confirm */}
       <ConfirmModal
-        open={!!deleteTarget}
+        open={canDeletePayments && !!deleteTarget}
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}

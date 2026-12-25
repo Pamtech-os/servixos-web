@@ -14,6 +14,7 @@ import ConfirmModal from '@/components/ConfirmModal';
 import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import { useT } from '@/i18n/I18nProvider';
+import { useAccess } from '@/hooks/permissions/use-access';
 
 const Clients = () => {
   // `?search=` lets other screens (e.g. a duplicate-email hint) open a filtered list.
@@ -28,6 +29,7 @@ const Clients = () => {
 
   const { data, isLoading } = useClients({ search: search || undefined });
   const deleteClient = useDeleteClient();
+  const { canDeleteClients } = useAccess();
 
   const clientList = data?.data ?? [];
 
@@ -133,13 +135,15 @@ const Clients = () => {
                     >
                       <Eye size={16} />
                     </button>
-                    <button
-                      onClick={() => setDeleteTarget(client)}
-                      className='rounded-lg p-2 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive'
-                      title={t('actions.delete')}
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    {canDeleteClients && (
+                      <button
+                        onClick={() => setDeleteTarget(client)}
+                        className='rounded-lg p-2 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive'
+                        title={t('actions.delete')}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
                   </div>
                 </motion.div>
               ))}
@@ -154,7 +158,7 @@ const Clients = () => {
       </Card>
 
       <ConfirmModal
-        open={!!deleteTarget}
+        open={canDeleteClients && !!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         title={t('clients.deleteTitle')}
         description={t('clients.deleteConfirm', { name: deleteTarget?.name ?? '' })}
