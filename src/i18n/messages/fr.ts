@@ -17,6 +17,11 @@ export const FR_MESSAGES: Messages = {
     updated: 'Langue mise à jour',
     failed: 'Impossible de changer la langue. Veuillez réessayer.',
   },
+  accessDenied: {
+    title: 'Vous n\'avez pas accès à cette page',
+    body: 'Votre rôle n\'inclut pas cette partie de l\'entreprise. Demandez au propriétaire si vous en avez besoin.',
+    back: 'Aller au tableau de bord',
+  },
   nav: {
     referEarn: 'Parrainer et gagner',
     dashboard: 'Tableau de bord',

@@ -30,6 +30,8 @@ import { cn } from '@/lib/utils';
 import { apiEvents } from '@/lib/api-events';
 import { onboarding } from '@/lib/api-client';
 import { pathForOnboardingStep } from '@/lib/onboarding-route';
+import { requiredAccessFor } from '@/lib/route-access';
+import AccessDenied from '@/components/AccessDenied';
 
 function AppLayoutSkeleton() {
   return (
@@ -83,6 +85,11 @@ const AppLayout = ({ children }: PropsWithChildren) => {
   const pathname = usePathname();
   const router = useRouter();
   const isAIAdvisorRoute = pathname === '/ai-advisor';
+  // A page the role doesn't include is refused even when its address is typed in: the data and
+  // its actions are never mounted. Nothing shows until access is known, so nothing flashes.
+  const requiredAccess = requiredAccessFor(pathname ?? '');
+  const isPageAllowed =
+    !requiredAccess || (!access.isResolving && access[requiredAccess] === true);
   const isSecurityRoute = pathname === '/security';
   const [isRouteLoading, setIsRouteLoading] = useState(false);
 
@@ -299,7 +306,13 @@ const AppLayout = ({ children }: PropsWithChildren) => {
                   isAiSuggestionsOpen && 'xl:pe-[420px] 2xl:pe-[440px]'
                 )}
               >
-                {children}
+                {isPageAllowed ? (
+                  children
+                ) : access.isResolving ? (
+                  <Skeleton className='h-64 w-full' />
+                ) : (
+                  <AccessDenied />
+                )}
               </div>
             </main>
           </div>

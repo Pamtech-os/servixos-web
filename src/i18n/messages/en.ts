@@ -21,6 +21,11 @@ export const EN_MESSAGES = {
     updated: 'Language updated',
     failed: 'Could not change the language. Please try again.',
   },
+  accessDenied: {
+    title: 'You don\'t have access to this page',
+    body: 'Your role doesn\'t include this part of the business. Ask the owner if you need it.',
+    back: 'Go to the Dashboard',
+  },
   nav: {
     referEarn: 'Refer & earn',
     dashboard: 'Dashboard',

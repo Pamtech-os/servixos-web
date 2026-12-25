@@ -17,6 +17,11 @@ export const DE_MESSAGES: Messages = {
     updated: 'Sprache aktualisiert',
     failed: 'Die Sprache konnte nicht geändert werden. Bitte versuche es erneut.',
   },
+  accessDenied: {
+    title: 'Sie haben keinen Zugriff auf diese Seite',
+    body: 'Ihre Rolle umfasst diesen Bereich des Unternehmens nicht. Fragen Sie den Inhaber, wenn Sie ihn brauchen.',
+    back: 'Zum Dashboard',
+  },
   nav: {
     referEarn: 'Empfehlen & sparen',
     dashboard: 'Dashboard',
