@@ -1775,6 +1775,8 @@ export const AR_MESSAGES: Messages = {
     catTask: 'مهمة',
     catRequest: 'طلب',
     catWebsite: 'الموقع',
+    catContract: 'عقد',
+    catSchedule: 'الجدول',
     title: 'سجل النشاط',
     subtitle: 'تتبّع جميع إجراءات النشاط والموظفين في النظام',
     search: 'ابحث في السجل...',

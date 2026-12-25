@@ -19,6 +19,8 @@ import {
   CheckSquare,
   Inbox,
   Globe,
+  FileSignature,
+  CalendarClock,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -133,6 +135,16 @@ const categoryConfig: Record<
     color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
     label: 'activity.catWebsite',
   },
+  contract: {
+    icon: FileSignature,
+    color: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+    label: 'activity.catContract',
+  },
+  schedule: {
+    icon: CalendarClock,
+    color: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
+    label: 'activity.catSchedule',
+  },
 };
 
 const ActivityLogs = () => {
@@ -215,6 +227,8 @@ const ActivityLogs = () => {
             <SelectItem value='settings'>{t(categoryConfig.settings.label)}</SelectItem>
             <SelectItem value='role'>{t(categoryConfig.role.label)}</SelectItem>
             <SelectItem value='employee'>{t(categoryConfig.employee.label)}</SelectItem>
+            <SelectItem value='contract'>{t(categoryConfig.contract.label)}</SelectItem>
+            <SelectItem value='schedule'>{t(categoryConfig.schedule.label)}</SelectItem>
             <SelectItem value='task'>{t(categoryConfig.task.label)}</SelectItem>
             <SelectItem value='request'>{t(categoryConfig.request.label)}</SelectItem>
             <SelectItem value='website'>{t(categoryConfig.website.label)}</SelectItem>

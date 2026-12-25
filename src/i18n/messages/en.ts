@@ -1809,6 +1809,8 @@ export const EN_MESSAGES = {
     catTask: 'Task',
     catRequest: 'Request',
     catWebsite: 'Website',
+    catContract: 'Contract',
+    catSchedule: 'Schedule',
     title: 'Activity Logs',
     subtitle: 'Track all business and employee actions across the system',
     search: 'Search logs...',

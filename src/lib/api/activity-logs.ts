@@ -14,7 +14,9 @@ export type ActivityLogCategory =
   | 'employee'
   | 'task'
   | 'request'
-  | 'website';
+  | 'website'
+  | 'contract'
+  | 'schedule';
 
 export interface ActivityLog {
   _id: string;

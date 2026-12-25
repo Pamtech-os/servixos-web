@@ -19,6 +19,8 @@ import {
   CheckSquare,
   Globe,
   ArrowRight,
+  FileSignature,
+  CalendarClock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -63,6 +65,8 @@ const ACTIVITY_ICONS: Record<ActivityLogCategory, typeof Clock> = {
   task: CheckSquare,
   request: FileText,
   website: Globe,
+  contract: FileSignature,
+  schedule: CalendarClock,
 };
 
 function getInitials(name: string): string {

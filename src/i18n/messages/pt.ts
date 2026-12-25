@@ -1810,6 +1810,8 @@ export const PT_MESSAGES: Messages = {
     catTask: 'Tarefa',
     catRequest: 'Solicitação',
     catWebsite: 'Site',
+    catContract: 'Contrato',
+    catSchedule: 'Escala',
     title: 'Registro de atividades',
     subtitle: 'Acompanhe todas as ações do negócio e dos funcionários no sistema',
     search: 'Buscar registros...',

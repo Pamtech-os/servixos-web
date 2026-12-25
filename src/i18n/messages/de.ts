@@ -1829,6 +1829,8 @@ export const DE_MESSAGES: Messages = {
     catTask: 'Aufgabe',
     catRequest: 'Anfrage',
     catWebsite: 'Website',
+    catContract: 'Vertrag',
+    catSchedule: 'Dienstplan',
     title: 'Aktivitätsprotokoll',
     subtitle: 'Verfolge alle Aktionen des Unternehmens und der Mitarbeiter im System',
     search: 'Protokoll durchsuchen...',

@@ -1827,6 +1827,8 @@ export const FR_MESSAGES: Messages = {
     catTask: 'Tâche',
     catRequest: 'Demande',
     catWebsite: 'Site web',
+    catContract: 'Contrat',
+    catSchedule: 'Planning',
     title: "Journal d'activité",
     subtitle: "Suivez toutes les actions de l'entreprise et des employés",
     search: 'Rechercher dans le journal...',

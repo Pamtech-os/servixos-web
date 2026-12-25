@@ -1818,6 +1818,8 @@ export const ES_MESSAGES: Messages = {
     catTask: 'Tarea',
     catRequest: 'Solicitud',
     catWebsite: 'Sitio web',
+    catContract: 'Contrato',
+    catSchedule: 'Horario',
     title: 'Registro de actividad',
     subtitle: 'Sigue todas las acciones del negocio y los empleados en el sistema',
     search: 'Buscar en el registro...',
