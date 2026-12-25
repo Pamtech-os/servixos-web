@@ -17,6 +17,11 @@ export const ES_MESSAGES: Messages = {
     updated: 'Idioma actualizado',
     failed: 'No se pudo cambiar el idioma. Inténtalo de nuevo.',
   },
+  accessDenied: {
+    title: 'No tienes acceso a esta página',
+    body: 'Tu rol no incluye esta parte del negocio. Pídeselo al propietario si lo necesitas.',
+    back: 'Ir al Panel',
+  },
   nav: {
     referEarn: 'Recomienda y gana',
     dashboard: 'Panel',

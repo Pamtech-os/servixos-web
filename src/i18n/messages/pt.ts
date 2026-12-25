@@ -17,6 +17,11 @@ export const PT_MESSAGES: Messages = {
     updated: 'Idioma atualizado',
     failed: 'Não foi possível mudar o idioma. Tente novamente.',
   },
+  accessDenied: {
+    title: 'Você não tem acesso a esta página',
+    body: 'Sua função não inclui esta parte do negócio. Peça ao proprietário se precisar.',
+    back: 'Ir para o Painel',
+  },
   nav: {
     referEarn: 'Indique e ganhe',
     dashboard: 'Painel',

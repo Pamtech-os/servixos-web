@@ -79,8 +79,15 @@ const CommunicationsTab = () => {
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isEmittingTypingRef = useRef(false);
 
-  const { data: staffData, isLoading: staffLoading } = useEmployees({ page: 1, limit: 1 });
-  const hasStaff = (staffData?.meta?.total ?? 0) > 0;
+  // Only an owner can be alone in the business: a signed-in team member is staff themselves. The
+  // staff list needs the Employees permission, which team chat must not depend on.
+  const isOwner = auth.userRole === 'owner';
+  const { data: staffData, isLoading: staffListLoading } = useEmployees(
+    { page: 1, limit: 1 },
+    { enabled: isOwner }
+  );
+  const staffLoading = isOwner && staffListLoading;
+  const hasStaff = !isOwner || (staffData?.meta?.total ?? 0) > 0;
 
   const {
     data: messagesData,
