@@ -118,7 +118,7 @@ export default function DepositDialog({
         <DialogHeader>
           <DialogTitle>{t('deposit.title')}</DialogTitle>
           <DialogDescription>
-            {t('deposit.description', { title: job?.title ?? '', percent: depositPercent })}
+            {t('charges.recordPaymentDescription', { title: job?.title ?? '', percent: depositPercent })}
           </DialogDescription>
         </DialogHeader>
         <div className='space-y-4 py-2'>

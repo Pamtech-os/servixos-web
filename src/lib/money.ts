@@ -57,7 +57,7 @@ export function getCurrencySymbol(currency: string = DEFAULT_CURRENCY): string {
 }
 
 /** Decimal places of a currency's minor unit: 2 for USD/NGN, 3 for OMR, 0 for JPY. */
-function minorUnitDigits(currency: string): number {
+export function minorUnitDigits(currency: string): number {
   try {
     return getFormatter(currency.toUpperCase(), {}).resolvedOptions().maximumFractionDigits ?? 2;
   } catch {

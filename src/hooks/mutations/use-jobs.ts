@@ -28,8 +28,13 @@ export function useUpdateJob() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: UpdateJobInput }) =>
       jobs.update(businessId, id, input),
-    onSuccess: () => {
+    onSuccess: (_job, { id }) => {
       void queryClient.invalidateQueries({ queryKey: ['jobs', businessId] });
+      // A new price or charges re-price the job invoice, a draft contract and the panel's cards.
+      void queryClient.invalidateQueries({ queryKey: [JOB_WORKFLOW_KEY, businessId, id] });
+      void queryClient.invalidateQueries({ queryKey: ['invoices', businessId] });
+      void queryClient.invalidateQueries({ queryKey: ['contracts', businessId] });
+      void queryClient.invalidateQueries({ queryKey: [AI_SUGGESTIONS_KEY, businessId] });
     },
   });
 }

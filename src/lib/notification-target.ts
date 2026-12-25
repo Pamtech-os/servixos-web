@@ -23,7 +23,11 @@ export function getNotificationTarget(notification: NotificationView): Notificat
   if (notification.type === 'support_ticket_resolved' && ticketId) {
     return { label: 'View ticket', open: (router) => openSupportTicket(router, ticketId) };
   }
-  if (notification.type === 'online_payment_received' && invoiceNumber) {
+  if (
+    (notification.type === 'online_payment_received' ||
+      notification.type === 'online_payment_disputed') &&
+    invoiceNumber
+  ) {
     return { label: 'View invoice', open: (router) => openInvoice(router, invoiceNumber) };
   }
   if (notification.type === 'review_received') {

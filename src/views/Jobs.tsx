@@ -21,6 +21,7 @@ import {
   Loader2,
   Receipt,
   Lock,
+  Pencil,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,6 @@ import {
   getApiErrorMessage,
   getSubscriptionRequiredInfo,
   isAiCreditsExhausted,
-  isPlanLimitReached,
 } from '@/common/network/http-client';
 import { useAccess } from '@/hooks/permissions/use-access';
 import { useFeatureUpgrade } from '@/hooks/use-feature-upgrade';
@@ -73,8 +73,11 @@ import {
 import { useCreateContract, useSendJobContract } from '@/hooks/mutations/use-contracts';
 import { useContractByJob } from '@/hooks/queries/use-contracts';
 import { useManualPayments } from '@/hooks/queries/use-online-payments';
-import { useCreateInvoice } from '@/hooks/mutations/use-invoices';
+import { useAiSuggestions } from '@/hooks/queries/use-ai-suggestions';
+import { useUiActions } from '@/common/state/ui-context';
 import CreateJobDialog from '@/components/jobs/CreateJobDialog';
+import JobChargesDialog from '@/components/jobs/JobChargesDialog';
+import JobChargesSummary from '@/components/jobs/JobChargesSummary';
 import DepositDialog from '@/components/jobs/DepositDialog';
 import ContractReviewDialog from '@/components/jobs/ContractReviewDialog';
 import JobWorkflowTracker from '@/components/jobs/JobWorkflowTracker';
@@ -115,6 +118,8 @@ const Jobs = () => {
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [reviewContractId, setReviewContractId] = useState<string | null>(null);
   const [depositDialogOpen, setDepositDialogOpen] = useState(false);
+  // `beforeContract` asks for the charges first, then drafts the contract.
+  const [chargesMode, setChargesMode] = useState<'edit' | 'beforeContract' | null>(null);
 
   const jobsQuery = useJobs({
     search: search || undefined,
@@ -133,7 +138,8 @@ const Jobs = () => {
   const createContract = useCreateContract();
   const jobContractQuery = useContractByJob(viewJob?._id, viewJob?.clientId);
   const jobContract = jobContractQuery.data ?? null;
-  const createInvoice = useCreateInvoice();
+  const { data: suggestionsData } = useAiSuggestions();
+  const { setAiSuggestionsOpen, setReviewSuggestionId } = useUiActions();
   const sendJobContract = useSendJobContract();
   const { isOwner, canGenerateContracts } = useAccess();
   const showFeatureUpgrade = useFeatureUpgrade();
@@ -274,12 +280,16 @@ const Jobs = () => {
       showFeatureUpgrade('ai.contract-generator');
       return;
     }
+    setChargesMode('beforeContract');
+  };
+
+  const generateContract = (job: Job) => {
     createContract.mutate(
       {
-        clientId: viewJob.clientId,
-        jobId: viewJob._id,
-        name: viewJob.title,
-        amount: viewJob.price ?? 0,
+        clientId: job.clientId,
+        jobId: job._id,
+        name: job.title,
+        amount: job.totalAmount ?? job.price ?? 0,
       },
       {
         onSuccess: (contract) => setReviewContractId(contract._id),
@@ -310,33 +320,24 @@ const Jobs = () => {
     });
   };
 
-  const handleCreateInvoice = () => {
-    if (!viewJob) return;
-    createInvoice.mutate(
-      {
-        clientId: viewJob.clientId,
-        jobId: viewJob._id,
-        invoiceDate: new Date().toISOString(),
-        lineItems: [
-          {
-            description: viewJob.title,
-            quantity: 1,
-            unitPrice: viewJob.price ?? 0,
-          },
-        ],
-      },
-      {
-        onSuccess: () => {
-          toast.success(t('jobs.invoiceCreated'), {
-            description: t('jobs.invoiceCreatedDescription', { title: viewJob.title }),
-          });
-        },
-        onError: (err) => {
-          if (isPlanLimitReached(err)) return;
-          toast.error(t('jobs.invoiceFailed'), { description: getApiErrorMessage(err) });
-        },
-      },
-    );
+  // The job's one invoice is made from its "Invoice" card, so it carries the contract's terms.
+  const invoiceCard =
+    viewJob && viewWorkflow?.stage === 'needs_invoice'
+      ? suggestionsData?.suggestions.find(
+          (card) =>
+            card.category === 'job_workflow' &&
+            card.action === 'execute' &&
+            card.references?.jobId === viewJob._id &&
+            card.status !== 'dismissed' &&
+            card.status !== 'expired'
+        )
+      : undefined;
+
+  const handleOpenInvoiceCard = () => {
+    if (!invoiceCard) return;
+    setViewJob(null);
+    setAiSuggestionsOpen(true);
+    setReviewSuggestionId(invoiceCard.id);
   };
 
   return (
@@ -644,11 +645,20 @@ const Jobs = () => {
                   <div className='flex items-center gap-2 text-sm'>
                     <Banknote size={14} className='text-muted-foreground' />
                     <span className='text-muted-foreground'>{t('jobs.price')}</span>
-                    <span className='font-medium'>{money.format(viewJob.price)}</span>
+                    <span className='font-medium'>
+                      {money.format(viewJob.totalAmount ?? viewJob.price)}
+                    </span>
                     {priceLocked && (
                       <Lock size={12} className='text-muted-foreground' aria-hidden />
                     )}
                   </div>
+                )}
+                {viewJob.price != null && (
+                  <JobChargesSummary
+                    job={viewJob}
+                    upfrontPercent={viewWorkflow?.depositPercent}
+                    className='sm:col-span-2'
+                  />
                 )}
                 {priceLocked && (
                   <p className='text-xs text-muted-foreground sm:col-span-2'>
@@ -704,6 +714,16 @@ const Jobs = () => {
                       </Button>
                     )}
                   </div>
+                )}
+
+                {!priceLocked && viewJob.status === 'pending' && (
+                  <Button
+                    variant='outline'
+                    className='gap-2'
+                    onClick={() => setChargesMode('edit')}
+                  >
+                    <Pencil size={14} /> {t('charges.editButton')}
+                  </Button>
                 )}
 
                 {!liveContract && contractsEnabled && viewWorkflow && (
@@ -788,20 +808,10 @@ const Jobs = () => {
                   </Button>
                 )}
 
-                {/* Billing happens before the job starts; once it's under way the deposit is settled. */}
-                {contractCleared && viewJob.status === 'pending' && (
-                  <Button
-                    variant='outline'
-                    onClick={handleCreateInvoice}
-                    className='gap-2'
-                    disabled={createInvoice.isPending}
-                  >
-                    {createInvoice.isPending ? (
-                      <Loader2 size={14} className='animate-spin' />
-                    ) : (
-                      <Receipt size={14} />
-                    )}
-                    {t('jobs.createInvoice')}
+                {invoiceCard && (
+                  <Button variant='outline' onClick={handleOpenInvoiceCard} className='gap-2'>
+                    <Receipt size={14} />
+                    {invoiceCard.review.executeLabel}
                   </Button>
                 )}
 
@@ -838,6 +848,17 @@ const Jobs = () => {
         onSend={handleSendContract}
         jobId={viewJob?._id}
         onRedrafted={setReviewContractId}
+      />
+
+      <JobChargesDialog
+        open={!!chargesMode}
+        onOpenChange={(open) => !open && setChargesMode(null)}
+        job={viewJob}
+        mode={chargesMode === 'beforeContract' ? 'beforeBilling' : 'edit'}
+        onSaved={(saved) => {
+          setViewJob(saved);
+          if (chargesMode === 'beforeContract') generateContract(saved);
+        }}
       />
 
       <DepositDialog

@@ -46,12 +46,25 @@ import { format } from 'date-fns';
 import { DateValuePicker } from '@/components/ui/date-picker';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { PriceInput } from '@/components/ui/price-input';
-import { useInvoices } from '@/hooks/queries/use-invoices';
+import ChargesFields, { UpfrontSlider } from '@/components/charges/ChargesFields';
+import { useInvoices, useInvoiceSetup } from '@/hooks/queries/use-invoices';
 import { useClients } from '@/hooks/queries/use-clients';
 import { OPEN_INVOICE_EVENT } from '@/lib/open-invoice';
 import { useCreateInvoice, useDeleteInvoice, useSendInvoice, useGetInvoicePdf } from '@/hooks/mutations/use-invoices';
 import { getApiErrorMessage, HttpError, isPlanLimitReached } from '@/common/network/http-client';
-import type { Invoice, InvoiceClient, InvoiceLineItem, InvoiceStatus } from '@/lib/api-client';
+import {
+  isBalanceDueAfterWork,
+  type Invoice,
+  type InvoiceClient,
+  type InvoiceLineItem,
+  type InvoiceStatus,
+} from '@/lib/api-client';
+import {
+  initialChargesForm,
+  toChargesInput,
+  validateCharges,
+  type ChargesFormState,
+} from '@/lib/charges';
 import { useMoney } from '@/hooks/use-money';
 import { useT } from '@/i18n/I18nProvider';
 import { useStatusLabel } from '@/i18n/status';
@@ -133,12 +146,17 @@ const Invoices = () => {
   const [selectedClientId, setSelectedClientId] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState('');
-  const [taxRate, setTaxRate] = useState(0);
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([emptyLineItem()]);
+  const setupQuery = useInvoiceSetup({ enabled: createOpen });
+  const setup = setupQuery.data;
+  const [charges, setCharges] = useState<ChargesFormState | null>(null);
+  const [minUpfront, setMinUpfront] = useState<number | null>(null);
+  const chargesForm = charges ?? initialChargesForm(undefined, setup);
+  const upfrontPercent =
+    minUpfront ??
+    (setup ? Math.max(setup.minUpfrontFloorPercent, setup.defaults.minUpfrontPercent) : 50);
 
   const subtotal = lineItems.reduce((s, li) => s + li.quantity * li.unitPrice, 0);
-  const taxAmount = subtotal * (taxRate / 100);
-  const total = subtotal + taxAmount;
 
   const updateLineItem = (idx: number, field: keyof InvoiceLineItem, value: string | number) => {
     setLineItems((prev) => prev.map((li, i) => (i === idx ? { ...li, [field]: value } : li)));
@@ -148,8 +166,9 @@ const Invoices = () => {
     setSelectedClientId('');
     setInvoiceDate(new Date().toISOString().split('T')[0]);
     setDueDate('');
-    setTaxRate(0);
     setLineItems([emptyLineItem()]);
+    setCharges(null);
+    setMinUpfront(null);
   };
 
   const handleCreate = () => {
@@ -161,6 +180,12 @@ const Invoices = () => {
       toast.error(t('invoices.validation'), { description: t('invoices.lineItemsError') });
       return;
     }
+    if (!setup) return;
+    const problem = validateCharges(subtotal, chargesForm, setup);
+    if (problem) {
+      toast.error(t('invoices.validation'), { description: t(problem) });
+      return;
+    }
 
     createInvoice.mutate(
       {
@@ -168,7 +193,8 @@ const Invoices = () => {
         invoiceDate,
         dueDate: dueDate || undefined,
         lineItems,
-        taxRate: taxRate || undefined,
+        ...toChargesInput(chargesForm, setup.customTaxCode),
+        minUpfrontPercent: upfrontPercent,
       },
       {
         onSuccess: (inv) => {
@@ -384,7 +410,15 @@ const Invoices = () => {
                         {format(new Date(inv.invoiceDate), 'MMM d, yyyy')}
                       </TableCell>
                       <TableCell>
-                        {inv.dueDate ? format(new Date(inv.dueDate), 'MMM d, yyyy') : '—'}
+                        {inv.dueDate ? (
+                          format(new Date(inv.dueDate), 'MMM d, yyyy')
+                        ) : isBalanceDueAfterWork(inv) ? (
+                          <span className='text-xs text-muted-foreground'>
+                            {t('invoices.balanceAfterWork')}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
                       </TableCell>
                       <TableCell>
                         <Badge variant='outline' className={statusColor(inv.status)}>
@@ -588,30 +622,29 @@ const Invoices = () => {
 
             <Separator />
 
-            {/* Totals */}
-            <div className='space-y-2'>
-              <div className='flex justify-between text-sm'>
-                <span className='text-muted-foreground'>{t('invoices.subtotal')}</span>
-                <span>{money.format(subtotal)}</span>
+            {/* Charges and totals */}
+            {setup ? (
+              <div className='space-y-5'>
+                <UpfrontSlider
+                  id='invoice-upfront'
+                  floor={setup.minUpfrontFloorPercent}
+                  value={upfrontPercent}
+                  onChange={setMinUpfront}
+                />
+                <ChargesFields
+                  setup={setup}
+                  currency={setup.currency}
+                  subtotal={subtotal}
+                  value={chargesForm}
+                  onChange={setCharges}
+                  minUpfrontPercent={upfrontPercent}
+                />
               </div>
-              <div className='flex items-center justify-between text-sm'>
-                <div className='flex items-center gap-2'>
-                  <span className='text-muted-foreground'>{t('invoices.tax')}</span>
-                  <PriceInput
-                    value={taxRate}
-                    onChange={setTaxRate}
-                    placeholder='0'
-                    className='h-8 w-20'
-                  />
-                </div>
-                <span>{money.format(taxAmount)}</span>
-              </div>
-              <Separator />
-              <div className='flex justify-between text-base font-bold'>
-                <span>{t('invoices.total')}</span>
-                <span>{money.format(total)}</span>
-              </div>
-            </div>
+            ) : setupQuery.isError ? (
+              <p className='text-sm text-muted-foreground'>{t('charges.setupFailed')}</p>
+            ) : (
+              <Skeleton className='h-40 w-full' />
+            )}
           </div>
 
           <DialogFooter>
@@ -624,7 +657,7 @@ const Invoices = () => {
             >
               {t('common.cancel')}
             </Button>
-            <Button onClick={handleCreate} disabled={createInvoice.isPending}>
+            <Button onClick={handleCreate} disabled={createInvoice.isPending || !setup}>
               {createInvoice.isPending ? t('invoices.creating') : t('invoices.create')}
             </Button>
           </DialogFooter>

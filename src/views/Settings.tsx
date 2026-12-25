@@ -18,6 +18,7 @@ import AiLearningTab from '@/components/settings/AiLearningTab';
 import ReferralsTab from '@/components/settings/ReferralsTab';
 import OnlinePaymentsTab from '@/components/settings/OnlinePaymentsTab';
 import AiCreditsTab from '@/components/settings/AiCreditsTab';
+import InvoiceSetupTab from '@/components/settings/InvoiceSetupTab';
 import { useAccess } from '@/hooks/permissions/use-access';
 import { OPEN_SETTINGS_TAB_EVENT } from '@/lib/open-settings-tab';
 import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
@@ -37,6 +38,7 @@ import {
   Gift,
   Wallet,
   Coins,
+  Receipt,
 } from 'lucide-react';
 import { useSoundAlerts } from '@/hooks/use-sound-alerts';
 import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
@@ -362,6 +364,7 @@ const TAB_VALUES = new Set([
   'account',
   'subscription',
   'payments',
+  'invoicing',
   'referrals',
 ]);
 const OWNER_ONLY_TABS = new Set(['ai-credits', 'referrals']);
@@ -369,7 +372,7 @@ const OWNER_ONLY_TABS = new Set(['ai-credits', 'referrals']);
 const Settings = () => {
   const t = useT();
   const { auth } = useAuth();
-  const { canViewPayments } = useAccess();
+  const { canViewPayments, canViewInvoices } = useAccess();
   // Referral and AI credits endpoints are owner only; employees would get 403.
   const isOwner = auth.userRole === 'owner';
   // Links like /settings?tab=referrals (dashboard card, sidebar) or ?tab=payments (Stripe return) open that tab.
@@ -424,6 +427,11 @@ const Settings = () => {
               <Wallet size={16} /> {t('settings.tabs.payments')}
             </TabsTrigger>
           )}
+          {canViewInvoices && (
+            <TabsTrigger value='invoicing' className='shrink-0 gap-1.5 px-3'>
+              <Receipt size={16} /> {t('settings.tabs.invoicing')}
+            </TabsTrigger>
+          )}
           {isOwner && (
             <TabsTrigger value='referrals' className='shrink-0 gap-1.5 px-3'>
               <Gift size={16} /> {t('settings.tabs.referrals')}
@@ -460,6 +468,12 @@ const Settings = () => {
         {canViewPayments && (
           <TabsContent value='payments'>
             <OnlinePaymentsTab />
+          </TabsContent>
+        )}
+
+        {canViewInvoices && (
+          <TabsContent value='invoicing'>
+            <InvoiceSetupTab />
           </TabsContent>
         )}
 

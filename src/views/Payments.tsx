@@ -365,6 +365,30 @@ const Payments = () => {
                                   {t('payments.online')}
                                 </Badge>
                               )}
+                              {/* Refunds and dispute responses happen in Stripe; these only report them. */}
+                              {(p.refundedAmount ?? 0) > 0 && (
+                                <Badge
+                                  variant='outline'
+                                  className='border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                                >
+                                  {t('payments.refunded', {
+                                    amount: money.format(p.refundedAmount ?? 0),
+                                  })}
+                                </Badge>
+                              )}
+                              {(p.disputeStatus === 'open' || p.disputeStatus === 'lost') && (
+                                <Badge
+                                  variant='outline'
+                                  className='border-destructive/30 bg-destructive/10 text-destructive'
+                                  title={t(
+                                    p.disputeStatus === 'open'
+                                      ? 'payments.disputeOpenHint'
+                                      : 'payments.disputeLostHint'
+                                  )}
+                                >
+                                  {t('payments.disputed')}
+                                </Badge>
+                              )}
                             </div>
                           </TableCell>
                           <TableCell className='text-end'>

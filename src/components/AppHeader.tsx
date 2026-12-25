@@ -11,6 +11,7 @@ import {
   Loader2,
   Bell,
   CheckCheck,
+  ShieldAlert,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
@@ -216,7 +217,12 @@ const NotificationBell = memo(() => {
                     <Circle size={6} className='mt-1.5 shrink-0 fill-primary text-primary' />
                   )}
                   <div className={unread ? '' : 'ms-3.5'}>
-                    <p className='text-xs font-medium'>{notification.title}</p>
+                    <p className='flex items-center gap-1 text-xs font-medium'>
+                      {notification.type === 'online_payment_disputed' && (
+                        <ShieldAlert size={12} className='shrink-0 text-destructive' aria-hidden />
+                      )}
+                      {notification.title}
+                    </p>
                     <p className='text-xs text-muted-foreground'>{notification.body}</p>
                     <p className='mt-0.5 text-[10px] text-muted-foreground'>
                       {formatDistanceToNow(new Date(notification.createdAt), {
