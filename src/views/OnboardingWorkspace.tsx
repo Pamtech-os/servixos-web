@@ -273,7 +273,7 @@ const OnboardingWorkspace = () => {
         value={referralCode}
         onChange={changeReferralCode}
         checkedCode={checkedReferralCode}
-        onCommit={() => setCheckedReferralCode(normalizeReferralCode(referralCode))}
+        onCommit={(code) => setCheckedReferralCode(normalizeReferralCode(code))}
         submitError={referralError}
         disabled={approveMutation.isPending}
       />

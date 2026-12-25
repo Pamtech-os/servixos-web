@@ -1,6 +1,7 @@
 'use client';
 
-import { CheckCircle2, Gift, Loader2 } from 'lucide-react';
+import { useRef } from 'react';
+import { CheckCircle2, Gift, Loader2, Lock } from 'lucide-react';
 import { useT } from '@/i18n/I18nProvider';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,9 +17,9 @@ type ReferralCodeFieldProps = {
   id: string;
   value: string;
   onChange: (value: string) => void;
-  /** The code last committed on blur; only this one is checked against the API. */
+  /** The code last committed (blur, Enter or paste); only this one is checked against the API. */
   checkedCode: string;
-  onCommit: () => void;
+  onCommit: (value: string) => void;
   /** A referral 400 from creating the business; wins over the check result. */
   submitError?: string;
   disabled?: boolean;
@@ -38,6 +39,10 @@ const ReferralCodeField = ({
   // The result only describes the field while it still holds the code that was checked.
   const isCurrent = !!checkedCode && normalizeReferralCode(value) === checkedCode;
   const error = submitError ?? (isCurrent && check.isError ? getApiErrorMessage(check.error) : undefined);
+  // A valid code is locked in; only an invalid one (or one refused at submit) stays editable.
+  const locked = isCurrent && !!check.data && !error;
+  // A paste is checked at once, without waiting for the field to lose focus.
+  const pasted = useRef(false);
   const hintId = `${id}-hint`;
 
   return (
@@ -47,24 +52,46 @@ const ReferralCodeField = ({
         <Label htmlFor={id}>{t('referrals.fieldLabel')}</Label>
       </div>
       <p className='text-xs text-muted-foreground'>{t('referrals.fieldHint')}</p>
-      <Input
-        id={id}
-        {...{ [REFERRAL_INPUT_ATTR]: '' }}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={onCommit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') onCommit();
-        }}
-        maxLength={MAX_REFERRAL_CODE_LENGTH}
-        placeholder={t('referrals.fieldPlaceholder')}
-        autoComplete='off'
-        spellCheck={false}
-        disabled={disabled}
-        aria-invalid={!!error}
-        aria-describedby={hintId}
-        className={cn('uppercase placeholder:normal-case', error && 'border-destructive')}
-      />
+      <div className='relative'>
+        <Input
+          id={id}
+          {...{ [REFERRAL_INPUT_ATTR]: '' }}
+          value={value}
+          onPaste={() => {
+            pasted.current = true;
+          }}
+          onChange={(e) => {
+            onChange(e.target.value);
+            if (pasted.current) {
+              pasted.current = false;
+              onCommit(e.target.value);
+            }
+          }}
+          onBlur={() => !locked && onCommit(value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !locked) onCommit(value);
+          }}
+          maxLength={MAX_REFERRAL_CODE_LENGTH}
+          placeholder={t('referrals.fieldPlaceholder')}
+          autoComplete='off'
+          spellCheck={false}
+          readOnly={locked}
+          disabled={disabled}
+          aria-invalid={!!error}
+          aria-describedby={hintId}
+          className={cn(
+            'uppercase placeholder:normal-case',
+            error && 'border-destructive',
+            locked && 'cursor-default border-emerald-500/40 bg-muted/40 pe-9 focus-visible:ring-0'
+          )}
+        />
+        {locked && (
+          <Lock
+            className='pointer-events-none absolute end-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground'
+            aria-hidden
+          />
+        )}
+      </div>
       <div id={hintId} aria-live='polite' className='min-h-4 text-xs'>
         {error ? (
           <p className='text-destructive'>{error}</p>
