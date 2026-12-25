@@ -82,6 +82,7 @@ export function useDeleteTask() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'deleting' },
     mutationFn: (id: string) => tasks.delete(businessId, id),
     onSuccess: (_, id) => {
       // Drop the task from every cached list right away so its card disappears.

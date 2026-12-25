@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { aiCredits, startSubscriptionNow, type AiCreditPackId } from '@/lib/api-client';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
+import { trackProcessing } from '@/common/state/processing';
 import { AI_CREDITS_KEY, AI_CREDIT_PURCHASES_KEY } from '@/hooks/queries/use-ai-credits';
 import {
   SUBSCRIPTION_ME_KEY,
@@ -28,6 +29,7 @@ export function useBuyAiCreditPack() {
   const { businessId } = useBusinessAuth();
 
   return useMutation({
+    meta: { processing: 'redirecting' },
     mutationFn: (packId: AiCreditPackId) => aiCredits.purchase(businessId, packId),
     onSuccess: ({ url }) => window.location.assign(url),
   });
@@ -56,6 +58,7 @@ export function useStartSubscriptionNow() {
   const [isActivating, setIsActivating] = useState(false);
 
   const mutation = useMutation({
+    meta: { processing: 'payment' },
     mutationFn: () => startSubscriptionNow(businessId),
     onError: () => {
       // A 400 usually means this screen is stale (already started, set to cancel, no card).
@@ -87,7 +90,8 @@ export function useStartSubscriptionNow() {
   const { mutateAsync } = mutation;
   const start = useCallback(async (): Promise<string> => {
     const { message } = await mutateAsync();
-    void waitUntilActive();
+    // The modal stays up until the plan turns active, not just until the request returns.
+    void trackProcessing('payment', waitUntilActive());
     return message;
   }, [mutateAsync, waitUntilActive]);
 

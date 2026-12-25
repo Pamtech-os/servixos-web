@@ -9,6 +9,7 @@ export function useConnectStripe() {
   const { businessId } = useBusinessAuth();
 
   return useMutation({
+    meta: { processing: 'redirecting' },
     mutationFn: () => onlinePayments.connect(businessId),
     onSuccess: ({ url }) => window.location.assign(url),
   });

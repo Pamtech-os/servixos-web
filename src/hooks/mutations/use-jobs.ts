@@ -72,6 +72,7 @@ export function useDeleteJob() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'deleting' },
     mutationFn: (id: string) => jobs.delete(businessId, id),
     onSuccess: (_, deletedId) => {
       queryClient.setQueriesData<JobsPage>(
@@ -94,6 +95,7 @@ export function useBulkDeleteJobs() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'deleting' },
     mutationFn: (ids: string[]) => jobs.bulkDelete(businessId, ids),
     onSuccess: (_, ids) => {
       const idSet = new Set(ids);

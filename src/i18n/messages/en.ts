@@ -2385,6 +2385,23 @@ export const EN_MESSAGES = {
     ownerOnly: 'Only the business owner can change these.',
     retry: 'Try again',
   },
+  processing: {
+    ai: { title: 'Working on it…', body: 'ServixOS AI is handling this. It can take a few seconds.' },
+    contract: { title: 'Drafting the contract…', body: 'The AI is writing it from the job details. It can take a few seconds.' },
+    sending: { title: 'Sending…', body: 'Handing it to the email service.' },
+    pdf: { title: 'Preparing the PDF…', body: 'It opens in a new tab when it’s ready.' },
+    deleting: { title: 'Deleting…', body: 'Removing it and everything linked to it.' },
+    saving: { title: 'Saving…', body: 'Updating your records.' },
+    payment: { title: 'Processing payment…', body: 'Please don’t close or refresh this page.' },
+    card: { title: 'Checking your card…', body: 'Your bank may ask you to confirm. Please keep this page open.' },
+    plan: { title: 'Updating your plan…', body: 'Please don’t close or refresh this page.' },
+    redirecting: { title: 'Opening Stripe…', body: 'You’ll be taken to Stripe in a moment.' },
+    exporting: { title: 'Preparing the export…', body: 'Your download starts when it’s ready.' },
+    publishing: { title: 'Publishing your website…', body: 'Building your pages. It can take a few seconds.' },
+    importing: { title: 'Reading your website…', body: 'The AI is pulling your business details from it. It can take a few seconds.' },
+    uploading: { title: 'Uploading…', body: 'Please keep this page open.' },
+    settingUp: { title: 'Setting up your workspace…', body: 'Creating your website and first suggestions. It can take a few seconds.' },
+  },
 };
 
 // `{ one, other }` entries become PluralForms, so a language can add the categories it needs.

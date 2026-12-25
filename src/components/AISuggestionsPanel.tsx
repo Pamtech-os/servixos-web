@@ -42,6 +42,7 @@ import { useSendJobContract } from '@/hooks/mutations/use-contracts';
 import { useGetInvoicePdf } from '@/hooks/mutations/use-invoices';
 import { useSuggestionExecution } from '@/hooks/use-suggestion-execution';
 import { openJob } from '@/lib/open-job';
+import { trackProcessing } from '@/common/state/processing';
 import type {
   DismissSuggestionInput,
   OutcomeStatus,
@@ -230,7 +231,7 @@ const AISuggestionsPanel = () => {
   /** The charges changed the card's totals, so the review opens on the refreshed card. */
   const continueAfterCharges = async (suggestion: Suggestion) => {
     setChargesFor(null);
-    const { data: fresh } = await refetchSuggestions();
+    const { data: fresh } = await trackProcessing('ai', refetchSuggestions());
     const card = fresh?.suggestions.find((s) => s.id === suggestion.id);
     if (card && OPEN_STATUSES.has(card.status ?? 'pending_review')) {
       setDraftError(null);

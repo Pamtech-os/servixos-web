@@ -72,6 +72,7 @@ export function useRegenerateGuidancePlan() {
   };
 
   return useMutation({
+    meta: { processing: 'ai' },
     mutationFn: () => aiGuidance.regeneratePlan(businessId),
     onSuccess: markGenerating,
     // 409: a rewrite is already running, so start polling it.

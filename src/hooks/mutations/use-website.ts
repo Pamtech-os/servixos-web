@@ -73,6 +73,7 @@ export function usePublishWebsiteMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'publishing' },
     mutationFn: () => website.generate(businessId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [WEBSITE_CONFIG_KEY, businessId] });
@@ -85,6 +86,7 @@ export function useUploadLogoMutation() {
   const queryClient = useQueryClient();
 
   return useMutation<UploadLogoResult, Error, File>({
+    meta: { processing: 'uploading' },
     mutationFn: (file: File) => website.uploadLogo(businessId, file),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [WEBSITE_CONFIG_KEY, businessId] });
