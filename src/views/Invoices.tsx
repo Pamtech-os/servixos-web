@@ -67,6 +67,7 @@ import {
 } from '@/lib/charges';
 import { useMoney } from '@/hooks/use-money';
 import { useT } from '@/i18n/I18nProvider';
+import { useAccess } from '@/hooks/permissions/use-access';
 import { useStatusLabel } from '@/i18n/status';
 
 function getClientName(clientId: Invoice['clientId']): string {
@@ -96,6 +97,7 @@ const statusColor = (s: InvoiceStatus) => {
 const Invoices = () => {
   const money = useMoney();
   const t = useT();
+  const { canDeleteInvoices } = useAccess();
   const statusLabel = useStatusLabel();
   // Deep link /invoices?invoice=<number> (from a payment notification) finds that invoice.
   const [search, setSearch] = useState(() =>
@@ -445,7 +447,7 @@ const Invoices = () => {
                               <Send size={15} />
                             </Button>
                           )}
-                          {inv.status === 'pending' && (
+                          {inv.status === 'pending' && canDeleteInvoices && (
                             <Button
                               variant='ghost'
                               size='icon'
@@ -477,7 +479,7 @@ const Invoices = () => {
 
       {/* Delete modal */}
       <ConfirmModal
-        open={!!deleteTarget}
+        open={canDeleteInvoices && !!deleteTarget}
         onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
         title={t('invoices.deleteTitle')}
         description={t('invoices.deleteConfirm', { number: deleteTarget?.invoiceNumber ?? '' })}

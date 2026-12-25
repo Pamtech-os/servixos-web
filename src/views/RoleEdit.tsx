@@ -21,8 +21,10 @@ import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import {
   fixedPermissionState,
+  isRequiredView,
   splitPermission,
   withFixedPermissions,
+  withRequiredViews,
 } from '@/common/auth/permissions';
 import { useRole, usePermissions } from '@/hooks/queries/use-roles';
 import { useCreateRole, useUpdateRole } from '@/hooks/mutations/use-roles';
@@ -113,10 +115,10 @@ const RoleEdit = () => {
       setSelectedPermissions(
         existingRole.isOwnerRole
           ? [...existingRole.permissions]
-          : withFixedPermissions(existingRole.permissions)
+          : withRequiredViews(withFixedPermissions(existingRole.permissions), apiPermissions)
       );
     }
-  }, [existingRole]);
+  }, [existingRole, apiPermissions]);
 
   // Group API permissions by module segment (supports both "module:action" and "module.action")
   const permissionGroups = useMemo(() => {
@@ -155,10 +157,18 @@ const RoleEdit = () => {
   /** Fixed permissions (Dashboard on, Roles off) cannot be changed on a team role. */
   const isEditable = (perm: string) => fixedPermissionState(perm) === null;
 
+  /** Every change keeps the view that a selected create, edit or delete depends on. */
+  const updateSelection = (change: (prev: string[]) => string[]) =>
+    setSelectedPermissions((prev) => withRequiredViews(change(prev), apiPermissions));
+
+  /** A view stays on while a create, edit or delete of its module is selected. */
+  const isViewLocked = (perm: string) => isRequiredView(perm, selectedPermissions);
+
   const togglePermission = (perm: string) => {
     if (!isEditable(perm)) return;
+    if (selectedPermissions.includes(perm) && isViewLocked(perm)) return;
     setPermissionError('');
-    setSelectedPermissions((prev) =>
+    updateSelection((prev) =>
       prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm],
     );
   };
@@ -169,9 +179,9 @@ const RoleEdit = () => {
     setPermissionError('');
     const allSelected = editable.every((p) => selectedPermissions.includes(p));
     if (allSelected) {
-      setSelectedPermissions((prev) => prev.filter((p) => !editable.includes(p)));
+      updateSelection((prev) => prev.filter((p) => !editable.includes(p)));
     } else {
-      setSelectedPermissions((prev) => [...new Set([...prev, ...editable])]);
+      updateSelection((prev) => [...new Set([...prev, ...editable])]);
     }
   };
 
@@ -180,13 +190,13 @@ const RoleEdit = () => {
   const selectAllVisible = () => {
     if (editableVisible.length === 0) return;
     setPermissionError('');
-    setSelectedPermissions((prev) => [...new Set([...prev, ...editableVisible])]);
+    updateSelection((prev) => [...new Set([...prev, ...editableVisible])]);
   };
 
   const clearVisible = () => {
     if (editableVisible.length === 0) return;
     const s = new Set<string>(editableVisible);
-    setSelectedPermissions((prev) => prev.filter((p) => !s.has(p)));
+    updateSelection((prev) => prev.filter((p) => !s.has(p)));
   };
 
   const isSaving = createRole.isPending || updateRole.isPending;
@@ -456,7 +466,9 @@ const RoleEdit = () => {
                     {perms.map((perm) => {
                       const checked = selectedPermissions.includes(perm);
                       const fixed = isLocked ? null : fixedPermissionState(perm);
-                      const readOnly = isLocked || fixed !== null;
+                      const viewLocked =
+                        !isLocked && fixed === null && checked && isViewLocked(perm);
+                      const readOnly = isLocked || fixed !== null || viewLocked;
                       return (
                         <label
                           key={perm}
@@ -479,17 +491,24 @@ const RoleEdit = () => {
                                 {fixed ? t('roles.fixedAlwaysOn') : t('roles.fixedOwnerOnly')}
                               </span>
                             )}
+                            {viewLocked && (
+                              <span className='rounded-full border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground'>
+                                {t('roles.viewRequired')}
+                              </span>
+                            )}
                             <CircleToggle
                               checked={checked}
                               onChange={() => !readOnly && togglePermission(perm)}
                               size='sm'
-                              disabled={fixed !== null}
+                              disabled={fixed !== null || viewLocked}
                               label={
-                                fixed === null
-                                  ? undefined
-                                  : fixed
-                                    ? t('roles.fixedAlwaysOn')
-                                    : t('roles.fixedOwnerOnly')
+                                viewLocked
+                                  ? t('roles.viewRequired')
+                                  : fixed === null
+                                    ? undefined
+                                    : fixed
+                                      ? t('roles.fixedAlwaysOn')
+                                      : t('roles.fixedOwnerOnly')
                               }
                             />
                           </div>

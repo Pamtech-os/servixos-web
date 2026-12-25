@@ -78,6 +78,38 @@ export function fixedPermissionState(permission: string): boolean | null {
   return null;
 }
 
+// ─── View dependencies ───────────────────────────────────────────────────────
+// Mirrors the API: a role cannot create, edit or delete records it cannot see.
+
+/** The view permission an action depends on (`clients.delete` → `clients.view`); null for a view. */
+export function requiredViewPermission(permission: string): string | null {
+  const { module, action } = splitPermission(permission);
+  if (!module || !action || action === 'view') return null;
+  return `${module}.view`;
+}
+
+/** True when `permission` is a view that a selected action of its module depends on. O(n). */
+export function isRequiredView(permission: string, selected: readonly string[]): boolean {
+  return selected.some((p) => p !== permission && requiredViewPermission(p) === permission);
+}
+
+/**
+ * Adds the view each selected action depends on, when that view is one of `available`
+ * (some modules have none). Hash set for O(1) membership; O(n + m).
+ */
+export function withRequiredViews(
+  permissions: readonly string[],
+  available: readonly string[]
+): string[] {
+  const known = new Set(available);
+  const result = new Set(permissions);
+  for (const permission of permissions) {
+    const view = requiredViewPermission(permission);
+    if (view && known.has(view)) result.add(view);
+  }
+  return [...result];
+}
+
 /** A team role's permissions with the fixed ones applied, duplicates dropped. O(n). */
 export function withFixedPermissions(permissions: readonly string[]): string[] {
   const result = new Set<string>(ALWAYS_GRANTED_PERMISSIONS);
