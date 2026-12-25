@@ -32,6 +32,7 @@ import { getNotificationTarget } from '@/lib/notification-target';
 import type { NotificationView } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { useOnlineEmployees } from '@/hooks/queries/use-employees';
+import { useMe } from '@/hooks/queries/use-me';
 import { useI18n, useT } from '@/i18n/I18nProvider';
 import { useDateLocale } from '@/i18n/date-locale';
 
@@ -267,11 +268,17 @@ const AppHeader = () => {
   const initials = user
     ? `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase()
     : 'BO';
-  const userRoleLabel = isKnownRole(auth.userRole)
-    ? t(`common.roles.${auth.userRole}`)
-    : auth.userRole
-      ? toTitleCase(auth.userRole)
-      : t('common.user');
+  // A team member's assigned role (Manager, Technician…) comes from /auth/me, read fresh, so a
+  // change the owner makes shows here; the sign-in token only knows "owner" or "employee".
+  const { data: me } = useMe();
+  const assignedRole = auth.userRole === 'owner' ? null : me?.role?.name?.trim();
+  const userRoleLabel = assignedRole
+    ? assignedRole
+    : isKnownRole(auth.userRole)
+      ? t(`common.roles.${auth.userRole}`)
+      : auth.userRole
+        ? toTitleCase(auth.userRole)
+        : t('common.user');
   const clockStatusLabel =
     status === 'clocked_in'
       ? t('header.clockedIn')
