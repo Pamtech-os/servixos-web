@@ -49,11 +49,9 @@ export function useAccess() {
     canViewCommunications: true,
 
     // ── Write operations (for conditionally hiding action buttons) ────────────
-    canCreateClients: can('clients.create'),
     canEditClients: can('clients.edit'),
     canDeleteClients: can('clients.delete'),
     canEditRequests: can('requests.edit'),
-    canCreateJobs: can('jobs.create'),
     canDeleteJobs: can('jobs.delete'),
     canCreateInvoices: can('invoices.create'),
     canDeleteInvoices: can('invoices.delete'),
