@@ -16,6 +16,7 @@ export function useCreateContract() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'contract' },
     mutationFn: (input: CreateContractInput) => contracts.create(businessId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['contracts', businessId] });
@@ -49,6 +50,7 @@ export function useRedraftContract() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'contract' },
     mutationFn: async ({ contractId, jobId }: { contractId: string; jobId: string }) => {
       await contracts.update(businessId, contractId, { status: 'cancelled' });
       return jobs.generateContract(businessId, jobId);
@@ -67,6 +69,7 @@ export function useDeleteContract() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'deleting' },
     mutationFn: (id: string) => contracts.delete(businessId, id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['contracts', businessId] });
@@ -83,6 +86,7 @@ export function useSendJobContract() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'sending' },
     mutationFn: (jobId: string) => jobs.sendContract(businessId, jobId),
     onSuccess: (_result, jobId) => {
       void queryClient.invalidateQueries({ queryKey: ['contracts', businessId] });
@@ -96,6 +100,7 @@ export function useGetContractPdf() {
   const { businessId } = useBusinessAuth();
 
   return useMutation({
+    meta: { processing: 'pdf' },
     mutationFn: (id: string) => contracts.getPdf(businessId, id),
   });
 }

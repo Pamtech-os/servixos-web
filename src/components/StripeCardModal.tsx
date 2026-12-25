@@ -4,7 +4,12 @@ import { useI18n } from '@/i18n/I18nProvider';
 import { rich } from '@/i18n/rich';
 import { useState, useCallback, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { loadStripe, type StripeElementsOptions } from '@stripe/stripe-js';
+import {
+  loadStripe,
+  type PaymentIntentOrSetupIntentResult,
+  type PaymentIntentResult,
+  type StripeElementsOptions,
+} from '@stripe/stripe-js';
 import {
   Elements,
   CardNumberElement,
@@ -23,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { CreditCard, Lock, ArrowRight, Loader2, X } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { fromMinorUnits } from '@/lib/money';
+import { trackProcessing } from '@/common/state/processing';
 
 // ─── Stripe init ──────────────────────────────────────────────────────────────
 
@@ -133,9 +139,10 @@ const InnerForm = ({
             setIsPending(false);
             return;
           }
-          const { error: stripeErr, setupIntent } = await stripe.confirmCardSetup(clientSecret, {
-            payment_method: { card: cardNumber },
-          });
+          const { error: stripeErr, setupIntent } = await trackProcessing(
+            'card',
+            stripe.confirmCardSetup(clientSecret, { payment_method: { card: cardNumber } })
+          );
           if (stripeErr) {
             setError(stripeErr.message ?? t('card.setupFailed'));
           } else {
@@ -151,9 +158,14 @@ const InnerForm = ({
           // original (potentially expired) payment method.
           // Otherwise fall back to handleNextAction for valid-card-on-file charges
           // where the backend already attempted the charge.
-          const confirmResult = paymentMethodId
-            ? await stripe.confirmCardPayment(clientSecret, { payment_method: paymentMethodId })
-            : await stripe.handleNextAction({ clientSecret });
+          const confirmResult = await trackProcessing<
+            PaymentIntentResult | PaymentIntentOrSetupIntentResult
+          >(
+            'payment',
+            paymentMethodId
+              ? stripe.confirmCardPayment(clientSecret, { payment_method: paymentMethodId })
+              : stripe.handleNextAction({ clientSecret })
+          );
           const { error: stripeErr, paymentIntent } = confirmResult;
           if (stripeErr) {
             setError(stripeErr.message ?? t('card.paymentFailed'));

@@ -79,6 +79,7 @@ export function useApplySuggestion() {
   const queryKey = [AI_SUGGESTIONS_KEY, businessId];
 
   return useMutation({
+    meta: { processing: 'ai' },
     mutationFn: ({ id, draftValue }: { id: string; draftValue?: string }) =>
       aiSuggestions.apply(businessId, id, draftValue),
     onSuccess: (data, { id }) => {

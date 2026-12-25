@@ -37,6 +37,7 @@ export function useDeleteRole() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'deleting' },
     mutationFn: (id: string) => roles.delete(businessId, id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['roles', businessId] });

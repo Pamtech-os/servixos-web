@@ -43,6 +43,7 @@ export function useDeleteInvoice() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'deleting' },
     mutationFn: (id: string) => invoices.delete(businessId, id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['invoices', businessId] });
@@ -59,6 +60,7 @@ export function useSendInvoice() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'sending' },
     mutationFn: (id: string) => invoices.send(businessId, id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['invoices', businessId] });
@@ -71,6 +73,7 @@ export function useGetInvoicePdf() {
   const { businessId } = useBusinessAuth();
 
   return useMutation({
+    meta: { processing: 'pdf' },
     mutationFn: (id: string) => invoices.getPdf(businessId, id),
   });
 }

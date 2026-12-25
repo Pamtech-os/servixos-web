@@ -46,6 +46,7 @@ export function useDeleteShift() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'deleting' },
     mutationFn: (id: string) => schedules.delete(businessId, id),
     onSuccess: () => {
       invalidateScheduleQueries(queryClient, businessId);

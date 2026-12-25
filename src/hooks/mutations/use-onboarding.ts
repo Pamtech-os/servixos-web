@@ -92,6 +92,7 @@ export function useSetStartingPoint() {
 export function useImportWebsite() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { processing: 'importing' },
     mutationFn: (url: string) => onboardingWorkspace.importWebsite(url),
     // Seeding `pending` starts the session poll straight away.
     onSuccess: (websiteImport) =>
@@ -109,6 +110,7 @@ export function useImportWebsite() {
 
 export function useApproveSetup() {
   return useMutation({
+    meta: { processing: 'settingUp' },
     mutationFn: (input: ApproveSetupInput) => onboardingWorkspace.approve(input),
   });
 }

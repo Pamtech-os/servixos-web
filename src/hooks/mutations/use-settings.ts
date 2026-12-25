@@ -56,6 +56,7 @@ export function useDeleteAccountMutation() {
   const { businessId } = useBusinessAuth();
 
   return useMutation({
+    meta: { processing: 'deleting' },
     mutationFn: () => settings.deleteAccount(businessId),
   });
 }

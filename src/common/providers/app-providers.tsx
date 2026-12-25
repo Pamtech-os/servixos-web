@@ -14,6 +14,7 @@ import { I18nProvider } from '@/i18n/I18nProvider';
 import SubscriptionModals from '@/components/SubscriptionModals';
 import AiCreditsExhaustedHandler from '@/components/ai-credits/AiCreditsExhaustedHandler';
 import PlanLimitHandler from '@/components/plan-limits/PlanLimitHandler';
+import ProcessingOverlay from '@/components/ProcessingOverlay';
 
 export function AppProviders({ children }: PropsWithChildren) {
   return (
@@ -32,6 +33,7 @@ export function AppProviders({ children }: PropsWithChildren) {
                       <PlanLimitHandler />
                     </UpgradePlanProvider>
                     <Toaster closeButton />
+                    <ProcessingOverlay />
                   </UiProvider>
                 </ClockProvider>
               </SubscriptionProvider>
