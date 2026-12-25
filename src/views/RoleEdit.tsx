@@ -87,6 +87,9 @@ function CircleToggle({
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
+// One shared empty list, so effects that depend on the permissions don't rerun every render.
+const NO_PERMISSIONS: string[] = [];
+
 const RoleEdit = () => {
   const t = useT();
   const params = useParams<{ id: string }>();
@@ -95,7 +98,8 @@ const RoleEdit = () => {
   const isNew = id === 'new';
 
   const { data: existingRole, isLoading: isLoadingRole } = useRole(id);
-  const { data: apiPermissions = [], isLoading: isLoadingPermissions } = usePermissions();
+  const { data: apiPermissions = NO_PERMISSIONS, isLoading: isLoadingPermissions } =
+    usePermissions();
   const createRole = useCreateRole();
   const updateRole = useUpdateRole();
 
@@ -109,16 +113,19 @@ const RoleEdit = () => {
   const [permissionQuery, setPermissionQuery] = useState('');
 
   useEffect(() => {
-    if (existingRole) {
+    if (existingRole && !isLoadingPermissions) {
       setRoleName(existingRole.name);
       // The owner role keeps everything; team roles show the fixed permissions as they apply.
+      // Keys the app no longer offers (still stored on older roles) are dropped.
+      const offered = new Set(apiPermissions);
+      const stored = existingRole.permissions.filter((p) => offered.has(p));
       setSelectedPermissions(
         existingRole.isOwnerRole
-          ? [...existingRole.permissions]
-          : withRequiredViews(withFixedPermissions(existingRole.permissions), apiPermissions)
+          ? stored
+          : withRequiredViews(withFixedPermissions(stored), apiPermissions)
       );
     }
-  }, [existingRole, apiPermissions]);
+  }, [existingRole, apiPermissions, isLoadingPermissions]);
 
   // Group API permissions by module segment (supports both "module:action" and "module.action")
   const permissionGroups = useMemo(() => {
