@@ -19,7 +19,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/sonner';
 import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/common/network/http-client';
-import { splitPermission } from '@/common/auth/permissions';
+import {
+  fixedPermissionState,
+  splitPermission,
+  withFixedPermissions,
+} from '@/common/auth/permissions';
 import { useRole, usePermissions } from '@/hooks/queries/use-roles';
 import { useCreateRole, useUpdateRole } from '@/hooks/mutations/use-roles';
 
@@ -36,11 +40,15 @@ function CircleToggle({
   indeterminate,
   onChange,
   size = 'md',
+  disabled = false,
+  label,
 }: {
   checked: boolean;
   indeterminate?: boolean;
   onChange: () => void;
   size?: 'sm' | 'md';
+  disabled?: boolean;
+  label?: string;
 }) {
   const dim = size === 'sm' ? 'h-[18px] w-[18px]' : 'h-5 w-5';
   const iconSize = size === 'sm' ? 8 : 10;
@@ -52,13 +60,17 @@ function CircleToggle({
       type='button'
       role='checkbox'
       aria-checked={indeterminate ? 'mixed' : checked}
+      aria-label={label}
+      disabled={disabled}
       onClick={onChange}
       className={cn(
         'flex shrink-0 items-center justify-center rounded-full border-2 transition-all',
         dim,
         active
           ? 'border-primary bg-primary'
-          : 'border-muted-foreground/40 bg-transparent hover:border-primary/50',
+          : 'border-muted-foreground/40 bg-transparent',
+        !active && !disabled && 'hover:border-primary/50',
+        disabled && 'cursor-not-allowed opacity-50',
       )}
     >
       {checked && (
@@ -86,7 +98,10 @@ const RoleEdit = () => {
   const updateRole = useUpdateRole();
 
   const [roleName, setRoleName] = useState('');
-  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+  // A new team role starts with the permissions every role has.
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>(() =>
+    withFixedPermissions([])
+  );
   const [nameError, setNameError] = useState('');
   const [permissionError, setPermissionError] = useState('');
   const [permissionQuery, setPermissionQuery] = useState('');
@@ -94,7 +109,12 @@ const RoleEdit = () => {
   useEffect(() => {
     if (existingRole) {
       setRoleName(existingRole.name);
-      setSelectedPermissions([...existingRole.permissions]);
+      // The owner role keeps everything; team roles show the fixed permissions as they apply.
+      setSelectedPermissions(
+        existingRole.isOwnerRole
+          ? [...existingRole.permissions]
+          : withFixedPermissions(existingRole.permissions)
+      );
     }
   }, [existingRole]);
 
@@ -132,7 +152,11 @@ const RoleEdit = () => {
     [filteredGroups],
   );
 
+  /** Fixed permissions (Dashboard on, Roles off) cannot be changed on a team role. */
+  const isEditable = (perm: string) => fixedPermissionState(perm) === null;
+
   const togglePermission = (perm: string) => {
+    if (!isEditable(perm)) return;
     setPermissionError('');
     setSelectedPermissions((prev) =>
       prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm],
@@ -140,24 +164,28 @@ const RoleEdit = () => {
   };
 
   const toggleGroup = (groupPerms: string[]) => {
+    const editable = groupPerms.filter(isEditable);
+    if (editable.length === 0) return;
     setPermissionError('');
-    const allSelected = groupPerms.every((p) => selectedPermissions.includes(p));
+    const allSelected = editable.every((p) => selectedPermissions.includes(p));
     if (allSelected) {
-      setSelectedPermissions((prev) => prev.filter((p) => !groupPerms.includes(p)));
+      setSelectedPermissions((prev) => prev.filter((p) => !editable.includes(p)));
     } else {
-      setSelectedPermissions((prev) => [...new Set([...prev, ...groupPerms])]);
+      setSelectedPermissions((prev) => [...new Set([...prev, ...editable])]);
     }
   };
 
+  const editableVisible = visiblePermissions.filter(isEditable);
+
   const selectAllVisible = () => {
-    if (visiblePermissions.length === 0) return;
+    if (editableVisible.length === 0) return;
     setPermissionError('');
-    setSelectedPermissions((prev) => [...new Set([...prev, ...visiblePermissions])]);
+    setSelectedPermissions((prev) => [...new Set([...prev, ...editableVisible])]);
   };
 
   const clearVisible = () => {
-    if (visiblePermissions.length === 0) return;
-    const s = new Set<string>(visiblePermissions);
+    if (editableVisible.length === 0) return;
+    const s = new Set<string>(editableVisible);
     setSelectedPermissions((prev) => prev.filter((p) => !s.has(p)));
   };
 
@@ -361,7 +389,7 @@ const RoleEdit = () => {
             variant='outline'
             size='sm'
             onClick={selectAllVisible}
-            disabled={isLocked || visiblePermissions.length === 0}
+            disabled={isLocked || editableVisible.length === 0}
           >
             {t('roles.selectVisible')}
           </Button>
@@ -370,11 +398,13 @@ const RoleEdit = () => {
             variant='outline'
             size='sm'
             onClick={clearVisible}
-            disabled={isLocked || visiblePermissions.length === 0}
+            disabled={isLocked || editableVisible.length === 0}
           >
             {t('roles.clearVisible')}
           </Button>
         </div>
+
+        {!isLocked && <p className='text-xs text-muted-foreground'>{t('roles.fixedHint')}</p>}
 
         {permissionError && <p className='text-xs text-destructive'>{permissionError}</p>}
 
@@ -389,6 +419,7 @@ const RoleEdit = () => {
               const selectedCount = perms.filter((p) => selectedPermissions.includes(p)).length;
               const allChecked = selectedCount === perms.length;
               const someChecked = selectedCount > 0 && !allChecked;
+              const groupFixed = !isLocked && !perms.some(isEditable);
 
               return (
                 <motion.div
@@ -415,6 +446,7 @@ const RoleEdit = () => {
                         indeterminate={someChecked}
                         onChange={() => !isLocked && toggleGroup(perms)}
                         size='md'
+                        disabled={groupFixed}
                       />
                     </div>
                   </div>
@@ -423,14 +455,16 @@ const RoleEdit = () => {
                   <div className='divide-y divide-border/60'>
                     {perms.map((perm) => {
                       const checked = selectedPermissions.includes(perm);
+                      const fixed = isLocked ? null : fixedPermissionState(perm);
+                      const readOnly = isLocked || fixed !== null;
                       return (
                         <label
                           key={perm}
                           className={cn(
                             'flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 transition-colors',
-                            !isLocked && 'hover:bg-muted/40',
-                            isLocked && 'cursor-default opacity-60',
-                            checked && !isLocked && 'bg-primary/5',
+                            !readOnly && 'hover:bg-muted/40',
+                            readOnly && 'cursor-default opacity-60',
+                            checked && !readOnly && 'bg-primary/5',
                           )}
                         >
                           <div className='min-w-0'>
@@ -439,11 +473,26 @@ const RoleEdit = () => {
                               {permissionLabel(perm, t)}
                             </p>
                           </div>
-                          <CircleToggle
-                            checked={checked}
-                            onChange={() => !isLocked && togglePermission(perm)}
-                            size='sm'
-                          />
+                          <div className='flex shrink-0 items-center gap-2'>
+                            {fixed !== null && (
+                              <span className='rounded-full border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground'>
+                                {fixed ? t('roles.fixedAlwaysOn') : t('roles.fixedOwnerOnly')}
+                              </span>
+                            )}
+                            <CircleToggle
+                              checked={checked}
+                              onChange={() => !readOnly && togglePermission(perm)}
+                              size='sm'
+                              disabled={fixed !== null}
+                              label={
+                                fixed === null
+                                  ? undefined
+                                  : fixed
+                                    ? t('roles.fixedAlwaysOn')
+                                    : t('roles.fixedOwnerOnly')
+                              }
+                            />
+                          </div>
                         </label>
                       );
                     })}
