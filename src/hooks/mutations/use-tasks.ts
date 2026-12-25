@@ -158,12 +158,13 @@ export function useAddComment() {
         }
       );
 
-      // Prepend to activity feed (newest first)
+      // Append to the activity feed: the API returns it oldest → newest, so the
+      // new comment sits where it will stay once the server confirms it.
       queryClient.setQueriesData<ActivityListCache>(
         { queryKey: ['task-activities', businessId, id] },
         (old) => {
           if (!old) return old;
-          return { ...old, data: [optimisticActivity, ...old.data] };
+          return { ...old, data: [...old.data, optimisticActivity] };
         }
       );
 
