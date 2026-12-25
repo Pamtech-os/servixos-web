@@ -73,18 +73,14 @@ interface ContractReviewTarget {
 /**
  * The step that bills a job for the first time (drafting its contract, or its invoice on plans
  * without contracts) asks for tax, discount and delivery first: they are fixed from then on.
+ * The server decides which step that is; after a signed contract the agreed money is used as is.
  */
-const needsChargesFirst = (suggestion: Suggestion): boolean => {
-  const { jobId, contractId, invoiceId } = suggestion.references ?? {};
-  return (
-    suggestion.category === 'job_workflow' &&
-    suggestion.action === 'execute' &&
-    suggestion.status === 'pending_review' &&
-    !!jobId &&
-    !contractId &&
-    !invoiceId
-  );
-};
+const needsChargesFirst = (suggestion: Suggestion): boolean =>
+  suggestion.chargesFirst === true &&
+  suggestion.category === 'job_workflow' &&
+  suggestion.action === 'execute' &&
+  suggestion.status === 'pending_review' &&
+  !!suggestion.references?.jobId;
 
 interface ApplyOptions {
   successMessage?: string;
