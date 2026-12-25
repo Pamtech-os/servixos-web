@@ -59,3 +59,30 @@ export function permissionMatches(granted: string, required: string): boolean {
 export function hasPermission(granted: string[], required: string): boolean {
   return granted.some((permission) => permissionMatches(permission, required));
 }
+
+// ─── Fixed permissions on team roles ─────────────────────────────────────────
+// Mirrors the API, which applies the same rule on every save and every request.
+
+/** On for every team role: everyone sees the Dashboard. Hash set for O(1) lookup. */
+export const ALWAYS_GRANTED_PERMISSIONS: ReadonlySet<string> = new Set(['dashboard.view']);
+
+/** Never on a team role: managing roles stays with the owner. */
+export function isNeverGrantedPermission(permission: string): boolean {
+  return splitPermission(permission).module === 'roles';
+}
+
+/** True when fixed on, false when fixed off, null when the owner may choose. */
+export function fixedPermissionState(permission: string): boolean | null {
+  if (ALWAYS_GRANTED_PERMISSIONS.has(normalize(permission))) return true;
+  if (isNeverGrantedPermission(permission)) return false;
+  return null;
+}
+
+/** A team role's permissions with the fixed ones applied, duplicates dropped. O(n). */
+export function withFixedPermissions(permissions: readonly string[]): string[] {
+  const result = new Set<string>(ALWAYS_GRANTED_PERMISSIONS);
+  for (const permission of permissions) {
+    if (!isNeverGrantedPermission(permission)) result.add(permission);
+  }
+  return [...result];
+}
