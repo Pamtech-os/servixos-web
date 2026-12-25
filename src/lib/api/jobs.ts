@@ -1,4 +1,5 @@
 import { protectedGet, protectedRequest } from './core';
+import type { ChargeDiscount, ChargesInput, TaxLine } from './invoices';
 import type { PaginationMeta } from '@/lib/pagination';
 
 // ─── Job types ────────────────────────────────────────────────────────────────
@@ -14,7 +15,14 @@ export interface Job {
   description?: string;
   scheduledDate: string;
   location?: string;
+  /** The service price, before discount, delivery and taxes. */
   price?: number;
+  /** Absent on jobs made before charges existed, until charges are sent. */
+  charges?: JobCharges;
+  /** Price − discount + delivery + taxes. Absent without a price. */
+  totalAmount?: number;
+  /** Absent means the business default. */
+  minUpfrontPercent?: number;
   notes?: string;
   status: JobStatus;
   startedAt?: string;
@@ -22,6 +30,13 @@ export interface Job {
   timezone: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface JobCharges {
+  discount?: ChargeDiscount | null;
+  deliveryFee: number;
+  taxOnDelivery: boolean;
+  taxes: TaxLine[];
 }
 
 export interface JobsQuery {
@@ -40,8 +55,12 @@ export interface CreateJobInput {
   location?: string;
   price?: number;
   notes?: string;
+  /** Omitted taxes start as the owner's defaults. */
+  charges?: ChargesInput;
+  minUpfrontPercent?: number;
 }
 
+/** Refused with PRICE_LOCKED_BY_CONTRACT once the contract is sent or signed. */
 export interface UpdateJobInput {
   title?: string;
   description?: string;
@@ -49,6 +68,8 @@ export interface UpdateJobInput {
   location?: string;
   price?: number;
   notes?: string;
+  charges?: ChargesInput;
+  minUpfrontPercent?: number;
 }
 
 export interface BulkDeleteResult {
@@ -87,10 +108,21 @@ export interface Contract {
 }
 
 export interface ContractTerms {
-  /** Null while the job has no price, as are the amounts. */
+  /** The service price before charges. Null while the job has no price, as are the amounts. */
   price: number | null;
+  discount?: ChargeDiscount | null;
+  discountAmount?: number;
+  deliveryFee?: number;
+  taxOnDelivery?: boolean;
+  taxes?: TaxLine[];
+  taxAmount?: number;
+  /** What the client pays in all; absent on older contracts, where it equals `price`. */
+  total?: number | null;
+  /** The least share of the total paid before work starts (the client may pay more). */
   depositPercent: number;
+  /** The least first payment. */
   depositAmount: number | null;
+  /** The most that can be left for after the work. */
   balanceAmount: number | null;
   currency: string;
 }
@@ -122,7 +154,7 @@ export interface UpdateContractInput {
   signedAt?: string;
   /** Draft only. */
   html?: string;
-  /** Draft only: a whole number from 0 to 100; 0 means no deposit. */
+  /** Draft only: the least upfront share, a whole number from the platform floor to 100. */
   depositPercent?: number;
 }
 

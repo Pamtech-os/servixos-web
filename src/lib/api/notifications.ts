@@ -10,6 +10,7 @@ export type NotificationType =
   | 'conference_call_started'
   | 'support_ticket_resolved'
   | 'online_payment_received'
+  | 'online_payment_disputed'
   | 'ai_credits_low'
   | 'ai_credits_exhausted'
   | 'review_received'
@@ -38,9 +39,9 @@ export interface NotificationView {
     ticketId?: string | null;
     /** e.g. "T-1001". Set on `support_ticket_resolved`; null for other types. */
     ticketNumber?: string | null;
-    /** Set on `online_payment_received`; null for other types. Older payloads omit it. */
+    /** Set on `online_payment_received` / `online_payment_disputed`. Older payloads omit it. */
     invoiceId?: string | null;
-    /** e.g. "INV-0042". Set on `online_payment_received`; null for other types. */
+    /** e.g. "INV-0042". Set on `online_payment_received` / `online_payment_disputed`. */
     invoiceNumber?: string | null;
     /** 80 or 100 on `ai_credits_low` / `ai_credits_exhausted`; null for other types. */
     percentUsed?: number | null;

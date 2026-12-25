@@ -1,9 +1,15 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { invoices, type CreateInvoiceInput, type UpdateInvoiceInput } from '@/lib/api-client';
+import {
+  invoices,
+  type CreateInvoiceInput,
+  type UpdateInvoiceInput,
+  type UpdateInvoiceSetupInput,
+} from '@/lib/api-client';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
 import { trackedSuggestionsKey } from '@/hooks/queries/use-ai-suggestions';
+import { INVOICE_SETUP_KEY } from '@/hooks/queries/use-invoices';
 
 export function useCreateInvoice() {
   const { businessId } = useBusinessAuth();
@@ -66,5 +72,18 @@ export function useGetInvoicePdf() {
 
   return useMutation({
     mutationFn: (id: string) => invoices.getPdf(businessId, id),
+  });
+}
+
+/** Owner only. The response is the full setup, so the cache is replaced, not refetched. */
+export function useUpdateInvoiceSetup() {
+  const { businessId } = useBusinessAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: UpdateInvoiceSetupInput) => invoices.updateSetup(businessId, input),
+    onSuccess: (setup) => {
+      queryClient.setQueryData([INVOICE_SETUP_KEY, businessId], setup);
+    },
   });
 }

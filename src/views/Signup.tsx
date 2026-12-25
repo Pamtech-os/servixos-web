@@ -1,7 +1,7 @@
 'use client';
 
 import { useI18n, type useT } from '@/i18n/I18nProvider';
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -34,11 +34,8 @@ import {
 import { toast } from '@/components/ui/sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCreateAccount, useSetPin } from '@/hooks/mutations/use-onboarding';
-import {
-  LAUNCH_COUNTRIES,
-  onboarding,
-  type LaunchCountry,
-} from '@/lib/api-client';
+import { useSignupCountries } from '@/hooks/queries/use-countries';
+import { onboarding } from '@/lib/api-client';
 import { pathForOnboardingStep, pendingPin } from '@/lib/onboarding-route';
 import { isValidPersonName, sanitizePersonName } from '@/lib/person-name';
 import { normalizeReferralCode, referralCodeStore } from '@/lib/referral-code-store';
@@ -51,21 +48,13 @@ import PhoneInput, {
   emptyPhone,
   getDefaultCountry,
   phoneError as getPhoneError,
+  toFlag,
 } from '@/components/PhoneInput';
-import type { PhoneValue } from '@/components/PhoneInput';
+import type { CountryCode, PhoneValue } from '@/components/PhoneInput';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const ONBOARDING_KEY = 'servixos-onboarding';
-
-const COUNTRY_FLAGS: Record<LaunchCountry, string> = {
-  NG: '🇳🇬',
-  GH: '🇬🇭',
-  GB: '🇬🇧',
-  US: '🇺🇸',
-  CA: '🇨🇦',
-  OM: '🇴🇲',
-};
 
 // The whole journey, so users see where account creation sits.
 const PHASES = ['signup.phaseAccount', 'signup.phaseSetup', 'signup.phaseTrial'] as const;
@@ -149,9 +138,6 @@ const clearProgress = () => {
   } catch {}
 };
 
-const isLaunchCountry = (code: string): code is LaunchCountry =>
-  (LAUNCH_COUNTRIES as readonly string[]).includes(code);
-
 const shuffleArray = (arr: number[]) => {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -184,7 +170,20 @@ const Signup = () => {
     password: '',
     confirmPassword: '',
   });
-  const [country, setCountry] = useState<LaunchCountry>('US');
+  const countriesQuery = useSignupCountries();
+  // The server's list, re-sorted by the name in the app language. O(n log n) over ~40 items.
+  const signupCountries = useMemo(
+    () =>
+      (countriesQuery.data ?? [])
+        .map((c) => ({ code: c.code as CountryCode, name: countryNames.of(c.code) ?? c.name }))
+        .sort((a, b) => a.name.localeCompare(b.name, language)),
+    [countriesQuery.data, countryNames, language]
+  );
+  const signupCodes = useMemo(() => signupCountries.map((c) => c.code), [signupCountries]);
+  // Hash set: O(1) membership checks for the selected and detected country.
+  const signupCodeSet = useMemo(() => new Set<string>(signupCodes), [signupCodes]);
+  const countryInitialised = useRef(false);
+  const [country, setCountry] = useState<CountryCode>('US');
   const [phone, setPhone] = useState<PhoneValue>(() => emptyPhone('US'));
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -222,11 +221,17 @@ const Signup = () => {
   }, []);
 
   useEffect(() => {
+    if (!signupCodes.length || countryInitialised.current) return;
+    countryInitialised.current = true;
     const detected = getDefaultCountry();
-    const initial: LaunchCountry = isLaunchCountry(detected) ? detected : 'US';
+    const initial = signupCodeSet.has(detected)
+      ? detected
+      : signupCodeSet.has('US')
+        ? 'US'
+        : signupCodes[0];
     setCountry(initial);
     setPhone((p) => ({ ...p, country: initial }));
-  }, []);
+  }, [signupCodes, signupCodeSet]);
 
   // Runs once auth has hydrated: a signed-in owner resumes from the status endpoint,
   // anyone else from the locally saved pre-verification progress.
@@ -382,15 +387,20 @@ const Signup = () => {
   };
 
   const handleCountryChange = (value: string) => {
-    if (!isLaunchCountry(value)) return;
-    setCountry(value);
+    if (!signupCodeSet.has(value)) return;
+    const code = value as CountryCode;
+    setCountry(code);
     // Follow the business country until the user has started typing a number.
-    if (!phone.nationalNumber) setPhone(emptyPhone(value));
+    if (!phone.nationalNumber) setPhone(emptyPhone(code));
   };
 
   const handleRegistrationNext = async () => {
     if (!canSubmitRegistration) {
       setTouched(Object.fromEntries(ALL_REG_FIELDS.map((f) => [f, true])));
+      return;
+    }
+    if (!signupCodeSet.has(country)) {
+      toast.error(t('signup.countriesFailed'));
       return;
     }
 
@@ -491,19 +501,36 @@ const Signup = () => {
         <Label htmlFor='country' className='flex items-center gap-1.5 text-xs'>
           <Globe2 size={12} /> {t('signup.country')}
         </Label>
-        <Select value={country} onValueChange={handleCountryChange}>
+        <Select
+          value={signupCodeSet.has(country) ? country : undefined}
+          onValueChange={handleCountryChange}
+          disabled={!signupCountries.length}
+        >
           <SelectTrigger id='country'>
-            <SelectValue />
+            <SelectValue
+              placeholder={
+                countriesQuery.isError ? t('signup.countriesFailed') : t('signup.countriesLoading')
+              }
+            />
           </SelectTrigger>
           <SelectContent>
-            {LAUNCH_COUNTRIES.map((code) => (
+            {signupCountries.map(({ code, name }) => (
               <SelectItem key={code} value={code}>
-                <span className='me-2'>{COUNTRY_FLAGS[code]}</span>
-                {countryNames.of(code) ?? code}
+                <span className='me-2'>{toFlag(code)}</span>
+                {name}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
+        {countriesQuery.isError && (
+          <button
+            type='button'
+            className='text-[10px] font-medium text-primary underline-offset-2 hover:underline'
+            onClick={() => void countriesQuery.refetch()}
+          >
+            {t('signup.countriesRetry')}
+          </button>
+        )}
       </div>
 
       <div className='space-y-1.5'>
@@ -519,7 +546,7 @@ const Signup = () => {
           <PhoneInput
             id='phone'
             value={phone}
-            allowedCountries={LAUNCH_COUNTRIES}
+            allowedCountries={signupCodes}
             onChange={setPhone}
             error={regError('phone')}
           />

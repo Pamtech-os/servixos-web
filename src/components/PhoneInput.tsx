@@ -32,7 +32,7 @@ interface Country {
 
 // ─── Helpers (module-level, computed once) ───────────────────────────────────
 
-const toFlag = (code: string) =>
+export const toFlag = (code: string) =>
   [...code.toUpperCase()].map((c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join('');
 
 let _displayNames: Intl.DisplayNames | null = null;
@@ -240,12 +240,18 @@ const PhoneInput = ({
     const byCode = new Map(localized.map((c) => [c.code, c]));
     return POPULAR.map((code) => byCode.get(code)).filter((c): c is Country => Boolean(c));
   }, [localized]);
-  const countries = useMemo(
-    () =>
-      allowedCountries ? localized.filter((c) => allowedCountries.includes(c.code)) : localized,
-    [allowedCountries, localized]
-  );
-  const selected = countries.find((c) => c.code === value.country) ?? countries[0];
+  // Hash set so filtering is O(n), not O(n·m).
+  const countries = useMemo(() => {
+    if (!allowedCountries) return localized;
+    const allowed = new Set<string>(allowedCountries);
+    return localized.filter((c) => allowed.has(c.code));
+  }, [allowedCountries, localized]);
+  // An allow-list still loading is empty: show the current country until it arrives.
+  const selected =
+    countries.find((c) => c.code === value.country) ??
+    countries[0] ??
+    localized.find((c) => c.code === value.country) ??
+    localized[0];
 
   // Auto-focus search when dropdown opens
   useEffect(() => {

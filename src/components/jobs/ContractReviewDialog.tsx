@@ -26,6 +26,7 @@ import {
   useRedraftContract,
   useUpdateContract,
 } from '@/hooks/mutations/use-contracts';
+import { useInvoiceSetup } from '@/hooks/queries/use-invoices';
 import { useContract } from '@/hooks/queries/use-contracts';
 import { useAccess } from '@/hooks/permissions/use-access';
 import { useFeatureUpgrade } from '@/hooks/use-feature-upgrade';
@@ -48,21 +49,26 @@ interface ContractReviewDialogProps {
   onRedrafted?: (contractId: string) => void;
 }
 
-const parsePercent = (value: string): number | null => {
+const parsePercent = (value: string, floor: number): number | null => {
   if (!/^\d{1,3}$/.test(value.trim())) return null;
   const n = Number(value);
-  return n <= 100 ? n : null;
+  return n >= floor && n <= 100 ? n : null;
 };
 
-/** The deposit of a draft: owners set the percent; the server re-renders the payment terms. */
+/**
+ * The least upfront share of a draft (the client may pay more): owners set the percent, never
+ * below the platform floor; the server re-renders the payment terms.
+ */
 function DepositEditor({ contract, canEdit }: { contract: Contract; canEdit: boolean }) {
   const t = useT();
   const money = useMoney();
   const update = useUpdateContract();
+  const { data: setup } = useInvoiceSetup({ enabled: canEdit });
+  const floor = setup?.minUpfrontFloorPercent ?? 0;
   const saved = contract.terms?.depositPercent;
   // Re-seeded when the saved value changes (key on the caller), so edits start from it.
   const [value, setValue] = useState(saved != null ? String(saved) : '');
-  const percent = parsePercent(value);
+  const percent = parsePercent(value, floor);
   const dirty = percent != null && percent !== saved;
 
   if (saved == null) return null;
@@ -73,7 +79,7 @@ function DepositEditor({ contract, canEdit }: { contract: Contract; canEdit: boo
       { id: contract._id, input: { depositPercent: percent } },
       {
         onError: (err) =>
-          toast.error(t('contract.depositFailed'), { description: getApiErrorMessage(err) }),
+          toast.error(t('charges.upfrontFailed'), { description: getApiErrorMessage(err) }),
       }
     );
   };
@@ -82,7 +88,7 @@ function DepositEditor({ contract, canEdit }: { contract: Contract; canEdit: boo
 
   return (
     <div className='space-y-1.5 rounded-lg border p-3'>
-      <Label htmlFor='contract-deposit'>{t('contract.depositPercent')}</Label>
+      <Label htmlFor='contract-deposit'>{t('charges.upfrontPercent')}</Label>
       <div className='flex flex-wrap items-center gap-2'>
         <div className='relative w-24'>
           <Input
@@ -107,9 +113,9 @@ function DepositEditor({ contract, canEdit }: { contract: Contract; canEdit: boo
         )}
         <span className='text-xs text-muted-foreground'>
           {saved === 0
-            ? t('contract.noDeposit')
+            ? t('charges.noUpfront')
             : depositAmount != null && balanceAmount != null
-              ? t('contract.depositSplit', {
+              ? t('charges.upfrontSplit', {
                   deposit: money.format(depositAmount),
                   balance: money.format(balanceAmount),
                 })
@@ -117,7 +123,7 @@ function DepositEditor({ contract, canEdit }: { contract: Contract; canEdit: boo
         </span>
       </div>
       {value !== '' && percent == null && (
-        <p className='text-xs text-destructive'>{t('contract.depositInvalid')}</p>
+        <p className='text-xs text-destructive'>{t('charges.upfrontInvalid', { floor })}</p>
       )}
     </div>
   );

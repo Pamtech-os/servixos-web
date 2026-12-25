@@ -12,6 +12,7 @@ import {
   Gauge,
   LifeBuoy,
   PartyPopper,
+  ShieldAlert,
   Sparkles,
   Star,
   Video,
@@ -206,6 +207,7 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
   const isCreditsLow = notification.type === 'ai_credits_low';
   const isCreditsOut = notification.type === 'ai_credits_exhausted';
   const isReview = notification.type === 'review_received';
+  const isDisputed = notification.type === 'online_payment_disputed';
   const Icon =
     notification.type === 'contract_signed'
       ? FileSignature
@@ -221,7 +223,9 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
                 ? Battery
                 : isReview
                   ? Star
-                  : Bell;
+                  : isDisputed
+                    ? ShieldAlert
+                    : Bell;
 
   return (
     <div
@@ -236,7 +240,7 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
             : isCreditsLow || isReview
               ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-              : isCreditsOut
+              : isCreditsOut || isDisputed
                 ? 'bg-destructive/10 text-destructive'
                 : 'bg-primary/10 text-primary'
         )}

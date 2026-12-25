@@ -91,7 +91,10 @@ export function useNotificationsSocket(onNotification: (notification: Notificati
         } else if (notification.type === 'support_ticket_resolved') {
           // The list and an open ticket dialog should show the new status.
           void queryClient.invalidateQueries({ queryKey: ['support-tickets', businessId] });
-        } else if (notification.type === 'online_payment_received') {
+        } else if (
+          notification.type === 'online_payment_received' ||
+          notification.type === 'online_payment_disputed'
+        ) {
           void queryClient.invalidateQueries({ queryKey: ['payments', businessId] });
           void queryClient.invalidateQueries({ queryKey: ['invoices', businessId] });
         } else if (notification.type === 'review_received') {

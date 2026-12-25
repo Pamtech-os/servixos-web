@@ -23,6 +23,12 @@ export interface Payment {
   status: PaymentStatus;
   /** `online` payments came through Stripe and can't be deleted. */
   source?: PaymentSource;
+  /** Given back through Stripe, in major units; refunds happen in Stripe, not here. */
+  refundedAmount?: number;
+  /** Taken back after a lost chargeback, in major units. */
+  disputeLostAmount?: number;
+  /** Absent when never disputed. */
+  disputeStatus?: 'open' | 'won' | 'lost';
   notes?: string;
   timezone: string;
   createdAt: string;

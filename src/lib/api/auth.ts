@@ -72,14 +72,12 @@ export interface BusinessCategory {
 
 // ─── Onboarding input types ───────────────────────────────────────────────────
 
-export const LAUNCH_COUNTRIES = ['NG', 'GH', 'GB', 'US', 'CA', 'OM'] as const;
-export type LaunchCountry = (typeof LAUNCH_COUNTRIES)[number];
-
 export interface CreateAccountInput {
   firstName: string;
   lastName: string;
   email: string;
-  country: LaunchCountry;
+  /** A code from GET /countries; NG, GH and OM are closed to new businesses. */
+  country: string;
   phone: string;
   password: string;
   confirmPassword: string;
@@ -103,7 +101,7 @@ export interface OnboardingStatus {
   nextStep: OnboardingNextStep;
   firstName: string;
   email: string;
-  country: LaunchCountry;
+  country: string;
   hasPin: boolean;
   businessId: string | null;
 }

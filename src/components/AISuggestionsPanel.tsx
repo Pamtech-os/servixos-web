@@ -21,6 +21,7 @@ import ReviewSuggestionDialog, {
   SuggestionCategoryPill,
 } from '@/components/ReviewSuggestionDialog';
 import ContractReviewDialog from '@/components/jobs/ContractReviewDialog';
+import JobChargesDialog from '@/components/jobs/JobChargesDialog';
 import DismissSuggestionDialog from '@/components/DismissSuggestionDialog';
 import SuggestionEducationSection from '@/components/learning/SuggestionEducationSection';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -35,6 +36,7 @@ import {
   RequestTimeoutError,
 } from '@/common/network/http-client';
 import { useAiSuggestions, useTrackedSuggestions } from '@/hooks/queries/use-ai-suggestions';
+import { useJob } from '@/hooks/queries/use-jobs';
 import { useApplySuggestion, useDismissSuggestion } from '@/hooks/mutations/use-ai-suggestions';
 import { useSendJobContract } from '@/hooks/mutations/use-contracts';
 import { useGetInvoicePdf } from '@/hooks/mutations/use-invoices';
@@ -67,6 +69,22 @@ interface ContractReviewTarget {
   suggestionId: string | null;
   jobId: string | null;
 }
+
+/**
+ * The step that bills a job for the first time (drafting its contract, or its invoice on plans
+ * without contracts) asks for tax, discount and delivery first: they are fixed from then on.
+ */
+const needsChargesFirst = (suggestion: Suggestion): boolean => {
+  const { jobId, contractId, invoiceId } = suggestion.references ?? {};
+  return (
+    suggestion.category === 'job_workflow' &&
+    suggestion.action === 'execute' &&
+    suggestion.status === 'pending_review' &&
+    !!jobId &&
+    !contractId &&
+    !invoiceId
+  );
+};
 
 interface ApplyOptions {
   successMessage?: string;
@@ -153,7 +171,7 @@ const AISuggestionsPanel = () => {
   const t = useT();
   const { isAiSuggestionsOpen: isOpen, reviewSuggestionId } = useUiState();
   const { setAiSuggestionsOpen, setReviewSuggestionId, openLearn } = useUiActions();
-  const { data, isLoading, isError } = useAiSuggestions();
+  const { data, isLoading, isError, refetch: refetchSuggestions } = useAiSuggestions();
   const { data: trackedData } = useTrackedSuggestions(isOpen);
   const applySuggestion = useApplySuggestion();
   const dismissSuggestion = useDismissSuggestion();
@@ -161,6 +179,8 @@ const AISuggestionsPanel = () => {
   const getInvoicePdf = useGetInvoicePdf();
   const [reviewing, setReviewing] = useState<Suggestion | null>(null);
   const [contractReview, setContractReview] = useState<ContractReviewTarget | null>(null);
+  const [chargesFor, setChargesFor] = useState<Suggestion | null>(null);
+  const chargesJobQuery = useJob(chargesFor?.references?.jobId ?? '');
   const [dismissing, setDismissing] = useState<Suggestion | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
@@ -195,9 +215,34 @@ const AISuggestionsPanel = () => {
       setContractReview({ contractId, suggestionId: suggestion.id, jobId });
       return;
     }
+    if (needsChargesFirst(suggestion)) {
+      setChargesFor(suggestion);
+      return;
+    }
     setDraftError(null);
     setReviewing(suggestion);
   }, []);
+
+  // Without the job the charges can't be shown; the step itself can still go ahead.
+  useEffect(() => {
+    if (!chargesFor || !chargesJobQuery.isError) return;
+    setChargesFor(null);
+    setDraftError(null);
+    setReviewing(chargesFor);
+  }, [chargesFor, chargesJobQuery.isError]);
+
+  /** The charges changed the card's totals, so the review opens on the refreshed card. */
+  const continueAfterCharges = async (suggestion: Suggestion) => {
+    setChargesFor(null);
+    const { data: fresh } = await refetchSuggestions();
+    const card = fresh?.suggestions.find((s) => s.id === suggestion.id);
+    if (card && OPEN_STATUSES.has(card.status ?? 'pending_review')) {
+      setDraftError(null);
+      setReviewing(card);
+    } else if (!card) {
+      toast.info('This step is already done or no longer needed.');
+    }
+  };
 
   // Review requests from elsewhere (e.g. the priorities card) open the same dialog.
   useEffect(() => {
@@ -634,6 +679,14 @@ const AISuggestionsPanel = () => {
         onDraftChange={() => setDraftError(null)}
         onOpenChange={(open) => !open && setReviewing(null)}
         onExecute={handleExecute}
+      />
+
+      <JobChargesDialog
+        open={!!chargesFor}
+        onOpenChange={(open) => !open && setChargesFor(null)}
+        job={chargesJobQuery.data ?? null}
+        mode='beforeBilling'
+        onSaved={() => chargesFor && void continueAfterCharges(chargesFor)}
       />
 
       <ContractReviewDialog
