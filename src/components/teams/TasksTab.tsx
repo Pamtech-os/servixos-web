@@ -212,6 +212,13 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
   const allTasks = tasksData?.data ?? [];
   const allEmployees = employeesData?.data ?? [];
   const activities = activitiesData?.data ?? [];
+  const activityEndRef = useRef<HTMLDivElement>(null);
+  const lastActivityId = activities[activities.length - 1]?._id;
+
+  // The feed reads oldest → newest: keep the latest entry (e.g. a just-sent comment) in view.
+  useEffect(() => {
+    activityEndRef.current?.scrollIntoView({ block: 'end' });
+  }, [lastActivityId, selectedTaskId]);
 
   const employeeMap = new Map(allEmployees.map((e) => [e._id, e.fullName]));
   const selectedTask = selectedTaskId
@@ -1100,6 +1107,7 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
                           </div>
                         ))
                       )}
+                      <div ref={activityEndRef} />
                     </div>
                   </ScrollArea>
 
