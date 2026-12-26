@@ -52,6 +52,8 @@ const statusColors: Record<string, string> = {
 
 // Mounted only while the Messages tab is active (Radix unmounts inactive TabsContent),
 // so the chat socket connects/disconnects along with tab visibility.
+const CLIENT_TABS = ['jobs', 'invoices', 'files', 'contracts', 'messages'];
+
 function ClientMessagesPanel({ clientId, clientName }: { clientId: string; clientName: string }) {
   const {
     chatMessages,
@@ -91,6 +93,12 @@ const ClientDetail = () => {
   const t = useT();
   const statusLabel = useStatusLabel();
   const params = useParams<{ id: string }>();
+  // Deep links such as /clients/<id>?tab=messages (from a new-message notification).
+  const [initialTab] = useState(() => {
+    if (typeof window === 'undefined') return 'jobs';
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    return tab && CLIENT_TABS.includes(tab) ? tab : 'jobs';
+  });
   const id = typeof params?.id === 'string' ? params.id : '';
   const router = useRouter();
 
@@ -323,7 +331,7 @@ const ClientDetail = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
       >
-        <Tabs defaultValue='jobs'>
+        <Tabs defaultValue={initialTab}>
           <TabsList className='w-full flex-wrap justify-start'>
             <TabsTrigger value='jobs'>{t('clientDetail.jobs')}</TabsTrigger>
             <TabsTrigger value='invoices'>{t('clientDetail.invoices')}</TabsTrigger>

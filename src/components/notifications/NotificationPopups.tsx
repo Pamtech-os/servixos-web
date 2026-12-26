@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Battery,
@@ -11,6 +11,7 @@ import {
   FileSignature,
   Gauge,
   LifeBuoy,
+  MessageSquare,
   PartyPopper,
   ShieldAlert,
   Sparkles,
@@ -24,12 +25,21 @@ import { useNotificationsSocket } from '@/hooks/use-notifications-socket';
 import { useMarkNotificationRead } from '@/hooks/mutations/use-notifications';
 import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
 import { getNotificationTarget } from '@/lib/notification-target';
-import type { NotificationView } from '@/lib/api-client';
+import type { NotificationView, TeamMessage } from '@/lib/api-client';
+import { isChatOpen } from '@/lib/active-chat';
+import { showBrowserNotification } from '@/lib/browser-notifications';
+import { useAuth } from '@/contexts/AuthContext';
+import { useT } from '@/i18n/I18nProvider';
 import { cn } from '@/lib/utils';
 
 const MAX_VISIBLE = 3;
 const BOOKING_TIMEOUT_MS = 20_000;
 const GENERIC_TIMEOUT_MS = 8_000;
+// Team chat pop-ups are built here, not stored: their ids never reach the API.
+const TEAM_MESSAGE_TYPE = 'team_message';
+const TEAM_CHAT_PATH = '/teams?tab=communications';
+const isTeamMessage = (notification: NotificationView) =>
+  (notification.type as string) === TEAM_MESSAGE_TYPE;
 
 const CONFETTI_COLORS = ['#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
 // Fixed spread so every burst looks the same and renders are pure.
@@ -208,7 +218,16 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
   const isCreditsOut = notification.type === 'ai_credits_exhausted';
   const isReview = notification.type === 'review_received';
   const isDisputed = notification.type === 'online_payment_disputed';
-  const Icon =
+  const isMessage = notification.type === 'client_message' || isTeamMessage(notification);
+  const t = useT();
+  const viewLabel = isTeamMessage(notification)
+    ? t('notifications.openTeamChat')
+    : notification.type === 'client_message'
+      ? t('notifications.reply')
+      : target?.label;
+  const Icon = isMessage
+    ? MessageSquare
+    :
     notification.type === 'contract_signed'
       ? FileSignature
       : isCall
@@ -249,7 +268,9 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
       </span>
       <div className='min-w-0 flex-1 pe-5'>
         <p className='text-sm font-semibold'>{notification.title}</p>
-        <p className='text-sm text-muted-foreground'>{notification.body}</p>
+        <p className={cn('text-sm text-muted-foreground', isMessage && 'line-clamp-3 break-words')}>
+          {notification.body}
+        </p>
         {target && isCall && (
           <Button
             size='sm'
@@ -259,13 +280,13 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
             <Video size={14} /> {target.label}
           </Button>
         )}
-        {target && !isCall && (
+        {(target || isTeamMessage(notification)) && !isCall && (
           <button
             type='button'
             onClick={() => onView(notification)}
             className='mt-1 text-xs font-medium text-primary hover:underline'
           >
-            {target.label}
+            {viewLabel}
           </button>
         )}
       </div>
@@ -287,6 +308,9 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
  */
 const NotificationPopups = () => {
   const router = useRouter();
+  const pathname = usePathname();
+  const { auth } = useAuth();
+  const t = useT();
   const markRead = useMarkNotificationRead();
   const [popups, setPopups] = useState<NotificationView[]>([]);
 
@@ -306,13 +330,58 @@ const NotificationPopups = () => {
     };
   }, []);
 
-  useNotificationsSocket((notification) => {
+  const pop = (notification: NotificationView) => {
     setPopups((prev) => [notification, ...prev].slice(0, MAX_VISIBLE));
     // The pop-up shows whatever happens to the sound.
     void playNotificationSound(notification.type).then((result) => {
       if (result === 'blocked') setSilenced((prev) => new Set(prev).add(notification.id));
     });
-  });
+  };
+
+  // Read when the message arrives: switching Teams tabs rewrites the URL without a render here.
+  const isOnTeamChat = () =>
+    pathname === '/teams' &&
+    new URLSearchParams(window.location.search).get('tab') === 'communications';
+
+  useNotificationsSocket(
+    (notification) => {
+      if (notification.type === 'client_message') {
+        // Reading that chat right now: the message is on screen, so the bell entry is done.
+        if (isChatOpen(notification.data.clientId)) {
+          markRead.mutate(notification.id);
+          return;
+        }
+        showBrowserNotification({
+          title: notification.title,
+          body: notification.body,
+          tag: `client-message:${notification.data.clientId ?? ''}`,
+          onClick: () => view(notification),
+        });
+      }
+      pop(notification);
+    },
+    (message: TeamMessage) => {
+      if (message.senderId === auth.user?.id) return;
+      const onTeamChat = isOnTeamChat();
+      if (onTeamChat && document.visibilityState === 'visible') return;
+      const notification = {
+        id: `team:${message.id}`,
+        type: TEAM_MESSAGE_TYPE,
+        title: t('notifications.teamMessageFrom', { name: message.senderName }),
+        body: message.content,
+        data: {},
+        readAt: null,
+        createdAt: message.createdAt,
+      } as unknown as NotificationView;
+      showBrowserNotification({
+        title: notification.title,
+        body: notification.body,
+        tag: 'team-chat',
+        onClick: () => router.push(TEAM_CHAT_PATH),
+      });
+      if (!onTeamChat) pop(notification);
+    }
+  );
 
   const unsilence = (id: string) =>
     setSilenced((prev) => {
@@ -338,11 +407,15 @@ const NotificationPopups = () => {
     });
   }, []);
 
-  const view = (notification: NotificationView) => {
+  function view(notification: NotificationView) {
     close(notification.id);
+    if (isTeamMessage(notification)) {
+      router.push(TEAM_CHAT_PATH);
+      return;
+    }
     markRead.mutate(notification.id);
     getNotificationTarget(notification)?.open(router);
-  };
+  }
 
   return (
     <div

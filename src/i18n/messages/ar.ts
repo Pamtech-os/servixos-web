@@ -67,6 +67,9 @@ export const AR_MESSAGES: Messages = {
     nobodyClockedIn: 'لم يسجّل أحد حضوره حاليًا.',
   },
   notifications: {
+    reply: 'رد',
+    openTeamChat: 'افتح دردشة الفريق',
+    teamMessageFrom: '{name} في دردشة الفريق',
     title: 'الإشعارات',
     unreadLabel: 'الإشعارات، {count} غير مقروءة',
     markAllRead: 'تعليم الكل كمقروء',
@@ -135,6 +138,11 @@ export const AR_MESSAGES: Messages = {
       rejectedTitle: 'لم تتم الموافقة على آخر طلب تعديل',
     },
     notifications: {
+      desktop: 'إشعارات سطح المكتب',
+      desktopDescription:
+        'اعرض إشعارًا من النظام للرسائل الجديدة عندما يكون ServixOS في علامة تبويب في الخلفية. يُحفظ على هذا الجهاز فقط.',
+      desktopBlocked:
+        'يحظر متصفحك الإشعارات لهذا الموقع. اسمح بها من إعدادات الموقع في المتصفح، ثم فعّل هذا الخيار.',
       title: 'تفضيلات الإشعارات',
       description: 'اختر الإشعارات التي تريد تلقيها.',
       saveFailed: 'تعذّر حفظ التفضيل',

@@ -15,6 +15,11 @@ import {
 import type { ChatMessage, ChatSendPayload } from '@/components/ChatUI';
 import { formatBusinessTime } from '@/common/utils/datetime';
 import { useBusinessProfile } from '@/hooks/queries/use-subscription';
+import { useQueryClient } from '@tanstack/react-query';
+import { NOTIFICATIONS_KEY } from '@/hooks/queries/use-notifications';
+import { useMarkNotificationRead } from '@/hooks/mutations/use-notifications';
+import { registerOpenChat } from '@/lib/active-chat';
+import type { NotificationsResult } from '@/lib/api-client';
 
 const TYPING_STOP_MS = 2000;
 const OPTIMISTIC_ID_PREFIX = 'optimistic-';
@@ -216,6 +221,21 @@ export function useClientChatSocket({
     const last = auth.user?.lastName?.trim() ?? '';
     return `${first} ${last}`.trim() || 'You';
   }, [auth.user?.firstName, auth.user?.lastName]);
+
+  // While this chat is on screen, new-message pop-ups about it are skipped, and the bell's
+  // unread entries for it are cleared: opening the chat is reading them.
+  const queryClient = useQueryClient();
+  const markNotificationRead = useMarkNotificationRead();
+  const markReadRef = useRef(markNotificationRead.mutate);
+  markReadRef.current = markNotificationRead.mutate;
+  useEffect(() => {
+    if (!enabled || !clientId) return;
+    const list = queryClient.getQueryData<NotificationsResult>([NOTIFICATIONS_KEY, businessId]);
+    list?.data
+      .filter((n) => n.type === 'client_message' && !n.readAt && n.data.clientId === clientId)
+      .forEach((n) => markReadRef.current(n.id));
+    return registerOpenChat(clientId);
+  }, [enabled, clientId, businessId, queryClient]);
 
   const emitTypingStop = useCallback(() => {
     if (typingStopTimerRef.current) {

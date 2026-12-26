@@ -67,6 +67,9 @@ export const DE_MESSAGES: Messages = {
     nobodyClockedIn: 'Derzeit ist niemand eingestempelt.',
   },
   notifications: {
+    reply: 'Antworten',
+    openTeamChat: 'Team-Chat öffnen',
+    teamMessageFrom: '{name} im Team-Chat',
     title: 'Benachrichtigungen',
     unreadLabel: 'Benachrichtigungen, {count} ungelesen',
     markAllRead: 'Alle als gelesen markieren',
@@ -141,6 +144,11 @@ export const DE_MESSAGES: Messages = {
       rejectedTitle: 'Ihre letzte Änderungsanfrage wurde nicht genehmigt',
     },
     notifications: {
+      desktop: 'Desktop-Benachrichtigungen',
+      desktopDescription:
+        'Zeigt eine Systembenachrichtigung für neue Nachrichten, während ServixOS in einem Hintergrund-Tab geöffnet ist. Nur auf diesem Gerät gespeichert.',
+      desktopBlocked:
+        'Ihr Browser blockiert Benachrichtigungen für diese Website. Erlauben Sie sie in den Website-Einstellungen des Browsers und schalten Sie dies dann ein.',
       title: 'Benachrichtigungseinstellungen',
       description: 'Wähle, welche Benachrichtigungen du erhalten möchtest.',
       saveFailed: 'Einstellung konnte nicht gespeichert werden',

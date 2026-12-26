@@ -71,6 +71,9 @@ export const EN_MESSAGES = {
     nobodyClockedIn: 'No one is currently clocked in.',
   },
   notifications: {
+    reply: 'Reply',
+    openTeamChat: 'Open team chat',
+    teamMessageFrom: '{name} in team chat',
     title: 'Notifications',
     unreadLabel: 'Notifications, {count} unread',
     markAllRead: 'Mark all as read',
@@ -142,6 +145,11 @@ export const EN_MESSAGES = {
       rejectedTitle: 'Your last change request was not approved',
     },
     notifications: {
+      desktop: 'Desktop notifications',
+      desktopDescription:
+        'Show a system notification for new messages while ServixOS is in a background tab. Saved on this device only.',
+      desktopBlocked:
+        "Your browser blocks notifications for this site. Allow them in the browser's site settings, then turn this on.",
       title: 'Notification Preferences',
       description: 'Choose which notifications you would like to receive.',
       saveFailed: 'Failed to save preference',
