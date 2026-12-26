@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Settings from '@/views/Settings';
 import { buildPageMetadata } from '@/common/seo/metadata';
@@ -9,5 +10,10 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default function SettingsPage() {
-  return <Settings />;
+  // Settings reads ?tab= with useSearchParams, which a statically rendered page must suspend on.
+  return (
+    <Suspense>
+      <Settings />
+    </Suspense>
+  );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -312,11 +312,19 @@ const Settings = () => {
   const { canViewPayments, canViewInvoices } = useAccess();
   // Referral and AI credits endpoints are owner only; employees would get 403.
   const isOwner = auth.userRole === 'owner';
-  // Links like /settings?tab=referrals (dashboard card, sidebar) or ?tab=payments (Stripe return) open that tab.
-  const [tab, setTab] = useState(() => {
-    const requested = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
-    return requested && TAB_VALUES.has(requested) ? requested : 'business';
-  });
+  // Links like /settings?tab=referrals (dashboard card, sidebar) or ?tab=payments (Stripe return)
+  // open that tab. Read from the router: on a client navigation the page renders before
+  // window.location changes, so the address bar still holds the previous page's URL.
+  const requestedTab = useSearchParams().get('tab');
+  const [tab, setTab] = useState(() =>
+    requestedTab && TAB_VALUES.has(requestedTab) ? requestedTab : 'business'
+  );
+  // A new ?tab= while the page stays mounted (e.g. a link from the header) switches to it too.
+  const [seenRequestedTab, setSeenRequestedTab] = useState(requestedTab);
+  if (requestedTab !== seenRequestedTab) {
+    setSeenRequestedTab(requestedTab);
+    if (requestedTab && TAB_VALUES.has(requestedTab)) setTab(requestedTab);
+  }
 
   useEffect(() => {
     const onOpen = (e: Event) => {

@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useT } from '@/i18n/I18nProvider';
 import type { TranslationKey } from '@/i18n/translate';
 import { useEffect, useState } from 'react';
@@ -391,12 +392,10 @@ const Support = () => {
   const t = useT();
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
-  // Deep link /support?ticket=<id> (from a "ticket resolved" notification) opens that ticket.
-  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(() =>
-    typeof window === 'undefined'
-      ? null
-      : new URLSearchParams(window.location.search).get('ticket')
-  );
+  // Deep link /support?ticket=<id> (from a "ticket resolved" notification) opens that ticket. Read
+  // from the router: on a client navigation window.location still holds the previous page's URL.
+  const ticketParam = useSearchParams().get('ticket');
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(ticketParam);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('ticket')) {

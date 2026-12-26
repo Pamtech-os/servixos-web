@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useT } from '@/i18n/I18nProvider';
 import { EN_MESSAGES } from '@/i18n/messages/en';
 import { useStatusLabel } from '@/i18n/status';
@@ -303,10 +304,10 @@ const Requests = () => {
   const liveDetailQuery = useServiceRequest(detailOpen ? selectedRequest?._id ?? '' : '');
   const detailRequest = liveDetailQuery.data ?? selectedRequest;
 
-  // Deep link /requests?id=<id> (from the priorities card) opens that request once.
-  const [linkedId, setLinkedId] = useState(() =>
-    typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('id') ?? ''
-  );
+  // Deep link /requests?id=<id> (from the priorities card) opens that request once. Read from the
+  // router: on a client navigation window.location still holds the previous page's URL.
+  const linkedIdParam = useSearchParams().get('id') ?? '';
+  const [linkedId, setLinkedId] = useState(linkedIdParam);
   const { data: linkedRequest, isError: linkedError } = useServiceRequest(linkedId);
 
   const openDetail = (req: ServiceRequest) => {

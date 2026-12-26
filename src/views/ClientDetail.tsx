@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -93,12 +93,10 @@ const ClientDetail = () => {
   const t = useT();
   const statusLabel = useStatusLabel();
   const params = useParams<{ id: string }>();
-  // Deep links such as /clients/<id>?tab=messages (from a new-message notification).
-  const [initialTab] = useState(() => {
-    if (typeof window === 'undefined') return 'jobs';
-    const tab = new URLSearchParams(window.location.search).get('tab');
-    return tab && CLIENT_TABS.includes(tab) ? tab : 'jobs';
-  });
+  // Deep links such as /clients/<id>?tab=messages (from a new-message notification). Read from the
+  // router: on a client navigation window.location still holds the previous page's URL.
+  const tabParam = useSearchParams().get('tab');
+  const [initialTab] = useState(() => (tabParam && CLIENT_TABS.includes(tabParam) ? tabParam : 'jobs'));
   const id = typeof params?.id === 'string' ? params.id : '';
   const router = useRouter();
 
