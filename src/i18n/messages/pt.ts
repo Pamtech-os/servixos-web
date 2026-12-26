@@ -96,6 +96,49 @@ export const PT_MESSAGES: Messages = {
       saved: 'Perfil atualizado',
       saveFailed: 'Não foi possível salvar o perfil',
     },
+    profileChanges: {
+      fields: {
+        businessName: 'Nome da empresa',
+        category: 'Tipo de negócio',
+        description: 'Descrição',
+        businessEmail: 'E-mail da empresa',
+        businessPhone: 'Telefone da empresa',
+        timezone: 'Fuso horário',
+        firstName: 'Nome',
+        lastName: 'Sobrenome',
+        ownerPhone: 'O seu telefone',
+        country: 'País',
+      },
+      lockedOwner:
+        'Estes dados foram definidos no seu cadastro e estão bloqueados. Para alterar algum, envie um pedido de alteração: a nossa equipe analisa-o e avisa-o por e-mail e nas suas notificações.',
+      lockedStaff:
+        'Estes dados foram definidos quando a empresa se cadastrou. Só o proprietário pode pedir a sua alteração.',
+      address: 'Endereço',
+      ownerTitle: 'Os seus dados',
+      ownerDescription: 'Os dados do proprietário informados no cadastro.',
+      requestChange: 'Pedir uma alteração',
+      dialogTitle: 'Pedir uma alteração de perfil',
+      dialogDescription:
+        'Edite os dados que precisa alterar e diga-nos porquê. Nada muda até a nossa equipe aprovar o pedido.',
+      businessSection: 'Empresa',
+      ownerSection: 'Você',
+      otherCategoryName: 'Indique o seu tipo de negócio',
+      countryNote:
+        'O seu país define a sua moeda e as opções de pagamento, por isso analisamos com cuidado qualquer mudança de país.',
+      reason: 'Por que precisa desta alteração?',
+      reasonPlaceholder:
+        'Por exemplo: mudámos de marca, ou o meu nome foi escrito errado no cadastro.',
+      send: 'Enviar pedido',
+      submitFailed: 'Não foi possível enviar o pedido de alteração',
+      pendingTitle: 'Pedido de alteração à espera de análise',
+      withdraw: 'Retirar pedido',
+      withdrawTitle: 'Retirar este pedido de alteração?',
+      withdrawDescription:
+        'Os seus dados ficam como estão. Pode enviar um novo pedido a qualquer momento.',
+      withdrawn: 'Pedido de alteração retirado',
+      approvedTitle: 'O seu último pedido de alteração foi aprovado',
+      rejectedTitle: 'O seu último pedido de alteração não foi aprovado',
+    },
     notifications: {
       title: 'Preferências de notificação',
       description: 'Escolha quais notificações você quer receber.',

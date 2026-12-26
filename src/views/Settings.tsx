@@ -2,16 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
-import { Skeleton } from '@/components/ui/skeleton';
 import ConfirmModal from '@/components/ConfirmModal';
 import SubscriptionTab from '@/components/settings/SubscriptionTab';
 import AiLearningTab from '@/components/settings/AiLearningTab';
@@ -19,6 +15,7 @@ import ReferralsTab from '@/components/settings/ReferralsTab';
 import OnlinePaymentsTab from '@/components/settings/OnlinePaymentsTab';
 import AiCreditsTab from '@/components/settings/AiCreditsTab';
 import InvoiceSetupTab from '@/components/settings/InvoiceSetupTab';
+import BusinessProfileTab from '@/components/settings/BusinessProfileTab';
 import { useAccess } from '@/hooks/permissions/use-access';
 import { OPEN_SETTINGS_TAB_EVENT } from '@/lib/open-settings-tab';
 import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
@@ -42,133 +39,12 @@ import {
 } from 'lucide-react';
 import { useSoundAlerts } from '@/hooks/use-sound-alerts';
 import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
+import { useNotificationPreferences } from '@/hooks/queries/use-settings';
 import {
-  useBusinessProfileSettings,
-  useNotificationPreferences,
-} from '@/hooks/queries/use-settings';
-import {
-  useUpdateBusinessProfileMutation,
   useUpdateNotificationsMutation,
   useDeleteAccountMutation,
 } from '@/hooks/mutations/use-settings';
 import type { NotificationPreferences } from '@/lib/api-client';
-
-// ─── Business tab ─────────────────────────────────────────────────────────────
-
-interface BusinessForm {
-  description: string;
-}
-
-const BusinessTab = () => {
-  const { data: profileData, isLoading } = useBusinessProfileSettings();
-  const mutation = useUpdateBusinessProfileMutation();
-  const { auth } = useAuth();
-  const t = useT();
-  const isOwner = auth.userRole === 'owner';
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { isDirty },
-  } = useForm<BusinessForm>({
-    defaultValues: { description: '' },
-  });
-
-  useEffect(() => {
-    if (profileData) {
-      reset({ description: profileData.description ?? '' });
-    }
-  }, [profileData, reset]);
-
-  const onSubmit = handleSubmit(async (values) => {
-    if (!isOwner) return;
-    try {
-      await mutation.mutateAsync(values);
-      toast.success(t('settings.business.saved'));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings.business.saveFailed'));
-    }
-  });
-
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('settings.business.title')}</CardTitle>
-          <CardDescription>{t('settings.business.description')}</CardDescription>
-        </CardHeader>
-        <CardContent className='space-y-4'>
-          <div className='grid gap-4 sm:grid-cols-2'>
-            <Skeleton className='h-10 w-full' />
-            <Skeleton className='h-10 w-full' />
-          </div>
-          <Skeleton className='h-20 w-full' />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('settings.business.title')}</CardTitle>
-        <CardDescription>{t('settings.business.description')}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={onSubmit} className='space-y-4'>
-          <div className='grid gap-4 sm:grid-cols-2'>
-            <div className='space-y-2'>
-              <Label htmlFor='biz-name'>{t('settings.business.name')}</Label>
-              <Input
-                id='biz-name'
-                value={profileData?.name ?? ''}
-                readOnly
-                disabled
-                className='cursor-not-allowed opacity-60'
-              />
-            </div>
-            <div className='space-y-2'>
-              <Label htmlFor='biz-type'>{t('settings.business.type')}</Label>
-              <Input
-                id='biz-type'
-                value={profileData?.categoryName ?? ''}
-                readOnly
-                disabled
-                className='cursor-not-allowed opacity-60'
-              />
-            </div>
-          </div>
-          <div className='space-y-2'>
-            <Label htmlFor='biz-desc'>{t('settings.business.descriptionLabel')}</Label>
-            <Textarea
-              id='biz-desc'
-              rows={3}
-              disabled={!isOwner}
-              className={isOwner ? undefined : 'cursor-not-allowed opacity-60'}
-              {...register('description')}
-            />
-            {!isOwner && (
-              <p className='text-xs text-muted-foreground'>{t('settings.business.ownerOnly')}</p>
-            )}
-          </div>
-          {isOwner && (
-            <div className='flex justify-end'>
-              <Button
-                type='submit'
-                className='w-full sm:w-auto'
-                disabled={mutation.isPending || !isDirty}
-              >
-                {mutation.isPending && <Loader2 size={14} className='me-2 animate-spin' />}
-                {t('common.save')}
-              </Button>
-            </div>
-          )}
-        </form>
-      </CardContent>
-    </Card>
-  );
-};
 
 // ─── Notifications tab ────────────────────────────────────────────────────────
 
@@ -440,7 +316,7 @@ const Settings = () => {
         </TabsList>
 
         <TabsContent value='business'>
-          <BusinessTab />
+          <BusinessProfileTab />
         </TabsContent>
 
         <TabsContent value='notifications'>

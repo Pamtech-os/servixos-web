@@ -98,6 +98,49 @@ export const FR_MESSAGES: Messages = {
       saved: 'Profil mis à jour',
       saveFailed: "Échec de l'enregistrement du profil",
     },
+    profileChanges: {
+      fields: {
+        businessName: "Nom de l'entreprise",
+        category: "Type d'activité",
+        description: 'Description',
+        businessEmail: "E-mail de l'entreprise",
+        businessPhone: "Téléphone de l'entreprise",
+        timezone: 'Fuseau horaire',
+        firstName: 'Prénom',
+        lastName: 'Nom',
+        ownerPhone: 'Votre téléphone',
+        country: 'Pays',
+      },
+      lockedOwner:
+        "Ces informations ont été définies à votre inscription et sont verrouillées. Pour en modifier une, envoyez une demande de modification : notre équipe l'examine et vous informe par e-mail et dans vos notifications.",
+      lockedStaff:
+        "Ces informations ont été définies à l'inscription de l'entreprise. Seul le propriétaire peut demander leur modification.",
+      address: 'Adresse',
+      ownerTitle: 'Vos informations',
+      ownerDescription: "Les informations du propriétaire fournies à l'inscription.",
+      requestChange: 'Demander une modification',
+      dialogTitle: 'Demander une modification du profil',
+      dialogDescription:
+        "Modifiez les informations à changer et dites-nous pourquoi. Rien ne change tant que notre équipe n'a pas approuvé la demande.",
+      businessSection: 'Entreprise',
+      ownerSection: 'Vous',
+      otherCategoryName: "Précisez votre type d'activité",
+      countryNote:
+        'Votre pays détermine votre devise et vos options de paiement : nous vérifions donc attentivement tout changement de pays.',
+      reason: 'Pourquoi avez-vous besoin de cette modification ?',
+      reasonPlaceholder:
+        "Par exemple : nous avons changé de nom, ou mon nom a été mal orthographié à l'inscription.",
+      send: 'Envoyer la demande',
+      submitFailed: "Impossible d'envoyer la demande de modification",
+      pendingTitle: "Demande de modification en attente d'examen",
+      withdraw: 'Retirer la demande',
+      withdrawTitle: 'Retirer cette demande de modification ?',
+      withdrawDescription:
+        'Vos informations restent inchangées. Vous pouvez envoyer une nouvelle demande à tout moment.',
+      withdrawn: 'Demande de modification retirée',
+      approvedTitle: 'Votre dernière demande de modification a été approuvée',
+      rejectedTitle: "Votre dernière demande de modification n'a pas été approuvée",
+    },
     notifications: {
       title: 'Préférences de notification',
       description: 'Choisissez les notifications que vous souhaitez recevoir.',

@@ -10,6 +10,8 @@ export interface BusinessProfileSettings {
   phone: string | null;
   address: string | null;
   description: string | null;
+  /** Older API versions omit it. */
+  timezone?: string;
 }
 
 export interface UpdateBusinessProfileInput {

@@ -97,6 +97,49 @@ export const ES_MESSAGES: Messages = {
       saved: 'Perfil actualizado',
       saveFailed: 'No se pudo guardar el perfil',
     },
+    profileChanges: {
+      fields: {
+        businessName: 'Nombre del negocio',
+        category: 'Tipo de negocio',
+        description: 'Descripción',
+        businessEmail: 'Correo del negocio',
+        businessPhone: 'Teléfono del negocio',
+        timezone: 'Zona horaria',
+        firstName: 'Nombre',
+        lastName: 'Apellido',
+        ownerPhone: 'Tu teléfono',
+        country: 'País',
+      },
+      lockedOwner:
+        'Estos datos se definieron al registrarte y están bloqueados. Para cambiar alguno, envía una solicitud de cambio: nuestro equipo la revisa y te avisa por correo y en tus notificaciones.',
+      lockedStaff:
+        'Estos datos se definieron cuando el negocio se registró. Solo el propietario puede pedir que se cambien.',
+      address: 'Dirección',
+      ownerTitle: 'Tus datos',
+      ownerDescription: 'Los datos del propietario que diste al registrarte.',
+      requestChange: 'Solicitar un cambio',
+      dialogTitle: 'Solicitar un cambio de perfil',
+      dialogDescription:
+        'Edita los datos que necesitas cambiar y cuéntanos por qué. Nada cambia hasta que nuestro equipo apruebe la solicitud.',
+      businessSection: 'Negocio',
+      ownerSection: 'Tú',
+      otherCategoryName: 'Indica tu tipo de negocio',
+      countryNote:
+        'Tu país define tu moneda y tus opciones de pago, así que revisamos con cuidado cualquier cambio de país.',
+      reason: '¿Por qué necesitas este cambio?',
+      reasonPlaceholder:
+        'Por ejemplo: cambiamos de marca, o mi nombre se escribió mal al registrarme.',
+      send: 'Enviar solicitud',
+      submitFailed: 'No se pudo enviar la solicitud de cambio',
+      pendingTitle: 'Solicitud de cambio pendiente de revisión',
+      withdraw: 'Retirar solicitud',
+      withdrawTitle: '¿Retirar esta solicitud de cambio?',
+      withdrawDescription:
+        'Tus datos se quedan como están. Puedes enviar una nueva solicitud en cualquier momento.',
+      withdrawn: 'Solicitud de cambio retirada',
+      approvedTitle: 'Se aprobó tu última solicitud de cambio',
+      rejectedTitle: 'No se aprobó tu última solicitud de cambio',
+    },
     notifications: {
       title: 'Preferencias de notificación',
       description: 'Elige qué notificaciones quieres recibir.',

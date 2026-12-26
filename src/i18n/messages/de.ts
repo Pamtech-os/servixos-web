@@ -97,6 +97,49 @@ export const DE_MESSAGES: Messages = {
       saved: 'Profil aktualisiert',
       saveFailed: 'Profil konnte nicht gespeichert werden',
     },
+    profileChanges: {
+      fields: {
+        businessName: 'Firmenname',
+        category: 'Geschäftsart',
+        description: 'Beschreibung',
+        businessEmail: 'Firmen-E-Mail',
+        businessPhone: 'Firmentelefon',
+        timezone: 'Zeitzone',
+        firstName: 'Vorname',
+        lastName: 'Nachname',
+        ownerPhone: 'Ihre Telefonnummer',
+        country: 'Land',
+      },
+      lockedOwner:
+        'Diese Angaben wurden bei Ihrer Registrierung festgelegt und sind gesperrt. Um eine davon zu ändern, senden Sie eine Änderungsanfrage: Unser Team prüft sie und informiert Sie per E-Mail und in Ihren Benachrichtigungen.',
+      lockedStaff:
+        'Diese Angaben wurden bei der Registrierung des Unternehmens festgelegt. Nur der Inhaber kann eine Änderung beantragen.',
+      address: 'Adresse',
+      ownerTitle: 'Ihre Angaben',
+      ownerDescription: 'Die Inhaberangaben, die Sie bei der Registrierung gemacht haben.',
+      requestChange: 'Änderung beantragen',
+      dialogTitle: 'Profiländerung beantragen',
+      dialogDescription:
+        'Bearbeiten Sie die Angaben, die geändert werden sollen, und sagen Sie uns, warum. Nichts ändert sich, bevor unser Team die Anfrage genehmigt.',
+      businessSection: 'Unternehmen',
+      ownerSection: 'Sie',
+      otherCategoryName: 'Benennen Sie Ihre Geschäftsart',
+      countryNote:
+        'Ihr Land bestimmt Ihre Währung und Zahlungsoptionen, deshalb prüfen wir einen Länderwechsel sorgfältig.',
+      reason: 'Warum brauchen Sie diese Änderung?',
+      reasonPlaceholder:
+        'Zum Beispiel: Wir haben uns umbenannt, oder mein Name wurde bei der Registrierung falsch geschrieben.',
+      send: 'Anfrage senden',
+      submitFailed: 'Die Änderungsanfrage konnte nicht gesendet werden',
+      pendingTitle: 'Änderungsanfrage wartet auf Prüfung',
+      withdraw: 'Anfrage zurückziehen',
+      withdrawTitle: 'Diese Änderungsanfrage zurückziehen?',
+      withdrawDescription:
+        'Ihre Angaben bleiben, wie sie sind. Sie können jederzeit eine neue Anfrage senden.',
+      withdrawn: 'Änderungsanfrage zurückgezogen',
+      approvedTitle: 'Ihre letzte Änderungsanfrage wurde genehmigt',
+      rejectedTitle: 'Ihre letzte Änderungsanfrage wurde nicht genehmigt',
+    },
     notifications: {
       title: 'Benachrichtigungseinstellungen',
       description: 'Wähle, welche Benachrichtigungen du erhalten möchtest.',

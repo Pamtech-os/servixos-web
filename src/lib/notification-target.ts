@@ -30,6 +30,12 @@ export function getNotificationTarget(notification: NotificationView): Notificat
   ) {
     return { label: 'View invoice', open: (router) => openInvoice(router, invoiceNumber) };
   }
+  if (
+    notification.type === 'profile_change_approved' ||
+    notification.type === 'profile_change_rejected'
+  ) {
+    return { label: 'View profile', open: (router) => openSettingsTab(router, 'business') };
+  }
   if (notification.type === 'review_received') {
     return { label: 'View reviews', open: (router) => router.push('/reviews') };
   }

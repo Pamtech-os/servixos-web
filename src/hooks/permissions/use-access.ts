@@ -27,6 +27,7 @@ export function useAccess() {
     canViewRequests: can('requests.view'),
     canViewAnalytics: can('analytics.view'),
     canViewSettings: can('settings.view'),
+    canEditSettings: can('settings.edit'),
     // Owner-only pages
     canViewRoles: isOwner,
     canViewMyWebsite: isOwner,
