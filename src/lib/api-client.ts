@@ -25,6 +25,7 @@ export * from './api/analytics';
 export * from './api/support';
 export * from './api/subscription';
 export * from './api/settings';
+export * from './api/profile-changes';
 export * from './api/activity-logs';
 export * from './api/socket';
 export * from './api/ai-insights';

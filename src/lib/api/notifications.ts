@@ -14,6 +14,8 @@ export type NotificationType =
   | 'ai_credits_low'
   | 'ai_credits_exhausted'
   | 'review_received'
+  | 'profile_change_approved'
+  | 'profile_change_rejected'
   | (string & {});
 
 export interface NotificationView {
