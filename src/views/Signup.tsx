@@ -217,7 +217,7 @@ const Signup = () => {
   // Share links look like /signup?ref=CODE; keep the code until the business is created.
   useEffect(() => {
     const ref = new URLSearchParams(window.location.search).get('ref');
-    if (ref) referralCodeStore.set(normalizeReferralCode(ref));
+    if (ref) referralCodeStore.setPending(normalizeReferralCode(ref));
   }, []);
 
   useEffect(() => {

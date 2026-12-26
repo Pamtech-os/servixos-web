@@ -91,12 +91,20 @@ const OnboardingWorkspace = () => {
   const [highlighted, setHighlighted] = useState<ReadonlySet<ProfileSectionKey>>(new Set());
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [category, setCategory] = useState('');
-  // Prefilled from a /signup?ref= link; the store keeps edits across reloads of this tab.
-  const [referralCode, setReferralCode] = useState(referralCodeStore.get);
-  const [checkedReferralCode, setCheckedReferralCode] = useState(() =>
-    normalizeReferralCode(referralCodeStore.get())
-  );
+  // Prefilled from a /signup?ref= link or an earlier visit; kept per account until the business
+  // exists, so signing out and back in still shows it (and locked, once the check passes).
+  const userId = auth.user?.id;
+  const [referralCode, setReferralCode] = useState('');
+  const [checkedReferralCode, setCheckedReferralCode] = useState('');
   const [referralError, setReferralError] = useState<string>();
+
+  // The user is known only after the session hydrates, after this view's first render.
+  useEffect(() => {
+    if (!userId) return;
+    const stored = referralCodeStore.load(userId);
+    setReferralCode(stored);
+    setCheckedReferralCode(normalizeReferralCode(stored));
+  }, [userId]);
 
   // Guard: only an onboarding session at the discovery step belongs here.
   useEffect(() => {
@@ -157,7 +165,7 @@ const OnboardingWorkspace = () => {
   const changeReferralCode = (value: string) => {
     setReferralCode(value);
     setReferralError(undefined);
-    referralCodeStore.set(normalizeReferralCode(value));
+    if (userId) referralCodeStore.set(userId, normalizeReferralCode(value));
   };
 
   const showReferralError = (message: string) => {
@@ -205,7 +213,7 @@ const OnboardingWorkspace = () => {
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         ...(code && { referralCode: code }),
       });
-      referralCodeStore.clear();
+      if (userId) referralCodeStore.clear(userId);
       setCategoryPickerOpen(false);
       setSession(newSession);
       toast.success(t('onboarding.welcome'), { description: t('onboarding.welcomeBody') });
@@ -226,6 +234,8 @@ const OnboardingWorkspace = () => {
       if (err instanceof HttpError && err.status === 409) {
         // The business already exists; a fresh sign-in returns the full session.
         toast.info(t('onboarding.alreadySetUp'), { description: t('onboarding.signInAgain') });
+        // The code can only be applied when the business is created, which has already happened.
+        if (userId) referralCodeStore.clear(userId);
         logout();
         router.replace('/login');
         return;
