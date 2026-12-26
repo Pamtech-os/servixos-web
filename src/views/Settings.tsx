@@ -20,6 +20,7 @@ import { useAccess } from '@/hooks/permissions/use-access';
 import { OPEN_SETTINGS_TAB_EVENT } from '@/lib/open-settings-tab';
 import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
 import PasswordUpdateForm from '@/components/password/PasswordUpdateForm';
+import PinResetDialog from '@/components/pin/PinResetDialog';
 import LanguageCard from '@/components/settings/LanguageCard';
 import { useAuth } from '@/contexts/AuthContext';
 import { useT } from '@/i18n/I18nProvider';
@@ -168,7 +169,17 @@ const AccountTab = () => {
   const { logout } = useAuth();
   const deleteMutation = useDeleteAccountMutation();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [pinResetOpen, setPinResetOpen] = useState(false);
   const t = useT();
+
+  const handlePinReset = ({ signedOut, message }: { signedOut: boolean; message: string }) => {
+    setPinResetOpen(false);
+    toast.success(message);
+    if (!signedOut) return;
+    // The server ended every session; leave the signed-in pages straight away.
+    logout();
+    router.replace('/login');
+  };
 
   const handleDeleteConfirm = async () => {
     setShowDeleteConfirm(false);
@@ -193,6 +204,29 @@ const AccountTab = () => {
             <PasswordUpdateForm />
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('pinReset.cardTitle')}</CardTitle>
+            <CardDescription>{t('pinReset.cardDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              variant='outline'
+              className='w-full sm:w-auto'
+              onClick={() => setPinResetOpen(true)}
+            >
+              {t('pinReset.cardButton')}
+            </Button>
+          </CardContent>
+        </Card>
+
+        <PinResetDialog
+          open={pinResetOpen}
+          onOpenChange={setPinResetOpen}
+          mode='inApp'
+          onReset={handlePinReset}
+        />
 
         <LanguageCard />
 

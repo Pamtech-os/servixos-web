@@ -11,6 +11,7 @@ import { HttpError, getApiErrorMessage, getApiErrorEnglish } from '@/common/netw
 import { useAuth } from '@/contexts/AuthContext';
 import { useVerifyPin } from '@/hooks/mutations/use-auth';
 import servixLogo from '@/assets/servix-logo.png';
+import PinResetDialog from '@/components/pin/PinResetDialog';
 
 const shuffleArray = (arr: number[]) => {
   const a = [...arr];
@@ -26,6 +27,7 @@ const PinEntry = () => {
   const [pin, setPin] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const router = useRouter();
   const { auth, completeVerification, logout, isHydrated } = useAuth();
   const verifyPinMutation = useVerifyPin();
@@ -250,7 +252,16 @@ const PinEntry = () => {
             </div>
           )}
 
-          <div className='mt-6 flex justify-center'>
+          <div className='mt-6 flex items-center justify-center gap-4'>
+            <button
+              type='button'
+              onClick={() => setResetOpen(true)}
+              disabled={loading}
+              className='text-sm text-primary transition-colors hover:underline disabled:pointer-events-none disabled:opacity-40'
+            >
+              {t('pinReset.forgot')}
+            </button>
+            <span className='text-muted-foreground/40'>·</span>
             <button
               type='button'
               onClick={logout}
@@ -262,6 +273,18 @@ const PinEntry = () => {
           </div>
         </div>
       </motion.div>
+
+      <PinResetDialog
+        open={resetOpen}
+        onOpenChange={setResetOpen}
+        mode='signin'
+        onReset={({ message }) => {
+          setResetOpen(false);
+          setError('');
+          setPin([]);
+          toast.success(message, { description: t('pinReset.enterNewPin') });
+        }}
+      />
     </div>
   );
 };

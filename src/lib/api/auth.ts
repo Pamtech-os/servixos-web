@@ -166,6 +166,12 @@ export const onboarding = {
 
 // ─── Auth API ─────────────────────────────────────────────────────────────────
 
+export interface ResetPinInput {
+  otp: string;
+  pin: string;
+  confirmPin: string;
+}
+
 export const auth = {
   /** Returns a 2FA challenge instead of a session when the account has 2FA on. */
   login: (input: LoginInput) => publicCall<LoginResult>('/auth/login', input),
@@ -177,6 +183,29 @@ export const auth = {
       body: { pin },
       // access_token cookie is sent automatically; proxy makes this same-origin
     });
+  },
+
+  /** Emails a PIN reset code. Works at the sign-in PIN step and inside the app. */
+  forgotPin: async (): Promise<string> => {
+    const envelope = await requestEnvelope<null>({
+      method: 'POST',
+      path: '/auth/pin/forgot',
+      body: {},
+    });
+    return envelope.message;
+  },
+
+  /**
+   * Saves a new PIN with the emailed code. Inside the app the server ends every
+   * session and clears the cookies (`signedOut: true`); the user signs in again.
+   */
+  resetPin: async (input: ResetPinInput): Promise<{ signedOut: boolean; message: string }> => {
+    const envelope = await requestEnvelope<{ signedOut: boolean }>({
+      method: 'POST',
+      path: '/auth/pin/reset',
+      body: input,
+    });
+    return { signedOut: envelope.data?.signedOut ?? false, message: envelope.message };
   },
 
   completeSetup: async (input: CompleteSetupInput): Promise<void> => {
