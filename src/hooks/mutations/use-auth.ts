@@ -7,6 +7,7 @@ import {
   type ResetPasswordInput,
   type VerifyResetOtpInput,
   type CompleteSetupInput,
+  type ResetPinInput,
 } from '@/lib/api-client';
 
 export function useLogin() {
@@ -18,6 +19,18 @@ export function useLogin() {
 export function useVerifyPin() {
   return useMutation({
     mutationFn: ({ pin }: { pin: string }) => auth.verifyPin(pin),
+  });
+}
+
+export function useForgotPin() {
+  return useMutation({
+    mutationFn: () => auth.forgotPin(),
+  });
+}
+
+export function useResetPin() {
+  return useMutation({
+    mutationFn: (input: ResetPinInput) => auth.resetPin(input),
   });
 }
 
