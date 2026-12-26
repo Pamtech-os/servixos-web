@@ -14,6 +14,7 @@ export type NotificationType =
   | 'ai_credits_low'
   | 'ai_credits_exhausted'
   | 'review_received'
+  | 'client_message'
   | 'profile_change_approved'
   | 'profile_change_rejected'
   | (string & {});
@@ -51,6 +52,8 @@ export interface NotificationView {
     resetsAt?: string | null;
     /** Stars (1–5) on `review_received`; null for other types. Older payloads omit it. */
     rating?: number | null;
+    /** The client whose chat a `client_message` opens. Older payloads omit it. */
+    clientId?: string | null;
   };
   readAt: string | null;
   createdAt: string;

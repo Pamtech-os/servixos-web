@@ -13,7 +13,7 @@ export interface NotificationTarget {
 
 /** Where clicking a notification leads, or null when it has nothing to open. */
 export function getNotificationTarget(notification: NotificationView): NotificationTarget | null {
-  const { jobId, requestId, callId, ticketId, invoiceNumber } = notification.data ?? {};
+  const { jobId, requestId, callId, ticketId, invoiceNumber, clientId } = notification.data ?? {};
   if (notification.type === 'ai_credits_low' || notification.type === 'ai_credits_exhausted') {
     return { label: 'View AI credits', open: (router) => openSettingsTab(router, 'ai-credits') };
   }
@@ -35,6 +35,12 @@ export function getNotificationTarget(notification: NotificationView): Notificat
     notification.type === 'profile_change_rejected'
   ) {
     return { label: 'View profile', open: (router) => openSettingsTab(router, 'business') };
+  }
+  if (notification.type === 'client_message' && clientId) {
+    return {
+      label: 'Reply',
+      open: (router) => router.push(`/clients/${clientId}?tab=messages`),
+    };
   }
   if (notification.type === 'review_received') {
     return { label: 'View reviews', open: (router) => router.push('/reviews') };

@@ -68,6 +68,9 @@ export const FR_MESSAGES: Messages = {
     nobodyClockedIn: "Personne n'est pointé pour le moment.",
   },
   notifications: {
+    reply: 'Répondre',
+    openTeamChat: "Ouvrir le chat d'équipe",
+    teamMessageFrom: "{name} dans le chat d'équipe",
     title: 'Notifications',
     unreadLabel: 'Notifications, {count} non lues',
     markAllRead: 'Tout marquer comme lu',
@@ -142,6 +145,11 @@ export const FR_MESSAGES: Messages = {
       rejectedTitle: "Votre dernière demande de modification n'a pas été approuvée",
     },
     notifications: {
+      desktop: 'Notifications du bureau',
+      desktopDescription:
+        'Afficher une notification système pour les nouveaux messages lorsque ServixOS est dans un onglet en arrière-plan. Enregistré sur cet appareil uniquement.',
+      desktopBlocked:
+        'Votre navigateur bloque les notifications pour ce site. Autorisez-les dans les paramètres du site du navigateur, puis activez cette option.',
       title: 'Préférences de notification',
       description: 'Choisissez les notifications que vous souhaitez recevoir.',
       saveFailed: "Échec de l'enregistrement de la préférence",

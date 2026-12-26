@@ -67,6 +67,9 @@ export const ES_MESSAGES: Messages = {
     nobodyClockedIn: 'Nadie ha fichado la entrada en este momento.',
   },
   notifications: {
+    reply: 'Responder',
+    openTeamChat: 'Abrir chat del equipo',
+    teamMessageFrom: '{name} en el chat del equipo',
     title: 'Notificaciones',
     unreadLabel: 'Notificaciones, {count} sin leer',
     markAllRead: 'Marcar todo como leído',
@@ -141,6 +144,11 @@ export const ES_MESSAGES: Messages = {
       rejectedTitle: 'No se aprobó tu última solicitud de cambio',
     },
     notifications: {
+      desktop: 'Notificaciones de escritorio',
+      desktopDescription:
+        'Muestra una notificación del sistema para los mensajes nuevos cuando ServixOS está en una pestaña en segundo plano. Se guarda solo en este dispositivo.',
+      desktopBlocked:
+        'Tu navegador bloquea las notificaciones de este sitio. Permítelas en la configuración del sitio del navegador y luego activa esta opción.',
       title: 'Preferencias de notificación',
       description: 'Elige qué notificaciones quieres recibir.',
       saveFailed: 'No se pudo guardar la preferencia',

@@ -12,6 +12,7 @@ import {
   type CallView,
   type NotificationsResult,
   type NotificationView,
+  type TeamMessage,
 } from '@/lib/api-client';
 import { ACTIVE_CALL_KEY } from '@/hooks/queries/use-active-call';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
@@ -36,12 +37,18 @@ interface CallUpdatedEvent {
 /**
  * Keeps an app-wide /chat connection for `notification_created` and `ai_suggestions_changed`,
  * updates the bell's cache and hands each new notification to `onNotification` exactly once.
+ * Team chat messages go to `onTeamMessage`, so they can pop up on any page.
  */
-export function useNotificationsSocket(onNotification: (notification: NotificationView) => void) {
+export function useNotificationsSocket(
+  onNotification: (notification: NotificationView) => void,
+  onTeamMessage?: (message: TeamMessage) => void
+) {
   const { businessId, isReady } = useBusinessAuth();
   const queryClient = useQueryClient();
   const onNotificationRef = useRef(onNotification);
   onNotificationRef.current = onNotification;
+  const onTeamMessageRef = useRef(onTeamMessage);
+  onTeamMessageRef.current = onTeamMessage;
 
   useEffect(() => {
     if (!isReady) return;
@@ -109,6 +116,12 @@ export function useNotificationsSocket(onNotification: (notification: Notificati
         // Payments and signatures settle tracked outcomes; only refetches while the panel is open.
         void queryClient.invalidateQueries({ queryKey: trackedSuggestionsKey(businessId) });
         onNotificationRef.current(notification);
+      });
+
+      socket.on('team_message_sent', ({ message }: { message: TeamMessage }) => {
+        if (!message?.id || seen.has(message.id)) return;
+        seen.add(message.id);
+        onTeamMessageRef.current?.(message);
       });
 
       // The panel's next steps changed outside this tab (a job was created, a client signed).

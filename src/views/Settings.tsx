@@ -39,6 +39,7 @@ import {
   Receipt,
 } from 'lucide-react';
 import { useSoundAlerts } from '@/hooks/use-sound-alerts';
+import { useBrowserNotifications } from '@/hooks/use-browser-notifications';
 import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
 import { useNotificationPreferences } from '@/hooks/queries/use-settings';
 import {
@@ -61,6 +62,7 @@ const NotificationsTab = () => {
   const [savingKey, setSavingKey] = useState<keyof NotificationPreferences | null>(null);
 
   const soundAlerts = useSoundAlerts();
+  const browserNotifications = useBrowserNotifications();
   const t = useT();
 
   useEffect(() => {
@@ -157,6 +159,31 @@ const NotificationsTab = () => {
             <Switch checked={soundAlerts.enabled} onCheckedChange={soundAlerts.setEnabled} />
           </div>
         </div>
+
+        {browserNotifications.permission !== 'unsupported' && (
+          <>
+            <Separator />
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+              <div className='space-y-0.5'>
+                <Label>{t('settings.notifications.desktop')}</Label>
+                <p className='text-sm text-muted-foreground'>
+                  {browserNotifications.permission === 'denied'
+                    ? t('settings.notifications.desktopBlocked')
+                    : t('settings.notifications.desktopDescription')}
+                </p>
+              </div>
+              <Switch
+                checked={browserNotifications.enabled}
+                disabled={browserNotifications.permission === 'denied'}
+                onCheckedChange={(on) =>
+                  void browserNotifications.setEnabled(on).then((granted) => {
+                    if (on && !granted) toast.error(t('settings.notifications.desktopBlocked'));
+                  })
+                }
+              />
+            </div>
+          </>
+        )}
       </CardContent>
     </Card>
   );
