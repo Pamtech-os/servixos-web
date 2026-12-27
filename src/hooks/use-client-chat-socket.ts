@@ -15,10 +15,41 @@ import {
 import type { ChatMessage, ChatSendPayload } from '@/components/ChatUI';
 import { formatBusinessTime } from '@/common/utils/datetime';
 import { useBusinessProfile } from '@/hooks/queries/use-subscription';
+import { useQueryClient } from '@tanstack/react-query';
+import { NOTIFICATIONS_KEY } from '@/hooks/queries/use-notifications';
+import { useMarkNotificationRead } from '@/hooks/mutations/use-notifications';
+import { registerOpenChat } from '@/lib/active-chat';
+import type { NotificationsResult } from '@/lib/api-client';
 
 const TYPING_STOP_MS = 2000;
 const OPTIMISTIC_ID_PREFIX = 'optimistic-';
 const OPTIMISTIC_MATCH_WINDOW_MS = 10 * 60 * 1000;
+// How long to wait for the server's send_message ack before showing "Not sent".
+const SEND_ACK_TIMEOUT_MS = 15_000;
+
+/**
+ * A message as held locally. `localId` survives the swap from the optimistic copy to the server's,
+ * so the bubble keeps one React key and doesn't re-mount (which replayed its enter animation).
+ */
+export type LocalRequestMessage = RequestMessagePayload & { localId?: string; failed?: boolean };
+
+const STATUS_RANK: Record<RequestMessagePayload['status'], number> = {
+  sent: 0,
+  delivered: 1,
+  read: 2,
+};
+
+/** Status only moves forward, so a late `sent` echo can't flip a ✓✓ back to ✓. */
+const furthestStatus = (
+  a: RequestMessagePayload['status'],
+  b: RequestMessagePayload['status']
+) => (STATUS_RANK[b] > STATUS_RANK[a] ? b : a);
+
+const mergeEntry = (existing: LocalRequestMessage, incoming: RequestMessagePayload) => ({
+  ...existing,
+  ...incoming,
+  status: furthestStatus(existing.status, incoming.status),
+});
 
 interface RoomJoinedPayload {
   room: string;
@@ -63,9 +94,9 @@ interface SocketErrorEvent {
 }
 
 export const mergeRequestMessages = (
-  current: RequestMessagePayload[],
+  current: LocalRequestMessage[],
   incoming: RequestMessagePayload[]
-): RequestMessagePayload[] => {
+): LocalRequestMessage[] => {
   if (!incoming.length) return current;
 
   const merged = [...current];
@@ -99,13 +130,18 @@ export const mergeRequestMessages = (
   incoming.forEach((msg) => {
     const indexById = merged.findIndex((existing) => existing.id === msg.id);
     if (indexById >= 0) {
-      merged[indexById] = { ...merged[indexById], ...msg };
+      merged[indexById] = mergeEntry(merged[indexById], msg);
       return;
     }
 
     const optimisticIndex = findOptimisticMatchIndex(msg);
     if (optimisticIndex >= 0) {
-      merged[optimisticIndex] = { ...merged[optimisticIndex], ...msg };
+      const optimistic = merged[optimisticIndex];
+      merged[optimisticIndex] = {
+        ...mergeEntry(optimistic, msg),
+        localId: optimistic.localId ?? optimistic.id,
+        failed: false,
+      };
       return;
     }
 
@@ -120,14 +156,15 @@ export const mergeRequestMessages = (
 };
 
 const mapRequestMessageToChatMessage = (
-  message: RequestMessagePayload,
+  message: LocalRequestMessage,
   businessTimeZone?: string
 ): ChatMessage => ({
   id: message.id,
+  key: message.localId ?? message.id,
   sender: message.sender,
   senderName: message.senderName,
   content: message.content,
-  status: message.status,
+  status: message.failed ? 'failed' : message.status,
   timestamp: formatBusinessTime(message.createdAt, businessTimeZone),
   attachment: message.attachmentUrl || message.fileName
     ? {
@@ -174,7 +211,7 @@ export function useClientChatSocket({
   const isFlushingOutboundRef = useRef(false);
   const isTypingRef = useRef(false);
 
-  const [messages, setMessages] = useState<RequestMessagePayload[]>([]);
+  const [messages, setMessages] = useState<LocalRequestMessage[]>([]);
   const [typingLabel, setTypingLabel] = useState('');
   const [isClientOnline, setIsClientOnline] = useState(false);
   const [hasJoinedRoom, setHasJoinedRoom] = useState(false);
@@ -184,6 +221,21 @@ export function useClientChatSocket({
     const last = auth.user?.lastName?.trim() ?? '';
     return `${first} ${last}`.trim() || 'You';
   }, [auth.user?.firstName, auth.user?.lastName]);
+
+  // While this chat is on screen, new-message pop-ups about it are skipped, and the bell's
+  // unread entries for it are cleared: opening the chat is reading them.
+  const queryClient = useQueryClient();
+  const markNotificationRead = useMarkNotificationRead();
+  const markReadRef = useRef(markNotificationRead.mutate);
+  markReadRef.current = markNotificationRead.mutate;
+  useEffect(() => {
+    if (!enabled || !clientId) return;
+    const list = queryClient.getQueryData<NotificationsResult>([NOTIFICATIONS_KEY, businessId]);
+    list?.data
+      .filter((n) => n.type === 'client_message' && !n.readAt && n.data.clientId === clientId)
+      .forEach((n) => markReadRef.current(n.id));
+    return registerOpenChat(clientId);
+  }, [enabled, clientId, businessId, queryClient]);
 
   const emitTypingStop = useCallback(() => {
     if (typingStopTimerRef.current) {
@@ -277,11 +329,22 @@ export function useClientChatSocket({
           }
         }
 
-        socket.emit('send_message', {
-          clientId,
-          ...(next.content.trim() ? { content: next.content.trim() } : {}),
-          ...(attachmentPayload ?? {}),
-        });
+        const { localId } = next;
+        socket.timeout(SEND_ACK_TIMEOUT_MS).emit(
+          'send_message',
+          {
+            clientId,
+            ...(next.content.trim() ? { content: next.content.trim() } : {}),
+            ...(attachmentPayload ?? {}),
+          },
+          (err: Error | null, ack?: { success?: boolean }) => {
+            if (!err && ack?.success) return;
+            // Still holding the optimistic id = the server never echoed it back, so it wasn't saved.
+            setMessages((prev) =>
+              prev.map((msg) => (msg.id === localId ? { ...msg, failed: true } : msg))
+            );
+          }
+        );
 
         pendingOutboundRef.current.shift();
       }
@@ -526,7 +589,7 @@ export function useClientChatSocket({
       if (!trimmedContent && !attachment) return;
 
       const localId = `${OPTIMISTIC_ID_PREFIX}${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const optimisticMessage: RequestMessagePayload = {
+      const optimisticMessage: LocalRequestMessage = {
         id: localId,
         conversationId: conversationId ?? `pending-${clientId}`,
         businessId,
@@ -534,7 +597,8 @@ export function useClientChatSocket({
         sender: 'business',
         senderName: businessSenderName,
         content: trimmedContent || undefined,
-        status: 'sent',
+        // Shown as final straight away; the server marks it delivered on save, and a missing ack flips it to failed.
+        status: 'delivered',
         fileName: attachment?.name,
         mimeType: attachment?.type || undefined,
         fileSize: attachment?.size,

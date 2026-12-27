@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { currentLanguage, useI18n } from '@/i18n/I18nProvider';
+import { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Clock, Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,13 +24,18 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/sonner';
 import { useSchedules } from '@/hooks/queries/use-schedules';
-import { useCreateShift, useDeleteShift } from '@/hooks/mutations/use-schedules';
+import {
+  useCreateShift,
+  useDeleteShift,
+  useUpdateWorkingHours,
+} from '@/hooks/mutations/use-schedules';
 import { useEmployees } from '@/hooks/queries/use-employees';
 import { useScheduleAccess } from '@/hooks/permissions/use-schedule-access';
 import { getApiErrorMessage } from '@/common/network/http-client';
-import type { Shift } from '@/lib/api-client';
+import { DEFAULT_WORKING_HOURS, type Shift, type WorkingHours } from '@/lib/api-client';
 
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+// Monday-first offsets; names come from Intl in the app language.
+const DAY_NAMES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 function toLocalDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -43,11 +49,54 @@ function resolveEmployeeName(s: Shift): string | undefined {
   return typeof s.employeeId === 'object' ? s.employeeId.fullName : undefined;
 }
 
-const TIME_SLOTS = Array.from({ length: 10 }, (_, i) => {
-  const hour = i + 8;
-  const label = hour < 12 ? `${hour}:00 AM` : hour === 12 ? '12:00 PM' : `${hour - 12}:00 PM`;
-  return { hour, label };
-});
+/** Clock time for minutes since midnight, in the app language's 12h/24h style. */
+function formatClock(totalMinutes: number): string {
+  const d = new Date(2000, 0, 1, Math.floor(totalMinutes / 60) % 24, totalMinutes % 60);
+  return new Intl.DateTimeFormat(currentLanguage(), { hour: 'numeric', minute: '2-digit' }).format(d);
+}
+
+const formatHourLabel = (hour: number) => formatClock(hour * 60);
+
+const formatDayMonth = (d: Date) =>
+  new Intl.DateTimeFormat(currentLanguage(), { month: 'short', day: 'numeric' }).format(d);
+
+const formatWeekday = (d: Date) =>
+  new Intl.DateTimeFormat(currentLanguage(), { weekday: 'short' }).format(d);
+
+/** Minutes since midnight for an HH:mm string ('24:00' → 1440). */
+function toMinutes(time: string): number {
+  const [h, m] = time.split(':');
+  return parseInt(h, 10) * 60 + parseInt(m, 10);
+}
+
+/**
+ * The hour rows the grid draws: the API's visible window, widened here too so a
+ * shift is never cut off even if the response predates the window field.
+ */
+function buildTimeSlots(visible: WorkingHours, shifts: Shift[]) {
+  let startHour = Math.floor(toMinutes(visible.start) / 60);
+  let endHour = Math.ceil(toMinutes(visible.end) / 60);
+  for (const s of shifts) {
+    startHour = Math.min(startHour, Math.floor(toMinutes(s.startTime) / 60));
+    endHour = Math.max(endHour, Math.ceil(toMinutes(s.endTime) / 60));
+  }
+  // Rows are hour slots, so the closing hour gets a row too: hours 8–17 show 8 AM through
+  // 5 PM. Capped at 11 PM, because a 24:00 close would add a row for the next day.
+  const lastHour = Math.min(Math.max(endHour, startHour + 1), 23);
+  return Array.from({ length: lastHour - startHour + 1 }, (_, i) => {
+    const hour = startHour + i;
+    return { hour, label: formatHourLabel(hour) };
+  });
+}
+
+function isWorkingHour(hour: number, working: WorkingHours): boolean {
+  const slotStart = hour * 60;
+  return slotStart + 60 > toMinutes(working.start) && slotStart < toMinutes(working.end);
+}
+
+function formatRange(range: WorkingHours): string {
+  return `${formatClock(toMinutes(range.start))} – ${formatClock(toMinutes(range.end))}`;
+}
 
 const COLORS = [
   'bg-primary/15 text-primary border-primary/30',
@@ -96,12 +145,13 @@ function formatWeekRange(mondayStr: string): string {
   const monday = new Date(mondayStr + 'T00:00:00');
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + 6);
-  const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  return `${fmt(monday)} – ${fmt(sunday)}`;
+  return `${formatDayMonth(monday)} – ${formatDayMonth(sunday)}`;
 }
 
 const SchedulingTab = () => {
+  const { t, language } = useI18n();
   const {
+    isOwner,
     canViewSchedules,
     canCreateSchedules,
     canDeleteSchedules,
@@ -111,6 +161,8 @@ const SchedulingTab = () => {
   const [weekMonday, setWeekMonday] = useState(getWeekMonday);
   const [showAdd, setShowAdd] = useState(false);
   const [showDetail, setShowDetail] = useState<Shift | null>(null);
+  const [showHours, setShowHours] = useState(false);
+  const [hoursForm, setHoursForm] = useState<WorkingHours>(DEFAULT_WORKING_HOURS);
   const [form, setForm] = useState({
     employeeId: '',
     dayOffset: '',
@@ -129,10 +181,30 @@ const SchedulingTab = () => {
   );
   const createShift = useCreateShift();
   const deleteShift = useDeleteShift();
+  const updateWorkingHours = useUpdateWorkingHours();
 
-  const shifts = scheduleData?.data ?? [];
+  const shifts = useMemo(() => scheduleData?.data ?? [], [scheduleData]);
   const employeeList = employeesData?.data ?? [];
   const weekDates = getWeekDates(weekMonday);
+  const workingHours = scheduleData?.workingHours ?? DEFAULT_WORKING_HOURS;
+  const visibleHours = scheduleData?.visibleHours ?? workingHours;
+  const timeSlots = useMemo(() => buildTimeSlots(visibleHours, shifts), [visibleHours, shifts]);
+
+  // Hash map keyed "column:startHour" — each shift is drawn once, in the row it
+  // starts in, so the grid renders in O(shifts + cells) instead of O(shifts × cells).
+  const shiftsByCell = useMemo(() => {
+    const map = new Map<string, Shift[]>();
+    for (const s of shifts) {
+      const key = `${shiftColumnIndex(s.shiftDate, weekMonday)}:${parseHour(s.startTime)}`;
+      const bucket = map.get(key);
+      if (bucket) bucket.push(s);
+      else map.set(key, [s]);
+    }
+    for (const bucket of map.values()) {
+      bucket.sort((a, b) => a.startTime.localeCompare(b.startTime));
+    }
+    return map;
+  }, [shifts, weekMonday]);
 
   const empColorMap: Record<string, string> = {};
   employeeList.forEach((e, i) => {
@@ -143,22 +215,42 @@ const SchedulingTab = () => {
     if (!empColorMap[id]) empColorMap[id] = COLORS[Object.keys(empColorMap).length % COLORS.length];
   });
 
-  function getShiftsForCell(colIndex: number, hour: number): Shift[] {
-    return shifts.filter((s) => {
-      const col = shiftColumnIndex(s.shiftDate, weekMonday);
-      const startHour = parseHour(s.startTime);
-      const endHour = parseHour(s.endTime);
-      return col === colIndex && hour >= startHour && hour < endHour;
-    });
+  function openWorkingHours() {
+    setHoursForm(workingHours);
+    setShowHours(true);
+  }
+
+  async function handleSaveWorkingHours() {
+    if (!isOwner) {
+      toast.error(t('schedule.ownerOnly'));
+      return;
+    }
+    // A time input cannot show 24:00, so an end of 00:00 means "until midnight".
+    const end = hoursForm.end === '00:00' ? '24:00' : hoursForm.end;
+    if (!hoursForm.start || !end) {
+      toast.error(t('schedule.setBoth'));
+      return;
+    }
+    if (hoursForm.start >= end) {
+      toast.error(t('schedule.startBeforeEnd'));
+      return;
+    }
+    try {
+      await updateWorkingHours.mutateAsync({ start: hoursForm.start, end });
+      setShowHours(false);
+      toast.success(t('schedule.hoursUpdated'));
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    }
   }
 
   async function handleAdd() {
     if (!canCreateSchedules) {
-      toast.error('You do not have permission to create schedules.');
+      toast.error(t('schedule.noCreate'));
       return;
     }
     if (!form.employeeId || form.dayOffset === '' || !form.startTime || !form.endTime) {
-      toast.error('Please fill all required fields.');
+      toast.error(t('schedule.fillAll'));
       return;
     }
     const shiftDate = weekDates[parseInt(form.dayOffset, 10)];
@@ -172,7 +264,7 @@ const SchedulingTab = () => {
       });
       setForm({ employeeId: '', dayOffset: '', startTime: '', endTime: '', notes: '' });
       setShowAdd(false);
-      toast.success('Shift added.');
+      toast.success(t('schedule.shiftAdded'));
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
@@ -180,13 +272,13 @@ const SchedulingTab = () => {
 
   async function handleDelete(id: string) {
     if (!canDeleteSchedules) {
-      toast.error('You do not have permission to delete schedules.');
+      toast.error(t('schedule.noDelete'));
       return;
     }
     try {
       await deleteShift.mutateAsync(id);
       setShowDetail(null);
-      toast.success('Shift deleted.');
+      toast.success(t('schedule.shiftDeleted'));
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
@@ -199,7 +291,7 @@ const SchedulingTab = () => {
   if (isResolvingPermissions) {
     return (
       <div className='mt-4 py-8 text-center text-sm text-muted-foreground'>
-        Checking schedule permissions...
+        {t('schedule.checking')}
       </div>
     );
   }
@@ -207,7 +299,7 @@ const SchedulingTab = () => {
   if (!canViewSchedules) {
     return (
       <div className='mt-4 py-8 text-center text-sm text-muted-foreground'>
-        Your role does not include `schedules.view`.
+        {t('schedule.noView')}
       </div>
     );
   }
@@ -215,13 +307,14 @@ const SchedulingTab = () => {
   return (
     <div className='mt-4 space-y-4'>
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
-        <h3 className='font-display text-lg font-semibold'>Weekly Schedule</h3>
+        <h3 className='font-display text-lg font-semibold'>{t('schedule.weekly')}</h3>
         <div className='flex items-center gap-2'>
           <Button
             variant='outline'
             size='icon'
             className='h-8 w-8'
             onClick={() => setWeekMonday((m) => addWeeks(m, -1))}
+            aria-label={t('schedule.prevWeek')}
           >
             <ChevronLeft size={16} />
           </Button>
@@ -233,35 +326,50 @@ const SchedulingTab = () => {
             size='icon'
             className='h-8 w-8'
             onClick={() => setWeekMonday((m) => addWeeks(m, 1))}
+            aria-label={t('schedule.nextWeek')}
           >
             <ChevronRight size={16} />
           </Button>
+          {isOwner && (
+            <Button
+              variant='outline'
+              size='sm'
+              className='ms-2 gap-1.5'
+              onClick={openWorkingHours}
+            >
+              <Clock size={14} /> {t('schedule.workingHours')}
+            </Button>
+          )}
           {canCreateSchedules && (
-            <Button size='sm' className='ml-2 gap-1.5' onClick={() => setShowAdd(true)}>
-              <Plus size={14} /> Add Shift
+            <Button size='sm' className='gap-1.5' onClick={() => setShowAdd(true)}>
+              <Plus size={14} /> {t('schedule.addShift')}
             </Button>
           )}
         </div>
       </div>
+
+      <p className='text-xs text-muted-foreground'>
+        {t('schedule.hoursLine', { range: formatRange(workingHours) })}
+      </p>
 
       <Card>
         <CardContent className='overflow-x-auto p-0'>
           <div className='min-w-[760px] sm:min-w-[900px]'>
             {/* Header */}
             <div className='grid grid-cols-8 border-b border-border'>
-              <div className='border-r border-border p-3 text-xs font-semibold text-muted-foreground'>
-                Time
+              <div className='border-e border-border p-3 text-xs font-semibold text-muted-foreground'>
+                {t('schedule.time')}
               </div>
               {DAY_NAMES.map((name, i) => {
                 const d = new Date(weekDates[i] + 'T00:00:00');
                 return (
                   <div
                     key={name}
-                    className='border-r border-border p-3 text-center last:border-r-0'
+                    className='border-e border-border p-3 text-center last:border-e-0'
                   >
-                    <div className='text-xs font-semibold'>{name}</div>
+                    <div className='text-xs font-semibold'>{formatWeekday(d)}</div>
                     <div className='text-[11px] text-muted-foreground'>
-                      {d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      {formatDayMonth(d)}
                     </div>
                   </div>
                 );
@@ -274,35 +382,42 @@ const SchedulingTab = () => {
                 Loading schedule&hellip;
               </div>
             ) : (
-              TIME_SLOTS.map(({ hour, label }) => (
-                <div key={hour} className='grid grid-cols-8 border-b border-border last:border-b-0'>
-                  <div className='flex items-center border-r border-border px-3 py-2 text-xs text-muted-foreground'>
+              timeSlots.map(({ hour, label }) => (
+                <div
+                  key={hour}
+                  className={`grid grid-cols-8 border-b border-border last:border-b-0 ${
+                    isWorkingHour(hour, workingHours) ? '' : 'bg-muted/40'
+                  }`}
+                >
+                  <div className='flex items-center border-e border-border px-3 py-2 text-xs text-muted-foreground'>
                     {label}
                   </div>
                   {DAY_NAMES.map((_, colIndex) => {
-                    const cellShifts = getShiftsForCell(colIndex, hour);
+                    const cellShifts = shiftsByCell.get(`${colIndex}:${hour}`) ?? [];
                     return (
                       <div
                         key={colIndex}
-                        className='min-h-[48px] border-r border-border p-1 last:border-r-0'
+                        className='min-h-[48px] border-e border-border p-1 last:border-e-0'
                       >
-                        {cellShifts.map(
-                          (s) =>
-                            parseHour(s.startTime) === hour && (
-                              <button
-                                key={s._id}
-                                onClick={() => setShowDetail(s)}
-                                className={`w-full rounded-md border px-2 py-1 text-left text-[11px] font-medium transition-all hover:opacity-80 ${
-                                  empColorMap[resolveEmployeeId(s)] ?? COLORS[0]
-                                }`}
-                              >
-                                {(
-                                  resolveEmployeeName(s) ??
-                                  employeeList.find((e) => e._id === resolveEmployeeId(s))?.fullName
-                                )?.split(' ')[0] ?? '—'}
-                              </button>
-                            )
-                        )}
+                        {cellShifts.map((s) => (
+                          <button
+                            key={s._id}
+                            onClick={() => setShowDetail(s)}
+                            className={`mb-1 w-full rounded-md border px-2 py-1 text-start text-[11px] font-medium transition-all last:mb-0 hover:opacity-80 ${
+                              empColorMap[resolveEmployeeId(s)] ?? COLORS[0]
+                            }`}
+                          >
+                            <span className='block truncate'>
+                              {(
+                                resolveEmployeeName(s) ??
+                                employeeList.find((e) => e._id === resolveEmployeeId(s))?.fullName
+                              )?.split(' ')[0] ?? '—'}
+                            </span>
+                            <span className='block text-[10px] font-normal opacity-80'>
+                              {s.startTime}–{s.endTime}
+                            </span>
+                          </button>
+                        ))}
                       </div>
                     );
                   })}
@@ -318,17 +433,17 @@ const SchedulingTab = () => {
         <Dialog open={showAdd} onOpenChange={setShowAdd}>
           <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-md'>
             <DialogHeader>
-              <DialogTitle>Add Shift</DialogTitle>
+              <DialogTitle>{t('schedule.addShift')}</DialogTitle>
             </DialogHeader>
             <div className='space-y-4'>
               <div>
-                <Label>Employee *</Label>
+                <Label>{t('schedule.employeeReq')}</Label>
                 <Select
                   value={form.employeeId}
                   onValueChange={(v) => setForm({ ...form, employeeId: v })}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder='Select employee' />
+                    <SelectValue placeholder={t('schedule.selectEmployee')} />
                   </SelectTrigger>
                   <SelectContent>
                     {employeeList.map((e) => (
@@ -340,20 +455,20 @@ const SchedulingTab = () => {
                 </Select>
               </div>
               <div>
-                <Label>Day *</Label>
+                <Label>{t('schedule.dayReq')}</Label>
                 <Select
                   value={form.dayOffset}
                   onValueChange={(v) => setForm({ ...form, dayOffset: v })}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder='Select day' />
+                    <SelectValue placeholder={t('schedule.selectDay')} />
                   </SelectTrigger>
                   <SelectContent>
                     {DAY_NAMES.map((name, i) => {
                       const d = new Date(weekDates[i] + 'T00:00:00');
                       return (
                         <SelectItem key={i} value={String(i)}>
-                          {name} — {d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          {formatWeekday(d)} — {formatDayMonth(d)}
                         </SelectItem>
                       );
                     })}
@@ -362,7 +477,7 @@ const SchedulingTab = () => {
               </div>
               <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
                 <div>
-                  <Label>Start Time *</Label>
+                  <Label>{t('schedule.startReq')}</Label>
                   <Input
                     type='time'
                     value={form.startTime}
@@ -370,7 +485,7 @@ const SchedulingTab = () => {
                   />
                 </div>
                 <div>
-                  <Label>End Time *</Label>
+                  <Label>{t('schedule.endReq')}</Label>
                   <Input
                     type='time'
                     value={form.endTime}
@@ -379,21 +494,66 @@ const SchedulingTab = () => {
                 </div>
               </div>
               <div>
-                <Label>Notes</Label>
+                <Label>{t('schedule.notes')}</Label>
                 <Textarea
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder='Shift notes&hellip;'
+                  placeholder={t('schedule.notesPlaceholder')}
                   rows={2}
                 />
               </div>
             </div>
             <DialogFooter>
               <Button variant='outline' onClick={() => setShowAdd(false)}>
-                Cancel
+                {t('schedule.cancel')}
               </Button>
               <Button onClick={handleAdd} disabled={createShift.isPending}>
-                {createShift.isPending ? 'Saving…' : 'Add Shift'}
+                {createShift.isPending ? 'Saving…' : t('schedule.addShift')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Working Hours Dialog */}
+      {isOwner && (
+        <Dialog open={showHours} onOpenChange={setShowHours}>
+          <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-sm'>
+            <DialogHeader>
+              <DialogTitle>{t('schedule.workingHours')}</DialogTitle>
+            </DialogHeader>
+            <div className='space-y-4'>
+              <p className='text-sm text-muted-foreground'>
+                {t('schedule.hoursHelp')}
+              </p>
+              <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+                <div>
+                  <Label>{t('schedule.opensReq')}</Label>
+                  <Input
+                    type='time'
+                    value={hoursForm.start}
+                    onChange={(e) => setHoursForm({ ...hoursForm, start: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <Label>{t('schedule.closesReq')}</Label>
+                  <Input
+                    type='time'
+                    value={hoursForm.end === '24:00' ? '00:00' : hoursForm.end}
+                    onChange={(e) => setHoursForm({ ...hoursForm, end: e.target.value })}
+                  />
+                </div>
+              </div>
+              <p className='text-xs text-muted-foreground'>
+                {t('schedule.midnight')}
+              </p>
+            </div>
+            <DialogFooter>
+              <Button variant='outline' onClick={() => setShowHours(false)}>
+                {t('schedule.cancel')}
+              </Button>
+              <Button onClick={handleSaveWorkingHours} disabled={updateWorkingHours.isPending}>
+                {updateWorkingHours.isPending ? 'Saving…' : t('schedule.save')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -404,28 +564,25 @@ const SchedulingTab = () => {
       <Dialog open={!!showDetail} onOpenChange={(open) => !open && setShowDetail(null)}>
         <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-sm'>
           <DialogHeader>
-            <DialogTitle>Shift Details</DialogTitle>
+            <DialogTitle>{t('schedule.details')}</DialogTitle>
           </DialogHeader>
           {showDetail && (
             <div className='space-y-3'>
               <div className='space-y-2 rounded-lg border border-border p-4'>
                 <div>
-                  <p className='text-xs text-muted-foreground'>Employee</p>
+                  <p className='text-xs text-muted-foreground'>{t('schedule.employee')}</p>
                   <p className='font-medium'>
                     {detailEmployee?.fullName ?? resolveEmployeeName(showDetail) ?? resolveEmployeeId(showDetail)}
                   </p>
                 </div>
                 <div>
-                  <p className='text-xs text-muted-foreground'>Date</p>
+                  <p className='text-xs text-muted-foreground'>{t('schedule.date')}</p>
                   <p className='font-medium'>
-                    {new Date(showDetail.shiftDate.slice(0, 10) + 'T00:00:00').toLocaleDateString(
-                      'en-US',
-                      {
-                        weekday: 'long',
-                        month: 'long',
-                        day: 'numeric',
-                      }
-                    )}
+                    {new Intl.DateTimeFormat(language, {
+                      weekday: 'long',
+                      month: 'long',
+                      day: 'numeric',
+                    }).format(new Date(showDetail.shiftDate.slice(0, 10) + 'T00:00:00'))}
                   </p>
                 </div>
                 <div className='flex flex-col gap-2 sm:flex-row sm:gap-4'>
@@ -440,7 +597,7 @@ const SchedulingTab = () => {
                 </div>
                 {showDetail.notes && (
                   <div>
-                    <p className='text-xs text-muted-foreground'>Notes</p>
+                    <p className='text-xs text-muted-foreground'>{t('schedule.notes')}</p>
                     <p className='text-sm'>{showDetail.notes}</p>
                   </div>
                 )}
@@ -454,7 +611,7 @@ const SchedulingTab = () => {
                   disabled={deleteShift.isPending}
                 >
                   <Trash2 size={14} />
-                  {deleteShift.isPending ? 'Deleting…' : 'Delete Shift'}
+                  {deleteShift.isPending ? t('schedule.deleting') : t('schedule.deleteShift')}
                 </Button>
               )}
             </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import type { TranslationKey } from '@/i18n/translate';
+import { useT } from '@/i18n/I18nProvider';
 import { useState } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,11 +27,11 @@ const MAX_LIST_ITEMS = 20;
 const MAX_LIST_ITEM_LENGTH = 200;
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const FONTS = ['Inter', 'Poppins', 'Montserrat', 'Nunito', 'Lora', 'Playfair Display', 'Georgia'];
-const PRICE_UNITS: Array<{ value: PriceUnit; label: string }> = [
-  { value: 'fixed', label: 'Fixed' },
-  { value: 'hourly', label: 'Per hour' },
-  { value: 'per_visit', label: 'Per visit' },
-  { value: 'monthly', label: 'Per month' },
+const PRICE_UNITS: Array<{ value: PriceUnit; label: TranslationKey }> = [
+  { value: 'fixed', label: 'profile.unitFixed' },
+  { value: 'hourly', label: 'profile.unitHourly' },
+  { value: 'per_visit', label: 'profile.unitPerVisit' },
+  { value: 'monthly', label: 'profile.unitMonthly' },
 ];
 
 const linesToList = (text: string) =>
@@ -54,17 +56,20 @@ const EditorActions = ({
   saving: boolean;
   disabled?: boolean;
   onCancel: () => void;
-}) => (
-  <div className='flex justify-end gap-2 pt-1'>
-    <Button type='button' variant='ghost' size='sm' onClick={onCancel} disabled={saving}>
-      Cancel
-    </Button>
-    <Button type='submit' size='sm' disabled={saving || disabled}>
-      {saving && <Loader2 className='h-3.5 w-3.5 animate-spin' />}
-      Save
-    </Button>
-  </div>
-);
+}) => {
+  const t = useT();
+  return (
+      <div className='flex justify-end gap-2 pt-1'>
+        <Button type='button' variant='ghost' size='sm' onClick={onCancel} disabled={saving}>
+          {t('profile.cancel')}
+        </Button>
+        <Button type='submit' size='sm' disabled={saving || disabled}>
+          {saving && <Loader2 className='h-3.5 w-3.5 animate-spin' />}
+          {t('profile.save')}
+        </Button>
+      </div>
+  );
+};
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className='space-y-1'>
@@ -76,6 +81,7 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 // ─── Concept ──────────────────────────────────────────────────────────────────
 
 export const ConceptEditor = ({ value, saving, onSave, onCancel }: EditorProps<ConceptSection>) => {
+  const t = useT();
   const [form, setForm] = useState({
     summary: value.summary ?? '',
     valueProposition: value.valueProposition ?? '',
@@ -97,27 +103,27 @@ export const ConceptEditor = ({ value, saving, onSave, onCancel }: EditorProps<C
         });
       }}
     >
-      <Field label='Summary'>
+      <Field label={t('profile.summary')}>
         <Textarea
           value={form.summary}
           maxLength={2000}
           onChange={(e) => setForm((f) => ({ ...f, summary: e.target.value }))}
         />
       </Field>
-      <Field label='Value proposition'>
+      <Field label={t('profile.valueProposition')}>
         <Textarea
           value={form.valueProposition}
           maxLength={2000}
           onChange={(e) => setForm((f) => ({ ...f, valueProposition: e.target.value }))}
         />
       </Field>
-      <Field label='Target customers (one per line)'>
+      <Field label={t('profile.targetCustomersLines')}>
         <Textarea
           value={form.targetCustomers}
           onChange={(e) => setForm((f) => ({ ...f, targetCustomers: e.target.value }))}
         />
       </Field>
-      <Field label='Industry'>
+      <Field label={t('profile.industry')}>
         <Input
           value={form.industry}
           maxLength={200}
@@ -160,6 +166,7 @@ const ColorField = ({
 );
 
 export const BrandEditor = ({ value, saving, onSave, onCancel }: EditorProps<BrandSection>) => {
+  const t = useT();
   const [form, setForm] = useState<BrandSection>({
     name: value.name ?? '',
     tagline: value.tagline ?? '',
@@ -185,14 +192,14 @@ export const BrandEditor = ({ value, saving, onSave, onCancel }: EditorProps<Bra
         });
       }}
     >
-      <Field label='Business name'>
+      <Field label={t('profile.businessName')}>
         <Input
           value={form.name}
           maxLength={80}
           onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
         />
       </Field>
-      <Field label='Tagline'>
+      <Field label={t('profile.tagline')}>
         <Input
           value={form.tagline}
           maxLength={200}
@@ -201,18 +208,18 @@ export const BrandEditor = ({ value, saving, onSave, onCancel }: EditorProps<Bra
       </Field>
       <div className='grid gap-3 sm:grid-cols-2'>
         <ColorField
-          label='Primary colour'
+          label={t('profile.primaryColour')}
           value={form.primaryColor}
           onChange={(v) => setForm((f) => ({ ...f, primaryColor: v }))}
         />
         <ColorField
-          label='Secondary colour'
+          label={t('profile.secondaryColour')}
           value={form.secondaryColor}
           onChange={(v) => setForm((f) => ({ ...f, secondaryColor: v }))}
         />
       </div>
       <div className='grid gap-3 sm:grid-cols-2'>
-        <Field label='Font'>
+        <Field label={t('profile.font')}>
           <Select value={form.font} onValueChange={(v) => setForm((f) => ({ ...f, font: v }))}>
             <SelectTrigger>
               <SelectValue />
@@ -226,7 +233,7 @@ export const BrandEditor = ({ value, saving, onSave, onCancel }: EditorProps<Bra
             </SelectContent>
           </Select>
         </Field>
-        <Field label='Tone of voice'>
+        <Field label={t('profile.toneOfVoice')}>
           <Input
             value={form.tone}
             maxLength={200}
@@ -245,6 +252,7 @@ const MAX_SERVICES = 20;
 const emptyService = (): ServiceItem => ({ name: '', description: '', priceUnit: 'fixed' });
 
 export const ServicesEditor = ({ value, saving, onSave, onCancel }: EditorProps<ServicesSection>) => {
+  const t = useT();
   const [currency, setCurrency] = useState(value.currency ?? '');
   const [items, setItems] = useState<ServiceItem[]>(
     value.items?.length ? value.items : [emptyService()]
@@ -270,7 +278,7 @@ export const ServicesEditor = ({ value, saving, onSave, onCancel }: EditorProps<
         });
       }}
     >
-      <Field label='Currency (ISO code)'>
+      <Field label={t('profile.currencyIso')}>
         <Input
           value={currency}
           maxLength={3}
@@ -287,7 +295,7 @@ export const ServicesEditor = ({ value, saving, onSave, onCancel }: EditorProps<
               <Input
                 value={item.name}
                 maxLength={200}
-                placeholder='Service name'
+                placeholder={t('profile.serviceName')}
                 onChange={(e) => updateItem(index, { name: e.target.value })}
               />
               <Button
@@ -295,7 +303,7 @@ export const ServicesEditor = ({ value, saving, onSave, onCancel }: EditorProps<
                 variant='ghost'
                 size='icon'
                 onClick={() => setItems((prev) => prev.filter((_, i) => i !== index))}
-                aria-label='Remove service'
+                aria-label={t('profile.removeService')}
               >
                 <Trash2 className='h-4 w-4' />
               </Button>
@@ -303,7 +311,7 @@ export const ServicesEditor = ({ value, saving, onSave, onCancel }: EditorProps<
             <Textarea
               value={item.description ?? ''}
               maxLength={2000}
-              placeholder='Short description'
+              placeholder={t('profile.shortDescription')}
               rows={2}
               onChange={(e) => updateItem(index, { description: e.target.value })}
             />
@@ -313,7 +321,7 @@ export const ServicesEditor = ({ value, saving, onSave, onCancel }: EditorProps<
                 min={0}
                 step='0.01'
                 value={item.price ?? ''}
-                placeholder='Price'
+                placeholder={t('profile.price')}
                 onChange={(e) =>
                   updateItem(index, {
                     price: e.target.value === '' ? undefined : Number(e.target.value),
@@ -330,7 +338,7 @@ export const ServicesEditor = ({ value, saving, onSave, onCancel }: EditorProps<
                 <SelectContent>
                   {PRICE_UNITS.map((u) => (
                     <SelectItem key={u.value} value={u.value}>
-                      {u.label}
+                      {t(u.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -348,7 +356,7 @@ export const ServicesEditor = ({ value, saving, onSave, onCancel }: EditorProps<
         disabled={items.length >= MAX_SERVICES}
         onClick={() => setItems((prev) => [...prev, emptyService()])}
       >
-        <Plus className='h-3.5 w-3.5' /> Add service
+        <Plus className='h-3.5 w-3.5' /> {t('profile.addService')}
       </Button>
 
       <EditorActions saving={saving} disabled={!valid} onCancel={onCancel} />
@@ -356,9 +364,9 @@ export const ServicesEditor = ({ value, saving, onSave, onCancel }: EditorProps<
   );
 };
 
-export const PRICE_UNIT_LABELS: Record<PriceUnit, string> = {
-  fixed: '',
-  hourly: '/hr',
-  per_visit: '/visit',
-  monthly: '/mo',
+/** Suffix shown after a price; fixed prices have none. */
+export const PRICE_UNIT_SUFFIX_KEYS: Partial<Record<PriceUnit, TranslationKey>> = {
+  hourly: 'profile.suffixHourly',
+  per_visit: 'profile.suffixPerVisit',
+  monthly: 'profile.suffixMonthly',
 };

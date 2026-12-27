@@ -5,6 +5,7 @@ import { fetchJson, getApiErrorCode, HttpError } from '@/common/network/http-cli
 import { apiEvents } from '@/lib/api-events';
 import { tokenStore } from '@/lib/token-store';
 import type { PaginationMeta } from '@/lib/pagination';
+import { getRequestLanguage } from '@/i18n/request-language';
 
 // Always the real external API URL — used for request signing path extraction.
 // The server validates the signature against the path it receives, which is the real API path.
@@ -32,6 +33,8 @@ export interface ApiEnvelope<T> {
   meta?: PaginationMeta;
   statistics?: Record<string, number>;
   weekStartDate?: string;
+  workingHours?: { start: string; end: string };
+  visibleHours?: { start: string; end: string };
 }
 
 // ─── Shared types ─────────────────────────────────────────────────────────────
@@ -165,7 +168,7 @@ export async function hmacSha256Hex(payload: string, secret: string): Promise<st
 
 function isSignatureTokenError(err: HttpError): boolean {
   if (err.status !== 401) return false;
-  const message = err.message.toLowerCase();
+  const message = err.englishMessage.toLowerCase();
   if (!message) return true;
   if (message.includes('signature') || message.includes('client token')) return true;
   if (message.includes('invalid') && message.includes('token')) return true;
@@ -220,9 +223,11 @@ export async function requestEnvelope<T>({
   const bodyString = body === undefined ? undefined : JSON.stringify(body);
 
   const send = async (forceRefreshClientToken = false): Promise<ApiEnvelope<T>> => {
+    // The user's language, so API messages and errors come back translated
+    const baseHeaders = { 'Accept-Language': getRequestLanguage(), ...headers };
     const requestHeaders: Record<string, string> = skipSigning
-      ? { ...headers }
-      : { ...headers, ...(await buildSignedHeaders(method, path, body, forceRefreshClientToken)) };
+      ? baseHeaders
+      : { ...baseHeaders, ...(await buildSignedHeaders(method, path, body, forceRefreshClientToken)) };
 
     return fetchJson<ApiEnvelope<T>>(
       fetchUrl,
@@ -330,6 +335,19 @@ export async function protectedRequest<T>(
     })
   );
   return envelope.data;
+}
+
+/** Like `protectedRequest`, but keeps the envelope's `message` for endpoints whose message is user-facing. */
+export async function protectedRequestWithMessage<T>(
+  method: 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  businessId: string,
+  body?: unknown
+): Promise<{ data: T; message: string }> {
+  const envelope = await withSessionRefresh(() =>
+    requestEnvelope<T>({ method, path, body, headers: { 'x-business-id': businessId } })
+  );
+  return { data: envelope.data, message: envelope.message };
 }
 
 // Onboarding sessions have no business yet, so these omit x-business-id.

@@ -1,20 +1,7 @@
+import type { Language } from '@/i18n/languages';
 import { protectedGet, protectedRequest } from './core';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-export type RegistrationStatus = 'pending' | 'verified' | 'not_found' | 'unavailable';
-
-/** Registry details of the business; null when no registration number was given. */
-export interface BusinessRegistration {
-  number: string;
-  country: string;
-  status: RegistrationStatus;
-  /** Legal name from the registry; null until a lookup finds one. */
-  registeredName: string | null;
-  checkedAt: string | null;
-  /** True only when the registry confirmed the number and returned a legal name. */
-  verified: boolean;
-}
 
 export interface BusinessProfileSettings {
   name: string;
@@ -23,7 +10,8 @@ export interface BusinessProfileSettings {
   phone: string | null;
   address: string | null;
   description: string | null;
-  registration?: BusinessRegistration | null;
+  /** Older API versions omit it. */
+  timezone?: string;
 }
 
 export interface UpdateBusinessProfileInput {
@@ -72,6 +60,10 @@ export const settings = {
     input: Partial<NotificationPreferences>
   ): Promise<null> =>
     protectedRequest<null>('PATCH', '/settings/notifications', businessId, input),
+
+  /** Saves the signed-in user's own language. */
+  updateLanguage: (businessId: string, language: Language): Promise<{ language: Language }> =>
+    protectedRequest<{ language: Language }>('PATCH', '/settings/language', businessId, { language }),
 
   updatePassword: (businessId: string, input: UpdatePasswordInput): Promise<null> =>
     protectedRequest<null>('PATCH', '/settings/password', businessId, input),

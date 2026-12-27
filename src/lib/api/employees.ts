@@ -91,8 +91,14 @@ export interface ClockMe {
   clock: {
     /** A break counts as clocked in. */
     status: EmployeeClockStatus;
+    /** Business-local wall-clock time: for showing a time of day, not for timers. */
     clockedInAt: string | null;
+    /** Business-local wall-clock time: for showing a time of day, not for timers. */
     breakStartedAt: string | null;
+    /** The real moment the session started (UTC): timers count from this. */
+    clockedInAtUtc?: string | null;
+    /** The real moment the current break started (UTC). */
+    breakStartedAtUtc?: string | null;
   };
 }
 

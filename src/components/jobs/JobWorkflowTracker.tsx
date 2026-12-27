@@ -6,45 +6,39 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useJobWorkflow } from '@/hooks/queries/use-jobs';
 import { useMoney } from '@/hooks/use-money';
 import { cn } from '@/lib/utils';
-import type { JobWorkflowStage, JobWorkflowStepKey } from '@/lib/api-client';
+import type { JobWorkflowStage } from '@/lib/api-client';
 
-const STEP_LABELS: Record<JobWorkflowStepKey, string> = {
-  contract_generated: 'Contract drafted',
-  contract_sent: 'Contract sent',
-  contract_signed: 'Contract signed',
-  invoice_sent: 'Invoice sent',
-  deposit_paid: 'Deposit paid',
-  job_started: 'Job started',
-  client_notified: 'Client notified',
-  job_completed: 'Job completed',
-  completion_notified: 'Client told it’s done',
-  balance_invoice_sent: 'Balance invoice sent',
-  paid_in_full: 'Paid in full',
-};
+
+import { useT } from '@/i18n/I18nProvider';
+import { EN_MESSAGES } from '@/i18n/messages/en';
+import type { TranslationKey } from '@/i18n/translate';
 
 type Waiting = 'business' | 'client' | null;
 
-const STAGES: Record<JobWorkflowStage, { label: string; waiting: Waiting }> = {
-  needs_contract: { label: 'Needs a contract', waiting: 'business' },
-  contract_draft: { label: 'Contract drafted, not sent', waiting: 'business' },
-  awaiting_signature: { label: 'Waiting for the client to sign', waiting: 'client' },
-  needs_invoice: { label: 'Signed. Invoice not sent yet', waiting: 'business' },
-  awaiting_payment: { label: 'Waiting for the deposit', waiting: 'client' },
-  ready_to_start: { label: 'Deposit received. Ready to start', waiting: 'business' },
-  notify_start: { label: 'Started. Let the client know', waiting: 'business' },
-  in_progress: { label: 'In progress', waiting: null },
-  completed: { label: 'Completed', waiting: null },
-  cancelled: { label: 'Cancelled', waiting: null },
-  price_required: { label: 'Signed, but the job has no price to invoice', waiting: 'business' },
+type StepKey = keyof typeof EN_MESSAGES.workflow.steps;
+const STEP_KEYS = EN_MESSAGES.workflow.steps;
+
+const STAGE_WAITING: Record<JobWorkflowStage, Waiting> = {
+  needs_contract: 'business',
+  contract_draft: 'business',
+  awaiting_signature: 'client',
+  needs_invoice: 'business',
+  awaiting_payment: 'client',
+  ready_to_start: 'business',
+  notify_start: 'business',
+  in_progress: null,
+  completed: null,
+  cancelled: null,
+  price_required: 'business',
 };
 
-const WAITING_BADGE: Record<Exclude<Waiting, null>, { label: string; className: string }> = {
+const WAITING_BADGE: Record<Exclude<Waiting, null>, { labelKey: TranslationKey; className: string }> = {
   business: {
-    label: 'Your move',
+    labelKey: 'workflow.yourMove',
     className: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
   },
   client: {
-    label: 'Waiting on client',
+    labelKey: 'workflow.waitingOnClient',
     className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
   },
 };
@@ -53,6 +47,7 @@ const WAITING_BADGE: Record<Exclude<Waiting, null>, { label: string; className: 
 export default function JobWorkflowTracker({ jobId }: { jobId: string }) {
   const money = useMoney();
   const { data, isLoading, isError } = useJobWorkflow(jobId);
+  const t = useT();
 
   if (isLoading) {
     return (
@@ -67,20 +62,22 @@ export default function JobWorkflowTracker({ jobId }: { jobId: string }) {
 
   if (isError || !data) return null;
 
-  const stage = STAGES[data.stage] ?? { label: data.stage, waiting: null };
-  const badge = stage.waiting ? WAITING_BADGE[stage.waiting] : null;
+  const known = data.stage in STAGE_WAITING;
+  const stageLabel = known ? t(`workflow.stages.${data.stage}`) : data.stage;
+  const waiting = known ? STAGE_WAITING[data.stage] : null;
+  const badge = waiting ? WAITING_BADGE[waiting] : null;
   // The first unfinished step is the one the job is on now.
   const currentIndex = data.steps.findIndex((step) => !step.done);
 
   return (
     <div className='space-y-3'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
-        <p className='text-sm font-medium'>{stage.label}</p>
+        <p className='text-sm font-medium'>{stageLabel}</p>
         {badge && (
           <span
             className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-medium', badge.className)}
           >
-            {badge.label}
+            {t(badge.labelKey)}
           </span>
         )}
       </div>
@@ -95,7 +92,7 @@ export default function JobWorkflowTracker({ jobId }: { jobId: string }) {
                 <span
                   aria-hidden
                   className={cn(
-                    'absolute left-[9px] top-5 h-[calc(100%-1rem)] w-px',
+                    'absolute start-[9px] top-5 h-[calc(100%-1rem)] w-px',
                     step.done ? 'bg-emerald-500/50' : 'bg-border'
                   )}
                 />
@@ -123,9 +120,13 @@ export default function JobWorkflowTracker({ jobId }: { jobId: string }) {
                     step.done ? 'text-foreground' : isCurrent ? 'font-medium' : 'text-muted-foreground'
                   )}
                 >
-                  {STEP_LABELS[step.key] ?? step.key}
+                  {step.key in STEP_KEYS ? t(`workflow.steps.${step.key as StepKey}`) : step.key}
                   <span className='sr-only'>
-                    {step.done ? ' (done)' : isCurrent ? ' (current step)' : ' (not started)'}
+                    {step.done
+                      ? t('workflow.done')
+                      : isCurrent
+                        ? t('workflow.current')
+                        : t('workflow.notStarted')}
                   </span>
                 </span>
                 {step.at && (
@@ -141,8 +142,11 @@ export default function JobWorkflowTracker({ jobId }: { jobId: string }) {
 
       {data.depositRequired != null && data.depositRequired > 0 && (
         <p className='text-xs text-muted-foreground'>
-          Deposit: {money.format(data.paidTotal)} of {money.format(data.depositRequired)} received
-          {data.price != null && <> · Job price {money.format(data.price)}</>}
+          {t('workflow.deposit', {
+            paid: money.format(data.paidTotal),
+            required: money.format(data.depositRequired),
+          })}
+          {data.price != null && t('workflow.jobPrice', { price: money.format(data.price) })}
         </p>
       )}
     </div>

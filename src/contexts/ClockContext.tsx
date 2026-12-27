@@ -20,6 +20,14 @@ import { parseBusinessLocalDateTime } from '@/common/utils/datetime';
 
 export type ClockStatus = EmployeeClockStatus;
 
+/** The real instant from the API's UTC field; older APIs only send the business wall clock. */
+function toInstant(utc: string | null | undefined, wallClock: string | null): Date | null {
+  if (utc === undefined) return parseBusinessLocalDateTime(wallClock);
+  if (!utc) return null;
+  const parsed = new Date(utc);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 interface ClockContextType {
   status: ClockStatus;
   clockIn: () => Promise<void>;
@@ -63,13 +71,20 @@ export const ClockProvider = ({ children }: { children: ReactNode }) => {
   const employeeId = me?.employee.id ?? blockedEmployeeId;
 
   const status: ClockStatus = me?.clock.status ?? 'clocked_out';
+  // Timers count from the real UTC instant. The stored times are the business's wall clock, which
+  // read in another time zone shift by the difference; they are only the fallback for an older API.
+  const clockedInAtUtc = me?.clock.clockedInAtUtc;
+  const breakStartedAtUtc = me?.clock.breakStartedAtUtc;
   const clockedInAtRaw = me?.clock.clockedInAt ?? null;
   const breakStartedAtRaw = me?.clock.breakStartedAt ?? null;
   // Parsed once per value so the context doesn't change on every poll that returns the same time.
-  const clockedInAt = useMemo(() => parseBusinessLocalDateTime(clockedInAtRaw), [clockedInAtRaw]);
+  const clockedInAt = useMemo(
+    () => toInstant(clockedInAtUtc, clockedInAtRaw),
+    [clockedInAtUtc, clockedInAtRaw]
+  );
   const breakStartedAt = useMemo(
-    () => parseBusinessLocalDateTime(breakStartedAtRaw),
-    [breakStartedAtRaw]
+    () => toInstant(breakStartedAtUtc, breakStartedAtRaw),
+    [breakStartedAtUtc, breakStartedAtRaw]
   );
 
   useEffect(() => {

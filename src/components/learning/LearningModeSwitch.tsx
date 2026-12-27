@@ -1,5 +1,7 @@
 'use client';
 
+import type { TranslationKey } from '@/i18n/translate';
+import { useT } from '@/i18n/I18nProvider';
 import { useRef, type KeyboardEvent } from 'react';
 import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
@@ -8,21 +10,25 @@ import { useLearningPreferences } from '@/hooks/queries/use-learning';
 import { useUpdateLearningPreferences } from '@/hooks/mutations/use-learning';
 import type { LearningMode } from '@/lib/api-client';
 
-export const LEARNING_MODES: { value: LearningMode; label: string; helper: string }[] = [
+export const LEARNING_MODES: {
+  value: LearningMode;
+  label: TranslationKey;
+  helper: TranslationKey;
+}[] = [
   {
     value: 'teach_me',
-    label: 'Teach me',
-    helper: 'Explains concepts and decisions in detail while helping.',
+    label: 'learn.teachMe',
+    helper: 'learn.teachMeHelp',
   },
   {
     value: 'guide_me',
-    label: 'Guide me',
-    helper: 'Explains the important decisions along the way.',
+    label: 'learn.guideMe',
+    helper: 'learn.guideMeHelp',
   },
   {
     value: 'do_it_for_me',
-    label: 'Do it for me',
-    helper: 'Gets it done, with short notes on what matters.',
+    label: 'learn.doItForMe',
+    helper: 'learn.doItForMeHelp',
   },
 ];
 
@@ -35,6 +41,7 @@ interface LearningModeSwitchProps {
 }
 
 const LearningModeSwitch = ({ className, showHelper = false }: LearningModeSwitchProps) => {
+  const t = useT();
   const { data } = useLearningPreferences();
   const update = useUpdateLearningPreferences();
   const buttonsRef = useRef<(HTMLButtonElement | null)[]>([]);
@@ -47,7 +54,7 @@ const LearningModeSwitch = ({ className, showHelper = false }: LearningModeSwitc
       { mode },
       {
         onError: (err) =>
-          toast.error('Couldn’t change how the AI explains things', {
+          toast.error(t('learn.modeFailed'), {
             description: getApiErrorMessage(err),
           }),
       }
@@ -68,7 +75,7 @@ const LearningModeSwitch = ({ className, showHelper = false }: LearningModeSwitc
     <div className={cn('space-y-1.5', className)}>
       <div
         role='radiogroup'
-        aria-label='How the AI explains things'
+        aria-label={t('learn.modeLabel')}
         className='inline-flex rounded-full border border-border bg-muted/60 p-0.5'
       >
         {LEARNING_MODES.map((mode, i) => {
@@ -83,7 +90,7 @@ const LearningModeSwitch = ({ className, showHelper = false }: LearningModeSwitc
               role='radio'
               aria-checked={isActive}
               tabIndex={isActive ? 0 : -1}
-              title={mode.helper}
+              title={t(mode.helper)}
               onClick={() => select(mode.value)}
               onKeyDown={(e) => handleKeyDown(e, i)}
               className={cn(
@@ -93,12 +100,12 @@ const LearningModeSwitch = ({ className, showHelper = false }: LearningModeSwitc
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              {mode.label}
+              {t(mode.label)}
             </button>
           );
         })}
       </div>
-      {showHelper && <p className='text-xs text-muted-foreground'>{selected.helper}</p>}
+      {showHelper && <p className='text-xs text-muted-foreground'>{t(selected.helper)}</p>}
     </div>
   );
 };

@@ -1,163 +1,52 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
-import { Skeleton } from '@/components/ui/skeleton';
 import ConfirmModal from '@/components/ConfirmModal';
 import SubscriptionTab from '@/components/settings/SubscriptionTab';
 import AiLearningTab from '@/components/settings/AiLearningTab';
+import ReferralsTab from '@/components/settings/ReferralsTab';
+import OnlinePaymentsTab from '@/components/settings/OnlinePaymentsTab';
+import AiCreditsTab from '@/components/settings/AiCreditsTab';
+import InvoiceSetupTab from '@/components/settings/InvoiceSetupTab';
+import BusinessProfileTab from '@/components/settings/BusinessProfileTab';
+import { useAccess } from '@/hooks/permissions/use-access';
+import { OPEN_SETTINGS_TAB_EVENT } from '@/lib/open-settings-tab';
 import TwoFactorCard from '@/components/two-factor/TwoFactorCard';
+import PasswordUpdateForm from '@/components/password/PasswordUpdateForm';
+import PinResetDialog from '@/components/pin/PinResetDialog';
+import LanguageCard from '@/components/settings/LanguageCard';
 import { useAuth } from '@/contexts/AuthContext';
+import { useT } from '@/i18n/I18nProvider';
 import { toast } from '@/components/ui/sonner';
-import { HttpError } from '@/common/network/http-client';
-import { Building2, Bell, Shield, CreditCard, Loader2, Volume2, Sparkles, BadgeCheck } from 'lucide-react';
-import { useSoundAlerts } from '@/hooks/use-sound-alerts';
-import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
-import { useBusinessProfileSettings, useNotificationPreferences } from '@/hooks/queries/use-settings';
 import {
-  useUpdateBusinessProfileMutation,
+  Building2,
+  Bell,
+  Shield,
+  CreditCard,
+  Loader2,
+  Volume2,
+  Sparkles,
+  Gift,
+  Wallet,
+  Coins,
+  Receipt,
+} from 'lucide-react';
+import { useSoundAlerts } from '@/hooks/use-sound-alerts';
+import { useBrowserNotifications } from '@/hooks/use-browser-notifications';
+import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
+import { useNotificationPreferences } from '@/hooks/queries/use-settings';
+import {
   useUpdateNotificationsMutation,
-  useUpdatePasswordMutation,
   useDeleteAccountMutation,
 } from '@/hooks/mutations/use-settings';
 import type { NotificationPreferences } from '@/lib/api-client';
-
-// ─── Business tab ─────────────────────────────────────────────────────────────
-
-interface BusinessForm {
-  description: string;
-}
-
-const BusinessTab = () => {
-  const { data: profileData, isLoading } = useBusinessProfileSettings();
-  const mutation = useUpdateBusinessProfileMutation();
-  const { auth } = useAuth();
-  const isOwner = auth.userRole === 'owner';
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { isDirty },
-  } = useForm<BusinessForm>({
-    defaultValues: { description: '' },
-  });
-
-  useEffect(() => {
-    if (profileData) {
-      reset({ description: profileData.description ?? '' });
-    }
-  }, [profileData, reset]);
-
-  const onSubmit = handleSubmit(async (values) => {
-    if (!isOwner) return;
-    try {
-      await mutation.mutateAsync(values);
-      toast.success('Profile updated');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save profile');
-    }
-  });
-
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Business Profile</CardTitle>
-          <CardDescription>
-            Update your business information visible on invoices and client communications.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className='space-y-4'>
-          <div className='grid gap-4 sm:grid-cols-2'>
-            <Skeleton className='h-10 w-full' />
-            <Skeleton className='h-10 w-full' />
-          </div>
-          <Skeleton className='h-20 w-full' />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Business Profile</CardTitle>
-        <CardDescription>
-          Update your business information visible on invoices and client communications.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={onSubmit} className='space-y-4'>
-          {profileData?.registration?.verified && (
-            <div className='flex w-fit items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600'>
-              <BadgeCheck size={14} />
-              Verified business — registered as {profileData.registration.registeredName}
-            </div>
-          )}
-          <div className='grid gap-4 sm:grid-cols-2'>
-            <div className='space-y-2'>
-              <Label htmlFor='biz-name'>Business Name</Label>
-              <Input
-                id='biz-name'
-                value={profileData?.name ?? ''}
-                readOnly
-                disabled
-                className='cursor-not-allowed opacity-60'
-              />
-            </div>
-            <div className='space-y-2'>
-              <Label htmlFor='biz-type'>Business Type</Label>
-              <Input
-                id='biz-type'
-                value={profileData?.categoryName ?? ''}
-                readOnly
-                disabled
-                className='cursor-not-allowed opacity-60'
-              />
-            </div>
-          </div>
-          <div className='space-y-2'>
-            <Label htmlFor='biz-desc'>Description</Label>
-            <Textarea
-              id='biz-desc'
-              rows={3}
-              disabled={!isOwner}
-              className={isOwner ? undefined : 'cursor-not-allowed opacity-60'}
-              {...register('description')}
-            />
-            {!isOwner && (
-              <p className='text-xs text-muted-foreground'>
-                Only the business owner can change the description.
-              </p>
-            )}
-          </div>
-          {isOwner && (
-            <div className='flex justify-end'>
-              <Button
-                type='submit'
-                className='w-full sm:w-auto'
-                disabled={mutation.isPending || !isDirty}
-              >
-                {mutation.isPending && <Loader2 size={14} className='mr-2 animate-spin' />}
-                Save Changes
-              </Button>
-            </div>
-          )}
-        </form>
-      </CardContent>
-    </Card>
-  );
-};
 
 // ─── Notifications tab ────────────────────────────────────────────────────────
 
@@ -173,6 +62,8 @@ const NotificationsTab = () => {
   const [savingKey, setSavingKey] = useState<keyof NotificationPreferences | null>(null);
 
   const soundAlerts = useSoundAlerts();
+  const browserNotifications = useBrowserNotifications();
+  const t = useT();
 
   useEffect(() => {
     // Older responses have no inApp flag; the backend treats that as on.
@@ -186,42 +77,44 @@ const NotificationsTab = () => {
       await mutation.mutateAsync({ [key]: value });
     } catch {
       setPrefs((prev) => ({ ...prev, [key]: !value }));
-      toast.error('Failed to save preference');
+      toast.error(t('settings.notifications.saveFailed'));
     } finally {
       setSavingKey(null);
     }
   };
 
-  const items: { key: keyof NotificationPreferences; label: string; description: string }[] = [
+  const items: {
+    key: keyof NotificationPreferences;
+    label: string;
+    description: string;
+  }[] = [
     {
       key: 'email',
-      label: 'Email Notifications',
-      description:
-        'Receive updates, announcements and your morning priorities email. Turning this off stops all of them.',
+      label: t('settings.notifications.email'),
+      description: t('settings.notifications.emailDescription'),
     },
     {
       key: 'inApp',
-      label: 'In-app notifications',
-      description:
-        'Pop-ups and the bell when a client books on your website. Turning this off stops them for everyone in your business.',
+      label: t('settings.notifications.inApp'),
+      description: t('settings.notifications.inAppDescription'),
     },
     {
       key: 'newClient',
-      label: 'New Client Alert',
-      description: 'Get notified when a new client is added to your account.',
+      label: t('settings.notifications.newClient'),
+      description: t('settings.notifications.newClientDescription'),
     },
     {
       key: 'payment',
-      label: 'Payment Alert',
-      description: 'Get notified when a payment is received or overdue.',
+      label: t('settings.notifications.payment'),
+      description: t('settings.notifications.paymentDescription'),
     },
   ];
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Notification Preferences</CardTitle>
-        <CardDescription>Choose which notifications you would like to receive.</CardDescription>
+        <CardTitle>{t('settings.notifications.title')}</CardTitle>
+        <CardDescription>{t('settings.notifications.description')}</CardDescription>
       </CardHeader>
       <CardContent className='space-y-6'>
         {items.map((item, i) => (
@@ -249,9 +142,9 @@ const NotificationsTab = () => {
         <Separator />
         <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
           <div className='space-y-0.5'>
-            <Label>Sound alerts</Label>
+            <Label>{t('settings.notifications.sound')}</Label>
             <p className='text-sm text-muted-foreground'>
-              Play a sound when a new notification pops up. Saved on this device only.
+              {t('settings.notifications.soundDescription')}
             </p>
           </div>
           <div className='flex items-center gap-2'>
@@ -261,11 +154,36 @@ const NotificationsTab = () => {
               onClick={() => void unlockAudio().then(() => playNotificationSound('new_booking'))}
               disabled={!soundAlerts.enabled}
             >
-              <Volume2 size={14} /> Test sound
+              <Volume2 size={14} /> {t('settings.notifications.testSound')}
             </Button>
             <Switch checked={soundAlerts.enabled} onCheckedChange={soundAlerts.setEnabled} />
           </div>
         </div>
+
+        {browserNotifications.permission !== 'unsupported' && (
+          <>
+            <Separator />
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+              <div className='space-y-0.5'>
+                <Label>{t('settings.notifications.desktop')}</Label>
+                <p className='text-sm text-muted-foreground'>
+                  {browserNotifications.permission === 'denied'
+                    ? t('settings.notifications.desktopBlocked')
+                    : t('settings.notifications.desktopDescription')}
+                </p>
+              </div>
+              <Switch
+                checked={browserNotifications.enabled}
+                disabled={browserNotifications.permission === 'denied'}
+                onCheckedChange={(on) =>
+                  void browserNotifications.setEnabled(on).then((granted) => {
+                    if (on && !granted) toast.error(t('settings.notifications.desktopBlocked'));
+                  })
+                }
+              />
+            </div>
+          </>
+        )}
       </CardContent>
     </Card>
   );
@@ -273,55 +191,22 @@ const NotificationsTab = () => {
 
 // ─── Account tab ──────────────────────────────────────────────────────────────
 
-interface PasswordForm {
-  currentPassword: string;
-  newPassword: string;
-  confirmPassword: string;
-}
-
 const AccountTab = () => {
   const router = useRouter();
   const { logout } = useAuth();
-  const passwordMutation = useUpdatePasswordMutation();
   const deleteMutation = useDeleteAccountMutation();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [pinResetOpen, setPinResetOpen] = useState(false);
+  const t = useT();
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setError,
-    formState: { errors },
-  } = useForm<PasswordForm>({
-    defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
-  });
-
-  const onPasswordSubmit = handleSubmit(async (values) => {
-    try {
-      await passwordMutation.mutateAsync(values);
-      toast.success('Password updated');
-      reset();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      const isWrongPassword =
-        (err instanceof HttpError && err.status === 401) ||
-        msg.toLowerCase().includes('incorrect');
-
-      if (isWrongPassword) {
-        setError('currentPassword', { message: 'Current password is incorrect' });
-      } else if (msg.includes('uppercase')) {
-        setError('newPassword', { message: msg });
-      } else if (msg.includes('number')) {
-        setError('newPassword', { message: msg });
-      } else if (msg.includes('8 characters')) {
-        setError('newPassword', { message: msg });
-      } else if (msg.toLowerCase().includes('match')) {
-        setError('confirmPassword', { message: msg });
-      } else {
-        toast.error(msg || 'Failed to update password');
-      }
-    }
-  });
+  const handlePinReset = ({ signedOut, message }: { signedOut: boolean; message: string }) => {
+    setPinResetOpen(false);
+    toast.success(message);
+    if (!signedOut) return;
+    // The server ended every session; leave the signed-in pages straight away.
+    logout();
+    router.replace('/login');
+  };
 
   const handleDeleteConfirm = async () => {
     setShowDeleteConfirm(false);
@@ -330,7 +215,7 @@ const AccountTab = () => {
       logout();
       router.push('/login');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete account');
+      toast.error(err instanceof Error ? err.message : t('settings.deleteAccount.failed'));
     }
   };
 
@@ -339,72 +224,45 @@ const AccountTab = () => {
       <div className='space-y-6'>
         <Card>
           <CardHeader>
-            <CardTitle>Update Password</CardTitle>
-            <CardDescription>
-              Change your account password. Use a strong password with at least 8 characters.
-            </CardDescription>
+            <CardTitle>{t('settings.password.title')}</CardTitle>
+            <CardDescription>{t('settings.password.description')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={onPasswordSubmit} className='space-y-4'>
-              <div className='space-y-2'>
-                <Label htmlFor='current-pw'>Current Password</Label>
-                <Input
-                  id='current-pw'
-                  type='password'
-                  {...register('currentPassword', { required: 'Current password is required' })}
-                />
-                {errors.currentPassword && (
-                  <p className='text-xs text-destructive'>{errors.currentPassword.message}</p>
-                )}
-              </div>
-              <div className='grid gap-4 sm:grid-cols-2'>
-                <div className='space-y-2'>
-                  <Label htmlFor='new-pw'>New Password</Label>
-                  <Input
-                    id='new-pw'
-                    type='password'
-                    {...register('newPassword', { required: 'New password is required' })}
-                  />
-                  {errors.newPassword && (
-                    <p className='text-xs text-destructive'>{errors.newPassword.message}</p>
-                  )}
-                </div>
-                <div className='space-y-2'>
-                  <Label htmlFor='confirm-pw'>Confirm Password</Label>
-                  <Input
-                    id='confirm-pw'
-                    type='password'
-                    {...register('confirmPassword', { required: 'Please confirm your password' })}
-                  />
-                  {errors.confirmPassword && (
-                    <p className='text-xs text-destructive'>{errors.confirmPassword.message}</p>
-                  )}
-                </div>
-              </div>
-              <div className='flex justify-end'>
-                <Button
-                  type='submit'
-                  className='w-full sm:w-auto'
-                  disabled={passwordMutation.isPending}
-                >
-                  {passwordMutation.isPending && (
-                    <Loader2 size={14} className='mr-2 animate-spin' />
-                  )}
-                  Update Password
-                </Button>
-              </div>
-            </form>
+            <PasswordUpdateForm />
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('pinReset.cardTitle')}</CardTitle>
+            <CardDescription>{t('pinReset.cardDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              variant='outline'
+              className='w-full sm:w-auto'
+              onClick={() => setPinResetOpen(true)}
+            >
+              {t('pinReset.cardButton')}
+            </Button>
+          </CardContent>
+        </Card>
+
+        <PinResetDialog
+          open={pinResetOpen}
+          onOpenChange={setPinResetOpen}
+          mode='inApp'
+          onReset={handlePinReset}
+        />
+
+        <LanguageCard />
 
         <TwoFactorCard />
 
         <Card className='border-destructive/30'>
           <CardHeader>
-            <CardTitle className='text-destructive'>Delete Account</CardTitle>
-            <CardDescription>
-              Permanently delete your account and all associated data. This action cannot be undone.
-            </CardDescription>
+            <CardTitle className='text-destructive'>{t('settings.deleteAccount.title')}</CardTitle>
+            <CardDescription>{t('settings.deleteAccount.description')}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button
@@ -413,8 +271,8 @@ const AccountTab = () => {
               onClick={() => setShowDeleteConfirm(true)}
               disabled={deleteMutation.isPending}
             >
-              {deleteMutation.isPending && <Loader2 size={14} className='mr-2 animate-spin' />}
-              Delete Account
+              {deleteMutation.isPending && <Loader2 size={14} className='me-2 animate-spin' />}
+              {t('settings.deleteAccount.button')}
             </Button>
           </CardContent>
         </Card>
@@ -423,9 +281,9 @@ const AccountTab = () => {
       <ConfirmModal
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}
-        title='Are you sure you want to perform this action?'
-        description='This will permanently delete your account and all associated data. This action cannot be undone.'
-        confirmLabel='Yes, Delete'
+        title={t('settings.deleteAccount.confirmTitle')}
+        description={t('settings.deleteAccount.confirmDescription')}
+        confirmLabel={t('settings.deleteAccount.confirmButton')}
         onConfirm={() => void handleDeleteConfirm()}
         variant='destructive'
       />
@@ -435,37 +293,99 @@ const AccountTab = () => {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+const TAB_VALUES = new Set([
+  'business',
+  'notifications',
+  'ai',
+  'ai-credits',
+  'account',
+  'subscription',
+  'payments',
+  'invoicing',
+  'referrals',
+]);
+const OWNER_ONLY_TABS = new Set(['ai-credits', 'referrals']);
+
 const Settings = () => {
+  const t = useT();
+  const { auth } = useAuth();
+  const { canViewPayments, canViewInvoices } = useAccess();
+  // Referral and AI credits endpoints are owner only; employees would get 403.
+  const isOwner = auth.userRole === 'owner';
+  // Links like /settings?tab=referrals (dashboard card, sidebar) or ?tab=payments (Stripe return)
+  // open that tab. Read from the router: on a client navigation the page renders before
+  // window.location changes, so the address bar still holds the previous page's URL.
+  const requestedTab = useSearchParams().get('tab');
+  const [tab, setTab] = useState(() =>
+    requestedTab && TAB_VALUES.has(requestedTab) ? requestedTab : 'business'
+  );
+  // A new ?tab= while the page stays mounted (e.g. a link from the header) switches to it too.
+  const [seenRequestedTab, setSeenRequestedTab] = useState(requestedTab);
+  if (requestedTab !== seenRequestedTab) {
+    setSeenRequestedTab(requestedTab);
+    if (requestedTab && TAB_VALUES.has(requestedTab)) setTab(requestedTab);
+  }
+
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const requested = (e as CustomEvent<string>).detail;
+      if (TAB_VALUES.has(requested)) setTab(requested);
+    };
+    window.addEventListener(OPEN_SETTINGS_TAB_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SETTINGS_TAB_EVENT, onOpen);
+  }, []);
   return (
     <div className='space-y-6'>
       <div>
-        <h1 className='text-2xl font-bold tracking-tight'>Settings</h1>
-        <p className='text-muted-foreground'>
-          Manage your business profile, notifications, and account.
-        </p>
+        <h1 className='text-2xl font-bold tracking-tight'>{t('settings.title')}</h1>
+        <p className='text-muted-foreground'>{t('settings.subtitle')}</p>
       </div>
 
-      <Tabs defaultValue='business' className='space-y-6'>
-        <TabsList className='flex h-auto w-full min-h-0 flex-nowrap justify-start gap-1 overflow-x-auto p-1 lg:w-[600px]'>
+      <Tabs
+        value={!isOwner && OWNER_ONLY_TABS.has(tab) ? 'business' : tab}
+        onValueChange={setTab}
+        className='space-y-6'
+      >
+        <TabsList className='flex h-auto w-full min-h-0 flex-nowrap justify-start gap-1 overflow-x-auto p-1 lg:w-fit'>
           <TabsTrigger value='business' className='shrink-0 gap-1.5 px-3'>
-            <Building2 size={16} /> Business
+            <Building2 size={16} /> {t('settings.tabs.business')}
           </TabsTrigger>
           <TabsTrigger value='notifications' className='shrink-0 gap-1.5 px-3'>
-            <Bell size={16} /> Notifications
+            <Bell size={16} /> {t('settings.tabs.notifications')}
           </TabsTrigger>
           <TabsTrigger value='ai' className='shrink-0 gap-1.5 px-3'>
-            <Sparkles size={16} /> AI
+            <Sparkles size={16} /> {t('settings.tabs.ai')}
           </TabsTrigger>
+          {isOwner && (
+            <TabsTrigger value='ai-credits' className='shrink-0 gap-1.5 px-3'>
+              <Coins size={16} /> {t('aiCredits.tab')}
+            </TabsTrigger>
+          )}
           <TabsTrigger value='account' className='shrink-0 gap-1.5 px-3'>
-            <Shield size={16} /> Account
+            <Shield size={16} /> {t('settings.tabs.account')}
           </TabsTrigger>
           <TabsTrigger value='subscription' className='shrink-0 gap-1.5 px-3'>
-            <CreditCard size={16} /> Subscription
+            <CreditCard size={16} /> {t('settings.tabs.subscription')}
           </TabsTrigger>
+          {canViewPayments && (
+            <TabsTrigger value='payments' className='shrink-0 gap-1.5 px-3'>
+              <Wallet size={16} /> {t('settings.tabs.payments')}
+            </TabsTrigger>
+          )}
+          {canViewInvoices && (
+            <TabsTrigger value='invoicing' className='shrink-0 gap-1.5 px-3'>
+              <Receipt size={16} /> {t('settings.tabs.invoicing')}
+            </TabsTrigger>
+          )}
+          {isOwner && (
+            <TabsTrigger value='referrals' className='shrink-0 gap-1.5 px-3'>
+              <Gift size={16} /> {t('settings.tabs.referrals')}
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value='business'>
-          <BusinessTab />
+          <BusinessProfileTab />
         </TabsContent>
 
         <TabsContent value='notifications'>
@@ -476,6 +396,12 @@ const Settings = () => {
           <AiLearningTab />
         </TabsContent>
 
+        {isOwner && (
+          <TabsContent value='ai-credits'>
+            <AiCreditsTab />
+          </TabsContent>
+        )}
+
         <TabsContent value='account'>
           <AccountTab />
         </TabsContent>
@@ -483,6 +409,24 @@ const Settings = () => {
         <TabsContent value='subscription'>
           <SubscriptionTab />
         </TabsContent>
+
+        {canViewPayments && (
+          <TabsContent value='payments'>
+            <OnlinePaymentsTab />
+          </TabsContent>
+        )}
+
+        {canViewInvoices && (
+          <TabsContent value='invoicing'>
+            <InvoiceSetupTab />
+          </TabsContent>
+        )}
+
+        {isOwner && (
+          <TabsContent value='referrals'>
+            <ReferralsTab />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

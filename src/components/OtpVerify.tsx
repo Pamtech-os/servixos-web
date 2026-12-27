@@ -1,10 +1,18 @@
 'use client';
 
-import { useState, useEffect, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useT } from '@/i18n/I18nProvider';
+import {
+  useState,
+  useEffect,
+  type ClipboardEvent as ReactClipboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import { motion } from 'framer-motion';
 import { KeyRound, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
+
+const OTP_LENGTH = 6;
 
 interface OtpVerifyProps {
   email: string;
@@ -37,12 +45,13 @@ const OtpVerify = ({
   email,
   onVerified,
   onBack,
-  title = 'Verify Your Email',
+  title,
   description,
   onVerify,
   onResend,
   onStartOver,
 }: OtpVerifyProps) => {
+  const t = useT();
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [otpError, setOtpError] = useState('');
   const [mayBeExpired, setMayBeExpired] = useState(false);
@@ -86,7 +95,7 @@ const OtpVerify = ({
   const verifyCode = async (code: string) => {
     if (loading) return;
     if (code.length !== 6) {
-      setOtpError('Please enter all 6 digits');
+      setOtpError(t('otp.allDigits'));
       return;
     }
     setLoading(true);
@@ -96,7 +105,7 @@ const OtpVerify = ({
     } catch (err) {
       const status = err instanceof HttpError ? err.status : null;
       setOtpError(
-        status === 429 ? 'Too many attempts, please wait a minute.' : getApiErrorMessage(err)
+        status === 429 ? t('otp.tooMany') : getApiErrorMessage(err)
       );
       setMayBeExpired(status === 400);
       if (status === 400) setCanResend(true);
@@ -107,16 +116,48 @@ const OtpVerify = ({
     }
   };
 
-  const handleChange = (index: number, value: string) => {
-    if (!/^\d?$/.test(value)) return;
+  // Writes digits into the boxes from `index` on, so pasted or autofilled codes fill every box.
+  const fillFrom = (index: number, digits: string) => {
     const next = [...otp];
-    next[index] = value;
+    const chars = digits.slice(0, OTP_LENGTH - index).split('');
+    chars.forEach((d, i) => {
+      next[index + i] = d;
+    });
     setOtp(next);
     setOtpError('');
-    if (index === 5 && value && next.every((d) => d !== '')) {
+    const lastFilled = index + chars.length - 1;
+    document.getElementById(`otp-field-${Math.min(lastFilled + 1, OTP_LENGTH - 1)}`)?.focus();
+    if (lastFilled === OTP_LENGTH - 1 && next.every((d) => d !== '')) {
       void verifyCode(next.join(''));
     }
-    if (value && index < 5) document.getElementById(`otp-field-${index + 1}`)?.focus();
+  };
+
+  const handleChange = (index: number, value: string) => {
+    // A box can receive several characters at once from autofill; keep only the digits.
+    const digits = value.replace(/\D/g, '');
+    if (!digits) {
+      if (value === '') {
+        const next = [...otp];
+        next[index] = '';
+        setOtp(next);
+        setOtpError('');
+      }
+      return;
+    }
+    // Typing into a filled box: the new digit is whichever character isn't the old one.
+    const typed = digits.length === 2 && otp[index] && digits.includes(otp[index])
+      ? digits.replace(otp[index], '')
+      : digits;
+    fillFrom(index, typed);
+  };
+
+  const handlePaste = (index: number, e: ReactClipboardEvent<HTMLInputElement>) => {
+    // Emails often format codes as "123 456" or "123-456".
+    const digits = e.clipboardData.getData('text').replace(/\D/g, '');
+    if (!digits) return;
+    e.preventDefault();
+    // A full code goes in from the first box wherever the cursor was.
+    fillFrom(digits.length >= OTP_LENGTH ? 0 : index, digits);
   };
 
   const handleKeyDown = (index: number, e: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -134,9 +175,9 @@ const OtpVerify = ({
     >
       <div className='space-y-2 text-center'>
         <KeyRound className='mx-auto h-10 w-10 text-primary' />
-        <h2 className='font-display text-xl font-bold'>{title}</h2>
+        <h2 className='font-display text-xl font-bold'>{title ?? t('otp.verifyEmail')}</h2>
         <p className='text-sm text-muted-foreground'>
-          {description ?? `Enter the 6-digit code sent to ${email}`}
+          {description ?? t('otp.sentTo', { email })}
         </p>
       </div>
 
@@ -154,9 +195,12 @@ const OtpVerify = ({
               id={`otp-field-${i}`}
               type='text'
               inputMode='numeric'
-              maxLength={1}
+              autoComplete={i === 0 ? 'one-time-code' : 'off'}
+              aria-label={t('otp.digit', { position: i + 1, total: OTP_LENGTH })}
               value={digit}
+              onFocus={(e) => e.target.select()}
               onChange={(e) => handleChange(i, e.target.value)}
+              onPaste={(e) => handlePaste(i, e)}
               onKeyDown={(e) => handleKeyDown(i, e)}
               className='h-12 w-12 rounded-xl border border-input bg-background text-center text-xl font-bold text-foreground shadow-sm outline-none transition-all focus:border-primary focus:ring-2 focus:ring-ring'
               initial={{ opacity: 0, y: 20 }}
@@ -177,7 +221,7 @@ const OtpVerify = ({
                   disabled={loading}
                   className='font-medium text-primary hover:underline'
                 >
-                  Resend code
+                  {t('otp.resendCode')}
                 </button>
               </>
             )}
@@ -185,20 +229,22 @@ const OtpVerify = ({
         )}
         {mayBeExpired && onStartOver && (
           <p className='text-center text-xs text-muted-foreground'>
-            Signed up more than 24 hours ago? That signup has expired.{' '}
+            {t('otp.signupExpired')}{' '}
             <button
               type='button'
               onClick={onStartOver}
               className='font-medium text-primary hover:underline'
             >
-              Start over
+              {t('otp.startOver')}
             </button>
           </p>
         )}
 
         <div className='flex items-center justify-between text-sm'>
           <span className='text-muted-foreground'>
-            {countdown > 0 ? `Expires in ${formatTime(countdown)}` : 'Code expired'}
+            {countdown > 0
+              ? t('otp.expiresIn', { time: formatTime(countdown) })
+              : t('otp.codeExpired')}
           </span>
           <button
             type='button'
@@ -210,7 +256,7 @@ const OtpVerify = ({
                 : 'cursor-not-allowed text-muted-foreground/70 dark:text-muted-foreground/60'
             }`}
           >
-            Resend Code
+            {t('otp.resendCode')}
           </button>
         </div>
 
@@ -227,7 +273,7 @@ const OtpVerify = ({
               transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
             />
           ) : (
-            'Verify Code'
+            t('auth.verifyCode')
           )}
         </Button>
       </form>
@@ -238,7 +284,7 @@ const OtpVerify = ({
           onClick={onBack}
           className='flex w-full items-center justify-center gap-1 text-sm text-muted-foreground hover:text-foreground'
         >
-          <ArrowLeft size={14} /> Back
+          <ArrowLeft size={14} /> {t('otp.back')}
         </button>
       )}
     </motion.div>

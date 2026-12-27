@@ -5,15 +5,26 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ChangeEvent,
 } from 'react';
+import { useT } from '@/i18n/I18nProvider';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Smile, Paperclip, X, ImageIcon, FileIcon, Check, CheckCheck } from 'lucide-react';
+import {
+  Send,
+  Smile,
+  Paperclip,
+  X,
+  ImageIcon,
+  FileIcon,
+  Check,
+  CheckCheck,
+  AlertCircle,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toast } from '@/components/ui/sonner';
 
-export type ChatMessageStatus = 'sent' | 'delivered' | 'read';
+export type ChatMessageStatus = 'sent' | 'delivered' | 'read' | 'failed';
 
 export interface ChatMessageAttachment {
   name: string;
@@ -24,6 +35,8 @@ export interface ChatMessageAttachment {
 
 export interface ChatMessage {
   id: string;
+  /** Stable render key; defaults to `id`. Lets an optimistic message keep its bubble when the server id arrives. */
+  key?: string;
   sender: 'business' | 'client';
   senderName: string;
   content?: string;
@@ -84,6 +97,14 @@ const EMOJI_LIST = [
 ];
 
 const MessageStatusIcon = ({ status }: { status: ChatMessageStatus }) => {
+  const t = useT();
+  if (status === 'failed') {
+    return (
+      <span className='inline-flex items-center gap-0.5 text-destructive'>
+        <AlertCircle size={12} className='shrink-0' /> {t('chat.notSent')}
+      </span>
+    );
+  }
   if (status === 'sent') {
     return <Check size={12} className='inline shrink-0 opacity-60' />;
   }
@@ -115,13 +136,15 @@ const TypingDots = () => (
 const ChatUI = ({
   messages,
   onSendMessage,
-  clientName = 'Client',
+  clientName,
   isClientOnline = false,
   className = '',
   onTypingStart,
   onTypingStop,
   typingIndicatorText,
 }: ChatUIProps) => {
+  const t = useT();
+  const displayName = clientName ?? t('chat.client');
   const [input, setInput] = useState('');
   const [attachment, setAttachment] = useState<File | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -162,7 +185,7 @@ const ChatUI = ({
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 10 * 1024 * 1024) {
-        toast.error('File too large', { description: 'Maximum file size is 10MB.' });
+        toast.error(t('chat.fileTooLarge'), { description: t('chat.maxFileSize') });
         return;
       }
       setAttachment(file);
@@ -192,22 +215,22 @@ const ChatUI = ({
         <div className='relative'>
           <Avatar className='h-9 w-9'>
             <AvatarFallback className='gradient-bg text-xs font-bold text-primary-foreground'>
-              {clientName
+              {displayName
                 .split(' ')
                 .map((n) => n[0])
                 .join('')}
             </AvatarFallback>
           </Avatar>
           <span
-            className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card transition-colors ${
+            className={`absolute -bottom-0.5 -end-0.5 h-3 w-3 rounded-full border-2 border-card transition-colors ${
               isClientOnline ? 'bg-emerald-500' : 'bg-muted-foreground/40'
             }`}
           />
         </div>
         <div>
-          <p className='text-sm font-semibold'>{clientName}</p>
+          <p className='text-sm font-semibold'>{displayName}</p>
           <p className={`text-xs ${isClientOnline ? 'text-emerald-500' : 'text-muted-foreground'}`}>
-            {isClientOnline ? 'Online' : 'Offline'}
+            {isClientOnline ? t('chat.online') : t('chat.offline')}
           </p>
         </div>
       </div>
@@ -221,7 +244,7 @@ const ChatUI = ({
 
             return (
               <motion.div
-                key={msg.id}
+                key={msg.key ?? msg.id}
                 initial={{ opacity: 0, y: 10, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0 }}
@@ -232,8 +255,8 @@ const ChatUI = ({
                   <div
                     className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm transition-shadow hover:shadow-md space-y-2 ${
                       isBusiness
-                        ? 'bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-br-md'
-                        : 'bg-muted text-foreground rounded-bl-md'
+                        ? 'bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-ee-md'
+                        : 'bg-muted text-foreground rounded-es-md'
                     }`}
                   >
                     {msg.content && <p className='whitespace-pre-wrap break-words'>{msg.content}</p>}
@@ -324,6 +347,7 @@ const ChatUI = ({
           <span className='text-xs truncate flex-1'>{attachment.name}</span>
           <button
             onClick={() => setAttachment(null)}
+            aria-label={t('chat.removeAttachment')}
             className='text-muted-foreground hover:text-foreground'
           >
             <X size={14} />
@@ -346,6 +370,7 @@ const ChatUI = ({
             size='icon'
             className='shrink-0 h-9 w-9 text-muted-foreground hover:text-foreground'
             onClick={() => fileInputRef.current?.click()}
+            aria-label={t('chat.attachFile')}
           >
             <Paperclip size={16} />
           </Button>
@@ -354,6 +379,7 @@ const ChatUI = ({
               <Button
                 variant='ghost'
                 size='icon'
+                aria-label={t('chat.addEmoji')}
                 className='shrink-0 h-9 w-9 text-muted-foreground hover:text-foreground'
               >
                 <Smile size={16} />
@@ -380,7 +406,7 @@ const ChatUI = ({
             onBlur={() => {
               if (!input.trim()) onTypingStop?.();
             }}
-            placeholder='Type a message...'
+            placeholder={t('chat.typeMessage')}
             className='flex-1 border-0 bg-muted/50 focus-visible:ring-1'
             maxLength={5000}
           />
@@ -391,6 +417,7 @@ const ChatUI = ({
                 handleSend();
               }}
               disabled={sendDisabled}
+              aria-label={t('chat.send')}
               className='gradient-bg h-9 w-9 rounded-full text-primary-foreground shadow-md transition-shadow hover:shadow-lg'
             >
               <Send size={16} />

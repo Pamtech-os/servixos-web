@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import type { PropsWithChildren } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -13,6 +14,7 @@ import servixLogo from '@/assets/servix-logo.png';
  * the Security screen must stay reachable whatever the subscription or clock-in state.
  */
 const StandaloneSecurityShell = ({ children }: PropsWithChildren) => {
+  const t = useT();
   const { logout } = useAuth();
 
   return (
@@ -25,11 +27,11 @@ const StandaloneSecurityShell = ({ children }: PropsWithChildren) => {
         <div className='flex items-center gap-1'>
           <Button variant='ghost' size='sm' asChild>
             <Link href='/dashboard'>
-              <ArrowLeft className='h-4 w-4' /> Back
+              <ArrowLeft className='h-4 w-4' /> {t('twoFactor.back')}
             </Link>
           </Button>
           <Button variant='ghost' size='sm' onClick={logout}>
-            <LogOut className='h-4 w-4' /> Sign out
+            <LogOut className='h-4 w-4' /> {t('auth.signOut')}
           </Button>
         </div>
       </div>

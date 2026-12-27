@@ -11,6 +11,9 @@ export function useAccess() {
 
   const can = (perm: string) => isOwner || hasPermission(permissions, perm);
   const isResolving = isResolvingPermissions || isResolvingSubscription;
+  // The API's plan-gated feature keys. Until the plan loads, nothing is locked: the API still
+  // refuses what the plan lacks.
+  const hasFeature = (key: string) => !sub || sub.features.includes(key);
 
   return {
     isOwner,
@@ -24,29 +27,37 @@ export function useAccess() {
     canViewRequests: can('requests.view'),
     canViewAnalytics: can('analytics.view'),
     canViewSettings: can('settings.view'),
+    canEditSettings: can('settings.edit'),
     // Owner-only pages
     canViewRoles: isOwner,
     canViewMyWebsite: isOwner,
     canViewReviews: isOwner,
     canViewAiInsights: isOwner,
-    canViewAiAdvisor: isOwner && isPlanAtLeast(sub?.plan, 'pro'),
+    canViewAiAdvisor: isOwner && isPlanAtLeast(sub?.plan, 'growth'),
     canViewActivityLogs: isOwner,
+
+    // ── Plan-gated features (Growth and up) ───────────────────────────────────
+    canUsePricingAssistant: hasFeature('ai.pricing-assistant'),
+    canGenerateContracts: hasFeature('ai.contract-generator'),
 
     // ── Teams tabs ────────────────────────────────────────────────────────────
     canViewEmployees: can('employees.view'),
     canViewSchedules: can('schedules.view'),
-    canViewTimeTracking: can('time.view'),
+    // Time tracking reads /staff and clock history, both gated on employees.view.
+    canViewTimeTracking: can('employees.view'),
     canViewTasks: can('tasks.view'),
     // Communications is always accessible — no permission required
     canViewCommunications: true,
 
     // ── Write operations (for conditionally hiding action buttons) ────────────
-    canCreateClients: can('clients.create'),
     canEditClients: can('clients.edit'),
+    canDeleteClients: can('clients.delete'),
     canEditRequests: can('requests.edit'),
-    canCreateJobs: can('jobs.create'),
+    canDeleteJobs: can('jobs.delete'),
     canCreateInvoices: can('invoices.create'),
+    canDeleteInvoices: can('invoices.delete'),
     canCreatePayments: can('payments.create'),
+    canDeletePayments: can('payments.delete'),
     canCreateEmployees: can('employees.create'),
     canEditEmployees: can('employees.edit'),
     canDeleteEmployees: can('employees.delete'),
@@ -55,5 +66,6 @@ export function useAccess() {
     canDeleteSchedules: can('schedules.delete'),
     canCreateTasks: can('tasks.create'),
     canEditTasks: can('tasks.edit'),
+    canDeleteTasks: can('tasks.delete'),
   };
 }

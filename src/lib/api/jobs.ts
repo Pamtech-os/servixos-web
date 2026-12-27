@@ -1,4 +1,5 @@
 import { protectedGet, protectedRequest } from './core';
+import type { ChargeDiscount, ChargesInput, TaxLine } from './invoices';
 import type { PaginationMeta } from '@/lib/pagination';
 
 // ─── Job types ────────────────────────────────────────────────────────────────
@@ -14,7 +15,14 @@ export interface Job {
   description?: string;
   scheduledDate: string;
   location?: string;
+  /** The service price, before discount, delivery and taxes. */
   price?: number;
+  /** Absent on jobs made before charges existed, until charges are sent. */
+  charges?: JobCharges;
+  /** Price − discount + delivery + taxes. Absent without a price. */
+  totalAmount?: number;
+  /** Absent means the business default. */
+  minUpfrontPercent?: number;
   notes?: string;
   status: JobStatus;
   startedAt?: string;
@@ -22,6 +30,13 @@ export interface Job {
   timezone: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface JobCharges {
+  discount?: ChargeDiscount | null;
+  deliveryFee: number;
+  taxOnDelivery: boolean;
+  taxes: TaxLine[];
 }
 
 export interface JobsQuery {
@@ -40,8 +55,12 @@ export interface CreateJobInput {
   location?: string;
   price?: number;
   notes?: string;
+  /** Omitted taxes start as the owner's defaults. */
+  charges?: ChargesInput;
+  minUpfrontPercent?: number;
 }
 
+/** Refused with PRICE_LOCKED_BY_CONTRACT once the contract is sent or signed. */
 export interface UpdateJobInput {
   title?: string;
   description?: string;
@@ -49,11 +68,17 @@ export interface UpdateJobInput {
   location?: string;
   price?: number;
   notes?: string;
+  charges?: ChargesInput;
+  minUpfrontPercent?: number;
 }
 
 export interface BulkDeleteResult {
   deletedCount: number;
 }
+
+// Drafting a contract waits on an AI call; the default 15 s request timeout aborted it while
+// the server finished and saved the draft, so the user saw a failure for a contract that existed.
+const CONTRACT_GENERATE_TIMEOUT_MS = 60_000;
 
 // ─── Contract types ───────────────────────────────────────────────────────────
 
@@ -74,11 +99,40 @@ export interface Contract {
   signedAt?: string;
   signingUrl?: string;
   clientAppDeliveredAt?: string;
+  /** The money terms the server writes into the Payment Terms section. */
+  terms?: ContractTerms;
   timezone: string;
   deletedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
+
+export interface ContractTerms {
+  /** The service price before charges. Null while the job has no price, as are the amounts. */
+  price: number | null;
+  discount?: ChargeDiscount | null;
+  discountAmount?: number;
+  deliveryFee?: number;
+  taxOnDelivery?: boolean;
+  taxes?: TaxLine[];
+  taxAmount?: number;
+  /** What the client pays in all; absent on older contracts, where it equals `price`. */
+  total?: number | null;
+  /** The least share of the total paid before work starts (the client may pay more). */
+  depositPercent: number;
+  /** The least first payment. */
+  depositAmount: number | null;
+  /** The most that can be left for after the work. */
+  balanceAmount: number | null;
+  currency: string;
+}
+
+/** Text and deposit can change only while the contract is a draft. */
+export const isContractEditable = (status: ContractStatus): boolean => status === 'draft';
+
+/** Sent and signed contracts fix the job's price; cancel one to change it. */
+export const contractLocksPrice = (status: ContractStatus): boolean =>
+  status === 'sent' || status === 'signed';
 
 export interface ContractsQuery {
   clientId?: string;
@@ -98,6 +152,10 @@ export interface CreateContractInput {
 export interface UpdateContractInput {
   status?: ContractStatus;
   signedAt?: string;
+  /** Draft only. */
+  html?: string;
+  /** Draft only: the least upfront share, a whole number from the platform floor to 100. */
+  depositPercent?: number;
 }
 
 // ─── Workflow types ───────────────────────────────────────────────────────────
@@ -139,6 +197,10 @@ export interface JobWorkflow {
   stage: JobWorkflowStage;
   /** Server order is pipeline order. */
   steps: JobWorkflowStep[];
+  /** False on plans without contracts: the steps go straight to the deposit invoice. */
+  contractsEnabled?: boolean;
+  /** The contract's deposit, else the platform default. */
+  depositPercent?: number;
   contractId: string | null;
   invoiceId: string | null;
   price: number | null;
@@ -147,6 +209,13 @@ export interface JobWorkflow {
 }
 
 // ─── Jobs API ─────────────────────────────────────────────────────────────────
+
+/** What POST /jobs/:id/contract/generate returns; load the contract itself by `contractId`. */
+export interface GeneratedContract {
+  contractId: string;
+  pdfUrl: string | null;
+  html: string | null;
+}
 
 export const jobs = {
   list: async (
@@ -200,6 +269,13 @@ export const jobs = {
    */
   sendContract: (businessId: string, jobId: string): Promise<{ queued: boolean }> =>
     protectedRequest<{ queued: boolean }>('POST', `/jobs/${jobId}/contract/send`, businessId),
+
+  /** Drafts a new contract for the job; keeps the deposit percent of an existing draft. */
+  /** Drafts the job's full contract (AI clauses, parties, service, payment and signatures). */
+  generateContract: (businessId: string, jobId: string): Promise<GeneratedContract> =>
+    protectedRequest<GeneratedContract>('POST', `/jobs/${jobId}/contract/generate`, businessId, undefined, {
+      timeoutMs: CONTRACT_GENERATE_TIMEOUT_MS,
+    }),
 };
 
 // ─── Contracts API ────────────────────────────────────────────────────────────

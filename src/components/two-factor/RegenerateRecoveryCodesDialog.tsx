@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useCallback, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ const RegenerateRecoveryCodesDialog = ({
   open,
   onOpenChange,
 }: RegenerateRecoveryCodesDialogProps) => {
+  const t = useT();
   const [mode, setMode] = useState<TwoFactorCodeMode>('totp');
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState('');
@@ -38,7 +40,7 @@ const RegenerateRecoveryCodesDialog = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isCompleteCode(code, mode)) {
-      setCodeError('Enter the 6-digit code from your authenticator app or a recovery code');
+      setCodeError(t('twoFactor.enterEither'));
       return;
     }
     try {
@@ -69,12 +71,11 @@ const RegenerateRecoveryCodesDialog = ({
       >
         <DialogHeader>
           <DialogTitle>
-            {isShowingCodes ? 'Your new recovery codes' : 'New recovery codes'}
+            {isShowingCodes ? t('twoFactor.yourNewCodes') : t('twoFactor.newCodes')}
           </DialogTitle>
           {!isShowingCodes && (
             <DialogDescription>
-              Enter a code to get a fresh set of 10 recovery codes. Your current recovery codes
-              stop working straight away.
+              {t('twoFactor.regenerateDescription')}
             </DialogDescription>
           )}
         </DialogHeader>
@@ -102,7 +103,7 @@ const RegenerateRecoveryCodesDialog = ({
               disabled={mutation.isPending || isLocked || !isCompleteCode(code, mode)}
             >
               {mutation.isPending && <Loader2 size={14} className='animate-spin' />}
-              Get new codes
+              {t('twoFactor.getNewCodes')}
             </Button>
           </form>
         )}

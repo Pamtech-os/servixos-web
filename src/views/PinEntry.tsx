@@ -1,15 +1,17 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ShieldCheck, Sparkles, Delete } from 'lucide-react';
 import { toast } from '@/components/ui/sonner';
-import { HttpError, getApiErrorMessage } from '@/common/network/http-client';
+import { HttpError, getApiErrorMessage, getApiErrorEnglish } from '@/common/network/http-client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useVerifyPin } from '@/hooks/mutations/use-auth';
 import servixLogo from '@/assets/servix-logo.png';
+import PinResetDialog from '@/components/pin/PinResetDialog';
 
 const shuffleArray = (arr: number[]) => {
   const a = [...arr];
@@ -21,9 +23,11 @@ const shuffleArray = (arr: number[]) => {
 };
 
 const PinEntry = () => {
+  const t = useT();
   const [pin, setPin] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const router = useRouter();
   const { auth, completeVerification, logout, isHydrated } = useAuth();
   const verifyPinMutation = useVerifyPin();
@@ -63,7 +67,7 @@ const PinEntry = () => {
   const handleSubmit = useCallback(async () => {
     const code = pin.join('');
     if (code.length !== 4) {
-      setError('Please enter all 4 digits');
+      setError(t('auth.pinAllDigits'));
       return;
     }
 
@@ -80,14 +84,14 @@ const PinEntry = () => {
       setPin([]);
       if (err instanceof HttpError && err.status === 401) {
         // Account locked after 3 failed attempts
-        if (message.toLowerCase().includes('lock')) {
-          toast.error('Account locked', {
+        if (getApiErrorEnglish(err).toLowerCase().includes('lock')) {
+          toast.error(t('auth.accountLocked'), {
             description: message,
           });
         }
       }
     }
-  }, [pin, completeVerification, router, verifyPinMutation]);
+  }, [pin, completeVerification, router, verifyPinMutation, t]);
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -156,7 +160,7 @@ const PinEntry = () => {
             <div className='relative'>
               <Image src={servixLogo} alt='Servix OS' width={48} height={48} className='h-12 w-12' />
               <motion.div
-                className='absolute -right-1 -top-1'
+                className='absolute -end-1 -top-1'
                 animate={{ rotate: [0, 15, -15, 0] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >
@@ -164,9 +168,9 @@ const PinEntry = () => {
               </motion.div>
             </div>
             <ShieldCheck className='h-8 w-8 text-primary' />
-            <h1 className='font-display text-xl font-bold'>Enter Your PIN</h1>
+            <h1 className='font-display text-xl font-bold'>{t('auth.pinTitle')}</h1>
             <p className='text-center text-sm text-muted-foreground'>
-              Enter your 4-digit security PIN
+              {t('auth.pinSubtitle')}
             </p>
           </motion.div>
 
@@ -248,18 +252,39 @@ const PinEntry = () => {
             </div>
           )}
 
-          <div className='mt-6 flex justify-center'>
+          <div className='mt-6 flex items-center justify-center gap-4'>
+            <button
+              type='button'
+              onClick={() => setResetOpen(true)}
+              disabled={loading}
+              className='text-sm text-primary transition-colors hover:underline disabled:pointer-events-none disabled:opacity-40'
+            >
+              {t('pinReset.forgot')}
+            </button>
+            <span className='text-muted-foreground/40'>·</span>
             <button
               type='button'
               onClick={logout}
               disabled={loading}
               className='text-sm text-muted-foreground transition-colors hover:text-destructive disabled:pointer-events-none disabled:opacity-40'
             >
-              Sign out
+              {t('auth.signOut')}
             </button>
           </div>
         </div>
       </motion.div>
+
+      <PinResetDialog
+        open={resetOpen}
+        onOpenChange={setResetOpen}
+        mode='signin'
+        onReset={({ message }) => {
+          setResetOpen(false);
+          setError('');
+          setPin([]);
+          toast.success(message, { description: t('pinReset.enterNewPin') });
+        }}
+      />
     </div>
   );
 };

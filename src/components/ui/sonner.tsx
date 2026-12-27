@@ -6,11 +6,11 @@ import { CheckCircle2, XCircle, AlertTriangle, Info } from 'lucide-react';
 type ToasterProps = ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = 'system', forcedTheme } = useTheme();
+  const { theme = 'system' } = useTheme();
 
   return (
     <Sonner
-      theme={(forcedTheme ?? theme) as ToasterProps['theme']}
+      theme={theme as ToasterProps['theme']}
       className='toaster group'
       duration={6000}
       icons={{
@@ -22,7 +22,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            'app-toast group toast group-[.toaster]:bg-card group-[.toaster]:text-foreground group-[.toaster]:border group-[.toaster]:border-border group-[.toaster]:border-l-4 group-[.toaster]:rounded-lg group-[.toaster]:shadow-[0_4px_20px_rgba(0,0,0,0.12)]',
+            'app-toast group toast group-[.toaster]:bg-card group-[.toaster]:text-foreground group-[.toaster]:border group-[.toaster]:border-border group-[.toaster]:border-s-4 group-[.toaster]:rounded-lg group-[.toaster]:shadow-[0_4px_20px_rgba(0,0,0,0.12)]',
           title: 'group-[.toast]:text-foreground group-[.toast]:font-medium',
           description: 'group-[.toast]:text-muted-foreground',
           closeButton:

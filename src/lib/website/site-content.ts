@@ -40,6 +40,7 @@ export function formatPrice(price: number | undefined, currency: string | undefi
     amount = new Intl.NumberFormat(undefined, {
       style: 'currency',
       currency: currency || 'USD',
+      currencyDisplay: 'narrowSymbol',
       maximumFractionDigits: price % 1 === 0 ? 0 : 2,
     }).format(price);
   } catch {

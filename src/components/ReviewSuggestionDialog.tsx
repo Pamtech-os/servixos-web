@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import type { TranslationKey } from '@/i18n/translate';
+import { useT } from '@/i18n/I18nProvider';
 import {
   AlertCircle,
   Banknote,
@@ -24,11 +26,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type { Suggestion, SuggestionCategory } from '@/lib/api-client';
 
-export const SUGGESTION_CATEGORY_LABELS: Record<SuggestionCategory, string> = {
-  cash_flow: 'Cash flow',
-  pricing: 'Pricing',
-  customer_retention: 'Customer retention',
-  job_workflow: 'Next step',
+export const SUGGESTION_CATEGORY_LABELS: Record<SuggestionCategory, TranslationKey> = {
+  cash_flow: 'suggestions.catCashFlow',
+  pricing: 'suggestions.catPricing',
+  customer_retention: 'suggestions.catRetention',
+  job_workflow: 'suggestions.catNextStep',
 };
 
 const SUGGESTION_CATEGORY_ICONS: Record<SuggestionCategory, LucideIcon> = {
@@ -51,12 +53,13 @@ export const SuggestionCategoryPill = ({
   category: SuggestionCategory | undefined;
   className?: string;
 }) => {
+  const t = useT();
   // Older cached cards or a category this build doesn't know yet fall back to a plain pill.
   const Icon = category ? SUGGESTION_CATEGORY_ICONS[category] : undefined;
   return (
     <span className={cn(CATEGORY_PILL_CLASS, className)}>
       {Icon && <Icon size={11} aria-hidden />}
-      {(category && SUGGESTION_CATEGORY_LABELS[category]) ?? 'Suggestion'}
+      {t((category && SUGGESTION_CATEGORY_LABELS[category]) || 'suggestions.suggestion')}
     </span>
   );
 };
@@ -78,6 +81,7 @@ const ReviewSuggestionDialog = ({
   onOpenChange,
   onExecute,
 }: ReviewSuggestionDialogProps) => {
+  const t = useT();
   const [draftValue, setDraftValue] = useState('');
 
   useEffect(() => {
@@ -97,7 +101,7 @@ const ReviewSuggestionDialog = ({
       <DialogContent className='max-h-[90vh] max-w-lg overflow-y-auto sm:rounded-2xl'>
         {suggestion && (
           <>
-            <DialogHeader className='space-y-2 text-left'>
+            <DialogHeader className='space-y-2 text-start'>
               <SuggestionCategoryPill category={suggestion.category} className='w-fit' />
               <DialogTitle className='font-display text-lg leading-snug'>
                 {suggestion.title}
@@ -117,7 +121,7 @@ const ReviewSuggestionDialog = ({
             <div className='rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm'>
               <div className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-primary'>
                 <Sparkles size={13} />
-                Recommended
+                {t('suggestions.recommended')}
               </div>
               <p>{suggestion.recommendation}</p>
             </div>
@@ -133,7 +137,7 @@ const ReviewSuggestionDialog = ({
                     className='flex items-center justify-between gap-4 px-3 py-2 text-sm'
                   >
                     <dt className='text-muted-foreground'>{detail.label}</dt>
-                    <dd className='text-right font-medium'>{detail.value}</dd>
+                    <dd className='text-end font-medium'>{detail.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -164,7 +168,7 @@ const ReviewSuggestionDialog = ({
                   <p className='text-[11px] text-destructive'>{draftError}</p>
                 ) : (
                   <p className='text-[11px] text-muted-foreground'>
-                    Edit before executing — nothing happens until you confirm.
+                    {t('suggestions.editBefore')}
                   </p>
                 )}
               </div>
@@ -177,15 +181,15 @@ const ReviewSuggestionDialog = ({
                 onClick={() => onOpenChange(false)}
                 disabled={isExecuting}
               >
-                Cancel
+                {t('suggestions.cancel')}
               </Button>
               <Button
                 className={GRADIENT_BUTTON_CLASS}
                 onClick={() => onExecute(suggestion, draft ? draftValue : undefined)}
                 disabled={isExecuting || isDraftEmpty}
               >
-                {isExecuting && <Loader2 size={14} className='mr-1.5 animate-spin' />}
-                {suggestion.status === 'failed' ? 'Retry' : suggestion.review.executeLabel}
+                {isExecuting && <Loader2 size={14} className='me-1.5 animate-spin' />}
+                {suggestion.status === 'failed' ? t('suggestions.retry') : suggestion.review.executeLabel}
               </Button>
             </DialogFooter>
           </>

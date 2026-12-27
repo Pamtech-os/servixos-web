@@ -34,6 +34,7 @@ export function useDeleteClient() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'deleting' },
     mutationFn: (id: string) => clients.delete(businessId, id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['clients', businessId] });
@@ -45,6 +46,7 @@ export function useExportClient() {
   const { businessId } = useBusinessAuth();
 
   return useMutation({
+    meta: { processing: 'exporting' },
     mutationFn: (id: string) => clients.export(businessId, id),
   });
 }

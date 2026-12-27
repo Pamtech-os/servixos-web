@@ -10,7 +10,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type BusinessProfile,
   type BusinessSubscription,
@@ -19,7 +19,7 @@ import {
   subscription as subscriptionApi,
 } from '@/lib/api-client';
 import { useAuth } from '@/contexts/AuthContext';
-import { SUBSCRIPTION_ME_KEY } from '@/hooks/queries/use-subscription';
+import { SUBSCRIPTION_ME_KEY, SUBSCRIPTION_TRANSACTIONS_KEY } from '@/hooks/queries/use-subscription';
 import { toast } from '@/components/ui/sonner';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import { apiEvents } from '@/lib/api-events';
@@ -31,7 +31,10 @@ interface SubscriptionContextType {
   sub: BusinessSubscription | null;
   isLoading: boolean;
   refreshSubscription: () => Promise<BusinessProfile | undefined>;
-  pollUntilPlanUpdated: (slug: string) => void;
+  /** Call after the upgrade API returns: shows "Processing…" and polls /me until the plan changes. */
+  pollUntilPlanUpdated: (plan: { slug: string; name: string }) => void;
+  /** The plan an upgrade is waiting on (Stripe webhook not processed yet); null otherwise. */
+  pendingPlan: { slug: string; name: string } | null;
   triggerPayNow: (paymentMethodId?: string) => void;
   payNowData: PayNowData | null;
   payNowPaymentMethodId: string | null;
@@ -49,12 +52,18 @@ const SubscriptionContext = createContext<SubscriptionContextType | null>(null);
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
 type PollingTarget =
-  | { type: 'plan'; slug: string }
+  | { type: 'plan'; slug: string; name: string }
   | { type: 'active' };
+
+// The webhook usually lands within a couple of seconds; stop polling after this so a lost one can't poll forever.
+const POLL_INTERVAL_MS = 2000;
+const POLL_TIMEOUT_MS = 30_000;
+const PLAN_CHANGE_TOAST_ID = 'plan-change';
 
 export function SubscriptionProvider({ children }: PropsWithChildren) {
   const { auth } = useAuth();
   const businessId = auth.user?.businessId ?? '';
+  const queryClient = useQueryClient();
 
   const [pollingTarget, setPollingTarget] = useState<PollingTarget | null>(null);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -62,7 +71,6 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
   const [payNowPaymentMethodId, setPayNowPaymentMethodId] = useState<string | null>(null);
   const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState(false);
 
-  const pollAttemptsRef = useRef(0);
   const prevStatusRef = useRef<SubscriptionStatus | null>(null);
 
   const { data, isLoading, refetch } = useQuery({
@@ -70,7 +78,7 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
     queryFn: () => subscriptionApi.me(businessId),
     enabled: !!businessId && auth.isPinVerified,
     staleTime: 30_000,
-    refetchInterval: pollingTarget ? 2000 : false,
+    refetchInterval: pollingTarget ? POLL_INTERVAL_MS : false,
   });
 
   const profile = data ?? null;
@@ -82,20 +90,44 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
     [refetch]
   );
 
-  // Stop polling when the target condition is satisfied
+  const refreshBillingHistory = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [SUBSCRIPTION_TRANSACTIONS_KEY, businessId] });
+  }, [queryClient, businessId]);
+
+  // Stop polling once /me shows the target; refresh billing history, which the webhook also writes.
   useEffect(() => {
     if (!pollingTarget || !profile) return;
+    const { plan, status } = profile.subscription;
 
-    if (pollingTarget.type === 'plan') {
-      pollAttemptsRef.current++;
-      if (profile.subscription.plan === pollingTarget.slug || pollAttemptsRef.current >= 5) {
-        setPollingTarget(null);
-      }
-    } else if (pollingTarget.type === 'active' && profile.subscription.status === 'active') {
+    if (pollingTarget.type === 'plan' && plan === pollingTarget.slug) {
       setPollingTarget(null);
+      refreshBillingHistory();
+      toast.success(`You're now on ${pollingTarget.name}`, {
+        id: PLAN_CHANGE_TOAST_ID,
+        description: 'Your new features are ready to use.',
+      });
+    } else if (pollingTarget.type === 'active' && status === 'active') {
+      setPollingTarget(null);
+      refreshBillingHistory();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile?.subscription.plan, profile?.subscription.status]);
+  }, [pollingTarget, profile, refreshBillingHistory]);
+
+  // Give up after POLL_TIMEOUT_MS. Resets whenever a new target starts.
+  useEffect(() => {
+    if (!pollingTarget) return;
+    const timer = setTimeout(() => {
+      setPollingTarget(null);
+      refreshBillingHistory();
+      if (pollingTarget.type === 'plan') {
+        toast.info(`Your upgrade to ${pollingTarget.name} is still processing`, {
+          id: PLAN_CHANGE_TOAST_ID,
+          description: 'Confirming the payment is taking longer than usual. Refresh in a minute to see it.',
+          duration: 10_000,
+        });
+      }
+    }, POLL_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [pollingTarget, refreshBillingHistory]);
 
   // Show welcome modal on trialing→active transition
   useEffect(() => {
@@ -114,10 +146,19 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
     return result.data;
   }, [refetch]);
 
-  const pollUntilPlanUpdated = useCallback((slug: string) => {
-    pollAttemptsRef.current = 0;
-    setPollingTarget({ type: 'plan', slug });
+  const pollUntilPlanUpdated = useCallback(({ slug, name }: { slug: string; name: string }) => {
+    toast.loading(`Processing your upgrade to ${name}…`, {
+      id: PLAN_CHANGE_TOAST_ID,
+      description: 'Confirming your payment. This usually takes a few seconds.',
+    });
+    setPollingTarget({ type: 'plan', slug, name });
   }, []);
+
+  const pendingPlan = useMemo(
+    () =>
+      pollingTarget?.type === 'plan' ? { slug: pollingTarget.slug, name: pollingTarget.name } : null,
+    [pollingTarget]
+  );
 
   const pollUntilActive = useCallback(() => {
     setPollingTarget({ type: 'active' });
@@ -149,6 +190,7 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
       isLoading,
       refreshSubscription,
       pollUntilPlanUpdated,
+      pendingPlan,
       triggerPayNow,
       payNowData,
       payNowPaymentMethodId,
@@ -163,6 +205,7 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
       isLoading,
       refreshSubscription,
       pollUntilPlanUpdated,
+      pendingPlan,
       triggerPayNow,
       payNowData,
       payNowPaymentMethodId,

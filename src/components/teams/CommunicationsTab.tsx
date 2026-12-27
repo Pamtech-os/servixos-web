@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { getPaginationRange } from '@/lib/pagination';
-import { formatBusinessDate, formatBusinessTime } from '@/common/utils/datetime';
+import { formatBusinessDate, formatLocalTime } from '@/common/utils/datetime';
 import { useBusinessProfile } from '@/hooks/queries/use-subscription';
 import { toast } from '@/components/ui/sonner';
 import { useAnnouncements } from '@/hooks/queries/use-announcements';
@@ -79,8 +79,15 @@ const CommunicationsTab = () => {
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isEmittingTypingRef = useRef(false);
 
-  const { data: staffData, isLoading: staffLoading } = useEmployees({ page: 1, limit: 1 });
-  const hasStaff = (staffData?.meta?.total ?? 0) > 0;
+  // Only an owner can be alone in the business: a signed-in team member is staff themselves. The
+  // staff list needs the Employees permission, which team chat must not depend on.
+  const isOwner = auth.userRole === 'owner';
+  const { data: staffData, isLoading: staffListLoading } = useEmployees(
+    { page: 1, limit: 1 },
+    { enabled: isOwner }
+  );
+  const staffLoading = isOwner && staffListLoading;
+  const hasStaff = !isOwner || (staffData?.meta?.total ?? 0) > 0;
 
   const {
     data: messagesData,
@@ -335,7 +342,7 @@ const CommunicationsTab = () => {
           <div
             ref={chatScrollRef}
             onScroll={handleChatScroll}
-            className='flex-1 space-y-3 overflow-y-auto pr-1'
+            className='flex-1 space-y-3 overflow-y-auto pe-1'
           >
             {isFetchingNextPage && (
               <div className='flex justify-center py-2'>
@@ -395,7 +402,7 @@ const CommunicationsTab = () => {
                           isOwn ? 'text-primary-foreground/75' : 'text-muted-foreground'
                         }`}
                       >
-                        {formatBusinessTime(msg.createdAt, businessTimeZone)}
+                        {formatLocalTime(msg.createdAt)}
                       </p>
                     </div>
                   </motion.div>
@@ -549,7 +556,7 @@ const CommunicationsTab = () => {
             </Button>
             <Button onClick={handleCreateAnnouncement} disabled={createAnnouncement.isPending}>
               {createAnnouncement.isPending && (
-                <Loader2 size={14} className='mr-1.5 animate-spin' />
+                <Loader2 size={14} className='me-1.5 animate-spin' />
               )}
               Post Announcement
             </Button>

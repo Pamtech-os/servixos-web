@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useT } from '@/i18n/I18nProvider';
+import type { TranslationKey } from '@/i18n/translate';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { motion } from 'framer-motion';
 import { LifeBuoy, Plus } from 'lucide-react';
@@ -40,6 +43,7 @@ import { useSupportTickets, useSupportTicket } from '@/hooks/queries/use-support
 import { useCreateSupportTicket } from '@/hooks/mutations/use-support-tickets';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import { format } from 'date-fns';
+import { OPEN_TICKET_EVENT } from '@/lib/open-ticket';
 import type {
   SupportTicket,
   TicketPriority,
@@ -63,12 +67,34 @@ const STATUS_STYLES: Record<string, string> = {
   closed: 'bg-muted text-muted-foreground border-border',
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  open: 'Open',
-  in_progress: 'In Progress',
-  resolved: 'Resolved',
-  closed: 'Closed',
+const STATUS_LABELS: Record<string, TranslationKey> = {
+  open: 'support.stOpen',
+  in_progress: 'support.stInProgress',
+  resolved: 'support.stResolved',
+  closed: 'support.stClosed',
 };
+
+const PRIORITY_LABELS: Record<TicketPriority, TranslationKey> = {
+  low: 'support.prLow',
+  medium: 'support.prMedium',
+  high: 'support.prHigh',
+  urgent: 'support.prUrgent',
+};
+
+const CATEGORY_LABELS: Record<string, TranslationKey> = {
+  Technical: 'support.catTechnical',
+  Account: 'support.catAccount',
+  Billing: 'support.catBilling',
+  General: 'support.catGeneral',
+};
+
+type T = ReturnType<typeof useT>;
+const statusLabel = (status: string, t: T) =>
+  STATUS_LABELS[status] ? t(STATUS_LABELS[status]) : status;
+const priorityLabel = (priority: string, t: T) =>
+  priority in PRIORITY_LABELS ? t(PRIORITY_LABELS[priority as TicketPriority]) : priority;
+const categoryLabel = (category: string, t: T) =>
+  CATEGORY_LABELS[category] ? t(CATEGORY_LABELS[category]) : category;
 
 function TicketDetailDialog({
   ticketId,
@@ -79,6 +105,7 @@ function TicketDetailDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
+  const t = useT();
   const { data: ticket, isLoading } = useSupportTicket(ticketId);
 
   return (
@@ -90,7 +117,10 @@ function TicketDetailDialog({
           </DialogTitle>
           {!isLoading && ticket && (
             <DialogDescription className='text-sm text-muted-foreground'>
-              {ticket.category} · Created {format(new Date(ticket.createdAt), 'PPP')}
+              {t('support.created', {
+                category: categoryLabel(ticket.category, t),
+                date: format(new Date(ticket.createdAt), 'PPP'),
+              })}
             </DialogDescription>
           )}
         </DialogHeader>
@@ -105,24 +135,24 @@ function TicketDetailDialog({
           <div className='space-y-4'>
             <div className='flex flex-wrap items-center gap-2'>
               <Badge className={`whitespace-nowrap border text-xs font-medium ${STATUS_STYLES[ticket.status] ?? ''}`}>
-                {STATUS_LABELS[ticket.status] ?? ticket.status}
+                {statusLabel(ticket.status, t)}
               </Badge>
               <Badge
                 className={`whitespace-nowrap border text-xs font-medium capitalize ${PRIORITY_STYLES[ticket.priority]}`}
               >
-                {ticket.priority}
+                {priorityLabel(ticket.priority, t)}
               </Badge>
             </div>
             <div>
               <p className='text-xs font-medium uppercase tracking-wide text-muted-foreground'>
-                Subject
+                {t('support.subject')}
               </p>
               <p className='mt-0.5 text-sm font-medium'>{ticket.subject}</p>
             </div>
             {ticket.description && (
               <div>
                 <p className='text-xs font-medium uppercase tracking-wide text-muted-foreground'>
-                  Description
+                  {t('support.description')}
                 </p>
                 <p className='mt-0.5 whitespace-pre-wrap text-sm'>{ticket.description}</p>
               </div>
@@ -143,6 +173,7 @@ function CreateTicketDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
+  const t = useT();
   const createMutation = useCreateSupportTicket();
 
   const {
@@ -162,7 +193,7 @@ function CreateTicketDialog({
   const onSubmit = async (data: FormValues) => {
     try {
       await createMutation.mutateAsync(data);
-      toast.success('Ticket submitted successfully');
+      toast.success(t('support.submitted'));
       reset();
       onOpenChange(false);
     } catch (err) {
@@ -180,21 +211,21 @@ function CreateTicketDialog({
     >
       <DialogContent className='w-full max-w-lg'>
         <DialogHeader>
-          <DialogTitle>New Support Ticket</DialogTitle>
+          <DialogTitle>{t('support.newTitle')}</DialogTitle>
           <DialogDescription>
-            Describe your issue and our team will get back to you shortly.
+            {t('support.newBody')}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className='space-y-4'>
           <div className='space-y-1.5'>
-            <Label htmlFor='subject'>Subject</Label>
+            <Label htmlFor='subject'>{t('support.subject')}</Label>
             <Input
               id='subject'
-              placeholder='Brief description of the issue'
+              placeholder={t('support.subjectPlaceholder')}
               {...register('subject', {
-                required: 'Subject is required',
-                minLength: { value: 5, message: 'At least 5 characters' },
+                required: t('support.subjectRequired'),
+                minLength: { value: 5, message: t('support.min5') },
               })}
             />
             {errors.subject && (
@@ -204,7 +235,7 @@ function CreateTicketDialog({
 
           <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
             <div className='space-y-1.5'>
-              <Label>Priority</Label>
+              <Label>{t('support.priority')}</Label>
               <Select
                 value={priority}
                 onValueChange={(v) => setValue('priority', v as TicketPriority)}
@@ -213,16 +244,16 @@ function CreateTicketDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value='low'>Low</SelectItem>
-                  <SelectItem value='medium'>Medium</SelectItem>
-                  <SelectItem value='high'>High</SelectItem>
-                  <SelectItem value='urgent'>Urgent</SelectItem>
+                  <SelectItem value='low'>{t('support.prLow')}</SelectItem>
+                  <SelectItem value='medium'>{t('support.prMedium')}</SelectItem>
+                  <SelectItem value='high'>{t('support.prHigh')}</SelectItem>
+                  <SelectItem value='urgent'>{t('support.prUrgent')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className='space-y-1.5'>
-              <Label>Category</Label>
+              <Label>{t('support.category')}</Label>
               <Select
                 value={category}
                 onValueChange={(v) => setValue('category', v as TicketCategory)}
@@ -231,24 +262,24 @@ function CreateTicketDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value='Technical'>Technical</SelectItem>
-                  <SelectItem value='Account'>Account</SelectItem>
-                  <SelectItem value='Billing'>Billing</SelectItem>
-                  <SelectItem value='General'>General</SelectItem>
+                  <SelectItem value='Technical'>{t('support.catTechnical')}</SelectItem>
+                  <SelectItem value='Account'>{t('support.catAccount')}</SelectItem>
+                  <SelectItem value='Billing'>{t('support.catBilling')}</SelectItem>
+                  <SelectItem value='General'>{t('support.catGeneral')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
 
           <div className='space-y-1.5'>
-            <Label htmlFor='description'>Description</Label>
+            <Label htmlFor='description'>{t('support.description')}</Label>
             <Textarea
               id='description'
               rows={4}
-              placeholder='Provide as much detail as possible…'
+              placeholder={t('support.descPlaceholder')}
               {...register('description', {
-                required: 'Description is required',
-                minLength: { value: 10, message: 'At least 10 characters' },
+                required: t('support.descRequired'),
+                minLength: { value: 10, message: t('support.min10') },
               })}
             />
             {errors.description && (
@@ -258,10 +289,10 @@ function CreateTicketDialog({
 
           <DialogFooter>
             <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
-              Cancel
+              {t('support.cancel')}
             </Button>
             <Button type='submit' disabled={createMutation.isPending}>
-              {createMutation.isPending ? 'Submitting…' : 'Submit Ticket'}
+              {createMutation.isPending ? t('support.submitting') : t('support.submit')}
             </Button>
           </DialogFooter>
         </form>
@@ -279,6 +310,7 @@ function TicketRow({
   index: number;
   onClick: () => void;
 }) {
+  const t = useT();
   return (
     <motion.tr
       initial={{ opacity: 0, y: 8 }}
@@ -293,19 +325,19 @@ function TicketRow({
       </TableCell>
       <TableCell>
         <Badge className={`whitespace-nowrap border text-xs font-medium ${STATUS_STYLES[ticket.status] ?? ''}`}>
-          {STATUS_LABELS[ticket.status] ?? ticket.status}
+          {statusLabel(ticket.status, t)}
         </Badge>
       </TableCell>
       <TableCell>
         <Badge
           className={`whitespace-nowrap border text-xs font-medium capitalize ${PRIORITY_STYLES[ticket.priority]}`}
         >
-          {ticket.priority}
+          {priorityLabel(ticket.priority, t)}
         </Badge>
       </TableCell>
-      <TableCell className='text-xs text-muted-foreground'>{ticket.category}</TableCell>
+      <TableCell className='text-xs text-muted-foreground'>{categoryLabel(ticket.category, t)}</TableCell>
       <TableCell className='text-xs text-muted-foreground'>
-        {format(new Date(ticket.createdAt), 'MMM d, yyyy')}
+        {format(new Date(ticket.createdAt), 'PP')}
       </TableCell>
     </motion.tr>
   );
@@ -320,6 +352,7 @@ function TicketCard({
   index: number;
   onClick: () => void;
 }) {
+  const t = useT();
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -332,21 +365,21 @@ function TicketCard({
             <div className='flex items-center gap-1.5'>
               <span className='font-mono text-xs text-muted-foreground'>{ticket.ticketNumber}</span>
               <span className='text-xs text-muted-foreground'>·</span>
-              <span className='text-xs text-muted-foreground'>{ticket.category}</span>
+              <span className='text-xs text-muted-foreground'>{categoryLabel(ticket.category, t)}</span>
             </div>
             <p className='mt-0.5 line-clamp-1 text-sm font-medium'>{ticket.subject}</p>
             <p className='mt-0.5 text-xs text-muted-foreground'>
-              {format(new Date(ticket.createdAt), 'MMM d, yyyy')}
+              {format(new Date(ticket.createdAt), 'PP')}
             </p>
           </div>
           <div className='flex flex-col items-end gap-1'>
             <Badge className={`whitespace-nowrap border text-xs font-medium ${STATUS_STYLES[ticket.status] ?? ''}`}>
-              {STATUS_LABELS[ticket.status] ?? ticket.status}
+              {statusLabel(ticket.status, t)}
             </Badge>
             <Badge
               className={`whitespace-nowrap border text-xs font-medium capitalize ${PRIORITY_STYLES[ticket.priority]}`}
             >
-              {ticket.priority}
+              {priorityLabel(ticket.priority, t)}
             </Badge>
           </div>
         </div>
@@ -356,9 +389,22 @@ function TicketCard({
 }
 
 const Support = () => {
+  const t = useT();
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
-  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  // Deep link /support?ticket=<id> (from a "ticket resolved" notification) opens that ticket. Read
+  // from the router: on a client navigation window.location still holds the previous page's URL.
+  const ticketParam = useSearchParams().get('ticket');
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(ticketParam);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('ticket')) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    const onOpen = (e: Event) => setSelectedTicketId((e as CustomEvent<string>).detail);
+    window.addEventListener(OPEN_TICKET_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_TICKET_EVENT, onOpen);
+  }, []);
 
   const { data, isLoading } = useSupportTickets({ page, limit: ITEMS_PER_PAGE });
 
@@ -369,12 +415,12 @@ const Support = () => {
     <div className='space-y-4 sm:space-y-6'>
       <div className='flex items-start justify-between gap-3'>
         <div>
-          <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>Support</h1>
-          <p className='text-sm text-muted-foreground'>Submit and track your support tickets</p>
+          <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>{t('support.title')}</h1>
+          <p className='text-sm text-muted-foreground'>{t('support.subtitle')}</p>
         </div>
         <Button size='sm' onClick={() => setCreateOpen(true)}>
-          <Plus size={16} className='mr-1.5' />
-          New Ticket
+          <Plus size={16} className='me-1.5' />
+          {t('support.newTicket')}
         </Button>
       </div>
 
@@ -390,9 +436,9 @@ const Support = () => {
             {tickets.length === 0 ? (
               <Card className='card-shadow p-8 text-center'>
                 <LifeBuoy className='mx-auto mb-2 h-8 w-8 opacity-40' />
-                <p className='text-sm text-muted-foreground'>No tickets yet.</p>
+                <p className='text-sm text-muted-foreground'>{t('support.noTickets')}</p>
                 <Button size='sm' className='mt-3' onClick={() => setCreateOpen(true)}>
-                  Submit your first ticket
+                  {t('support.submitFirst')}
                 </Button>
               </Card>
             ) : (
@@ -412,12 +458,12 @@ const Support = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className='w-24 whitespace-nowrap'>Ticket #</TableHead>
-                  <TableHead>Subject</TableHead>
-                  <TableHead className='w-32 whitespace-nowrap'>Status</TableHead>
-                  <TableHead className='w-24 whitespace-nowrap'>Priority</TableHead>
-                  <TableHead className='w-28 whitespace-nowrap'>Category</TableHead>
-                  <TableHead className='w-32 whitespace-nowrap'>Created</TableHead>
+                  <TableHead className='w-24 whitespace-nowrap'>{t('support.ticketNo')}</TableHead>
+                  <TableHead>{t('support.subject')}</TableHead>
+                  <TableHead className='w-32 whitespace-nowrap'>{t('support.status')}</TableHead>
+                  <TableHead className='w-24 whitespace-nowrap'>{t('support.priority')}</TableHead>
+                  <TableHead className='w-28 whitespace-nowrap'>{t('support.category')}</TableHead>
+                  <TableHead className='w-32 whitespace-nowrap'>{t('support.createdCol')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -425,7 +471,7 @@ const Support = () => {
                   <TableRow>
                     <TableCell colSpan={6} className='py-12 text-center text-muted-foreground'>
                       <LifeBuoy className='mx-auto mb-2 h-8 w-8 opacity-40' />
-                      No tickets yet. Submit one to get started.
+                      {t('support.noTicketsTable')}
                     </TableCell>
                   </TableRow>
                 ) : (

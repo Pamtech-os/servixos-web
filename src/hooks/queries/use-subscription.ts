@@ -49,3 +49,17 @@ export function useTrialQuote(plan: string, billingInterval: BillingInterval) {
     staleTime: 0,
   });
 }
+
+export const PLAN_USAGE_KEY = 'subscription-usage';
+
+/** Caps, counts and reset dates for clients, jobs, invoices and team members. */
+export function usePlanUsage(enabled = true) {
+  const { businessId, isReady } = useBusinessAuth();
+
+  return useQuery({
+    queryKey: [PLAN_USAGE_KEY, businessId],
+    queryFn: () => subscription.usage(businessId),
+    enabled: isReady && enabled,
+    staleTime: 30_000,
+  });
+}

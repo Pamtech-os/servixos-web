@@ -157,15 +157,15 @@ export default function ClassicTemplate({ data }: { data: WebsitePublicData }) {
           {/* Animated blobs */}
           <div className='pointer-events-none absolute inset-0' aria-hidden='true'>
             <div
-              className='blob-a absolute -left-48 -top-48 h-[560px] w-[560px] rounded-full opacity-[.18] blur-3xl'
+              className='blob-a absolute -start-48 -top-48 h-[560px] w-[560px] rounded-full opacity-[.18] blur-3xl'
               style={{ background: colorPrimary }}
             />
             <div
-              className='blob-b absolute -bottom-48 -right-48 h-[640px] w-[640px] rounded-full opacity-[.14] blur-3xl'
+              className='blob-b absolute -bottom-48 -end-48 h-[640px] w-[640px] rounded-full opacity-[.14] blur-3xl'
               style={{ background: colorSecondary || colorPrimary }}
             />
             <div
-              className='blob-c absolute left-[55%] top-[30%] h-[280px] w-[280px] rounded-full opacity-[.1] blur-2xl'
+              className='blob-c absolute start-[55%] top-[30%] h-[280px] w-[280px] rounded-full opacity-[.1] blur-2xl'
               style={{ background: colorPrimary }}
             />
           </div>
@@ -371,7 +371,7 @@ export default function ClassicTemplate({ data }: { data: WebsitePublicData }) {
                     className='relative h-full overflow-hidden rounded-[2rem] p-10 text-white shadow-xl'
                     style={{ background: `linear-gradient(135deg, ${colorPrimary}, ${colorSecondary || colorPrimary})` }}
                   >
-                    <div className='blob-c pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl' aria-hidden='true' />
+                    <div className='blob-c pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl' aria-hidden='true' />
                     <p className='mb-3 text-xs font-semibold uppercase tracking-widest text-white/70'>Why {business.name}</p>
                     <p className='relative text-2xl font-bold leading-snug sm:text-3xl'>{profile.valueProposition}</p>
                   </div>
@@ -455,11 +455,11 @@ export default function ClassicTemplate({ data }: { data: WebsitePublicData }) {
                     <div className='relative overflow-hidden rounded-[2rem] border border-gray-100 bg-white p-8 shadow-2xl'>
                       {/* Corner accent */}
                       <div
-                        className='absolute -right-10 -top-10 h-36 w-36 rounded-full opacity-[.08]'
+                        className='absolute -end-10 -top-10 h-36 w-36 rounded-full opacity-[.08]'
                         style={{ background: colorPrimary }}
                       />
                       <div
-                        className='absolute -bottom-10 -left-10 h-28 w-28 rounded-full opacity-[.06]'
+                        className='absolute -bottom-10 -start-10 h-28 w-28 rounded-full opacity-[.06]'
                         style={{ background: colorSecondary || colorPrimary }}
                       />
 
@@ -554,7 +554,7 @@ export default function ClassicTemplate({ data }: { data: WebsitePublicData }) {
                 >
                   {aiContent.testimonialPlaceholder.author.charAt(0)}
                 </div>
-                <div className='text-left'>
+                <div className='text-start'>
                   <p className='font-bold text-gray-900'>{aiContent.testimonialPlaceholder.author}</p>
                   <p className='text-sm text-gray-400'>Verified Customer</p>
                 </div>
@@ -567,12 +567,12 @@ export default function ClassicTemplate({ data }: { data: WebsitePublicData }) {
         <footer id='contact' className='relative overflow-hidden px-5 py-20' style={{ background: '#0c1220' }}>
           {/* Glow orbs */}
           <div
-            className='pointer-events-none absolute -left-32 top-0 h-72 w-72 rounded-full opacity-20 blur-3xl'
+            className='pointer-events-none absolute -start-32 top-0 h-72 w-72 rounded-full opacity-20 blur-3xl'
             style={{ background: colorPrimary }}
             aria-hidden='true'
           />
           <div
-            className='pointer-events-none absolute -bottom-24 -right-24 h-60 w-60 rounded-full opacity-15 blur-3xl'
+            className='pointer-events-none absolute -bottom-24 -end-24 h-60 w-60 rounded-full opacity-15 blur-3xl'
             style={{ background: colorSecondary || colorPrimary }}
             aria-hidden='true'
           />

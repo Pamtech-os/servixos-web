@@ -46,6 +46,7 @@ export function useDeleteEmployee() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'deleting' },
     mutationFn: (id: string) => employees.delete(businessId, id),
     onSuccess: (_, id) => {
       invalidateEmployeeQueries(queryClient, businessId);

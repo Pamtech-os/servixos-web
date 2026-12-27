@@ -7,10 +7,13 @@ import AppSidebar from '@/components/AppSidebar';
 import AppHeader from '@/components/AppHeader';
 import AISuggestionsPanel from '@/components/AISuggestionsPanel';
 import ClockInGate from '@/components/ClockInGate';
+import PasswordReminderDialog from '@/components/password/PasswordReminderDialog';
+import PasswordUpdateGate from '@/components/password/PasswordUpdateGate';
 import LearnMoreDrawer from '@/components/learning/LearnMoreDrawer';
 import NotificationPopups from '@/components/notifications/NotificationPopups';
 import NewBusinessBanner from '@/components/NewBusinessBanner';
 import TwoFactorBanner from '@/components/two-factor/TwoFactorBanner';
+import ActiveCallBanner from '@/components/calls/ActiveCallBanner';
 import TrialingBanner from '@/components/TrialingBanner';
 import TrialPaymentStep from '@/components/onboarding/TrialPaymentStep';
 import StandaloneSecurityShell from '@/components/two-factor/StandaloneSecurityShell';
@@ -19,17 +22,22 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSubscription } from '@/contexts/SubscriptionContext';
 import { useClock } from '@/contexts/ClockContext';
 import { useAccess } from '@/hooks/permissions/use-access';
+import { ME_KEY, useMe } from '@/hooks/queries/use-me';
+import { useQueryClient } from '@tanstack/react-query';
+import { useI18n } from '@/i18n/I18nProvider';
 import { useUiState } from '@/common/state/ui-context';
 import { cn } from '@/lib/utils';
 import { apiEvents } from '@/lib/api-events';
 import { onboarding } from '@/lib/api-client';
 import { pathForOnboardingStep } from '@/lib/onboarding-route';
+import { requiredAccessFor } from '@/lib/route-access';
+import AccessDenied from '@/components/AccessDenied';
 
 function AppLayoutSkeleton() {
   return (
     <div className='min-h-screen bg-background'>
       {/* Sidebar placeholder */}
-      <div className='fixed inset-y-0 left-0 hidden w-60 border-r bg-card md:block'>
+      <div className='fixed inset-y-0 start-0 hidden w-60 border-e bg-card md:block'>
         <div className='flex h-14 items-center border-b px-4'>
           <Skeleton className='h-6 w-32' />
         </div>
@@ -40,14 +48,14 @@ function AppLayoutSkeleton() {
         </div>
       </div>
       {/* Header placeholder */}
-      <div className='fixed left-0 right-0 top-0 z-40 flex h-14 items-center border-b bg-card px-4 md:left-60'>
+      <div className='fixed start-0 end-0 top-0 z-40 flex h-14 items-center border-b bg-card px-4 md:start-60'>
         <Skeleton className='h-5 w-40' />
-        <div className='ml-auto flex items-center gap-2'>
+        <div className='ms-auto flex items-center gap-2'>
           <Skeleton className='h-8 w-8 rounded-full' />
         </div>
       </div>
       {/* Content placeholder */}
-      <div className='pt-14 md:ml-60'>
+      <div className='pt-14 md:ms-60'>
         <div className='mx-auto w-full max-w-7xl space-y-6 p-3 sm:p-4 md:p-6 lg:p-8'>
           <div className='space-y-2'>
             <Skeleton className='h-8 w-48' />
@@ -71,9 +79,17 @@ const AppLayout = ({ children }: PropsWithChildren) => {
   const { sub, isLoading: isSubscriptionLoading } = useSubscription();
   const { isClockInRequired } = useClock();
   const access = useAccess();
+  const { data: me } = useMe();
+  const queryClient = useQueryClient();
+  const { setLanguage } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
   const isAIAdvisorRoute = pathname === '/ai-advisor';
+  // A page the role doesn't include is refused even when its address is typed in: the data and
+  // its actions are never mounted. Nothing shows until access is known, so nothing flashes.
+  const requiredAccess = requiredAccessFor(pathname ?? '');
+  const isPageAllowed =
+    !requiredAccess || (!access.isResolving && access[requiredAccess] === true);
   const isSecurityRoute = pathname === '/security';
   const [isRouteLoading, setIsRouteLoading] = useState(false);
 
@@ -106,6 +122,21 @@ const AppLayout = ({ children }: PropsWithChildren) => {
     router,
   ]);
 
+  // A route refused for an expired password: re-read /me so the gate shows
+  useEffect(
+    () =>
+      apiEvents.on('PASSWORD_EXPIRED', () => {
+        void queryClient.invalidateQueries({ queryKey: [ME_KEY] });
+      }),
+    [queryClient]
+  );
+
+  // The account's saved language wins over this device's last one
+  const accountLanguage = me?.language;
+  useEffect(() => {
+    if (accountLanguage) setLanguage(accountLanguage);
+  }, [accountLanguage, setLanguage]);
+
   useEffect(
     () =>
       apiEvents.on('ONBOARDING_INCOMPLETE', () => {
@@ -125,7 +156,14 @@ const AppLayout = ({ children }: PropsWithChildren) => {
       // Staff can't upgrade, so the Subscription tab is a dead end for them.
       router.replace(access.isOwner ? '/settings?tab=subscription' : '/dashboard');
     }
-  }, [isHydrated, access.isResolving, access.canViewAiAdvisor, access.isOwner, isAIAdvisorRoute, router]);
+  }, [
+    isHydrated,
+    access.isResolving,
+    access.canViewAiAdvisor,
+    access.isOwner,
+    isAIAdvisorRoute,
+    router,
+  ]);
 
   useEffect(() => {
     setIsRouteLoading(false);
@@ -182,6 +220,11 @@ const AppLayout = ({ children }: PropsWithChildren) => {
     return <AppLayoutSkeleton />;
   }
 
+  // Ahead of every other gate: the API refuses all business routes until it changes
+  if (me?.passwordAge.status === 'expired') {
+    return <PasswordUpdateGate />;
+  }
+
   const isGated = sub?.status === 'incomplete' || isClockInRequired;
 
   // Security stays reachable past the payment and clock-in gates.
@@ -210,19 +253,21 @@ const AppLayout = ({ children }: PropsWithChildren) => {
     >
       <div
         aria-hidden='true'
-        className={`pointer-events-none fixed left-0 right-0 top-0 z-[90] h-1 overflow-hidden transition-opacity duration-200 ${
+        className={`pointer-events-none fixed start-0 end-0 top-0 z-[90] h-1 overflow-hidden transition-opacity duration-200 ${
           isRouteLoading ? 'opacity-100' : 'opacity-0'
         }`}
       >
         <div className='route-progress-indicator h-full w-1/3 bg-gradient-to-r from-primary via-secondary to-accent' />
       </div>
       <AppSidebar />
-      <div className='md:ml-60'>
+      <PasswordReminderDialog />
+      <div className='md:ms-60'>
         {isAIAdvisorRoute ? (
           <div className='flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden pt-14 md:h-dvh md:pt-0'>
             <AppHeader />
             <NewBusinessBanner />
             <TwoFactorBanner />
+            <ActiveCallBanner />
             {sub?.status === 'trialing' && sub.trialEndsAt && (
               <TrialingBanner
                 trialEndsAt={sub.trialEndsAt}
@@ -234,7 +279,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
               <div
                 className={cn(
                   'mx-auto h-full min-h-0 w-full max-w-7xl p-3 sm:p-4 md:p-6 lg:p-8',
-                  isAiSuggestionsOpen && 'xl:pr-[420px] 2xl:pr-[440px]'
+                  isAiSuggestionsOpen && 'xl:pe-[420px] 2xl:pe-[440px]'
                 )}
               >
                 {children}
@@ -246,6 +291,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
             <AppHeader />
             <NewBusinessBanner />
             <TwoFactorBanner />
+            <ActiveCallBanner />
             {sub?.status === 'trialing' && sub.trialEndsAt && (
               <TrialingBanner
                 trialEndsAt={sub.trialEndsAt}
@@ -257,10 +303,16 @@ const AppLayout = ({ children }: PropsWithChildren) => {
               <div
                 className={cn(
                   'mx-auto w-full max-w-7xl p-3 sm:p-4 md:p-6 lg:p-8',
-                  isAiSuggestionsOpen && 'xl:pr-[420px] 2xl:pr-[440px]'
+                  isAiSuggestionsOpen && 'xl:pe-[420px] 2xl:pe-[440px]'
                 )}
               >
-                {children}
+                {isPageAllowed ? (
+                  children
+                ) : access.isResolving ? (
+                  <Skeleton className='h-64 w-full' />
+                ) : (
+                  <AccessDenied />
+                )}
               </div>
             </main>
           </div>

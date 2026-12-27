@@ -1,5 +1,7 @@
 'use client';
 
+import { rich } from '@/i18n/rich';
+import { useT } from '@/i18n/I18nProvider';
 import { useId, useState } from 'react';
 import { Check, Copy, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,6 +15,7 @@ interface RecoveryCodesPanelProps {
 }
 
 const RecoveryCodesPanel = ({ codes, onDone }: RecoveryCodesPanelProps) => {
+  const t = useT();
   const checkboxId = useId();
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -24,12 +27,12 @@ const RecoveryCodesPanel = ({ codes, onDone }: RecoveryCodesPanelProps) => {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error('Could not copy. Select the codes and copy them manually.');
+      toast.error(t('twoFactor.copyFailed'));
     }
   };
 
   const handleDownload = () => {
-    const content = `Servix OS recovery codes\nEach code works once.\n\n${text}\n`;
+    const content = `${t('twoFactor.fileHeading')}\n${t('twoFactor.eachOnce')}\n\n${text}\n`;
     const url = URL.createObjectURL(new Blob([content], { type: 'text/plain' }));
     const link = document.createElement('a');
     link.href = url;
@@ -42,16 +45,11 @@ const RecoveryCodesPanel = ({ codes, onDone }: RecoveryCodesPanelProps) => {
     <div className='space-y-4'>
       <div className='space-y-2 text-sm text-muted-foreground'>
         <p>
-          If you ever lose your phone, use one of these codes instead of the 6-digit code. Each
-          code works once.{' '}
-          <span className='font-medium text-foreground'>
-            This is the only time you&apos;ll see them.
-          </span>
+          {t('twoFactor.codesIntro')}{' '}
+          <span className='font-medium text-foreground'>{t('twoFactor.onlyTime')}</span>
         </p>
         <p className='text-xs'>
-          To use one: on the sign-in code screen, tap <strong>Use a recovery code</strong> and type
-          it in. Download or copy them now and keep them in a password manager or another safe
-          place, not on the same phone as your authenticator app.
+          {rich(t('twoFactor.howToUse'), { use: <strong>{t('twoFactor.useRecovery')}</strong> })}
         </p>
       </div>
 
@@ -65,10 +63,10 @@ const RecoveryCodesPanel = ({ codes, onDone }: RecoveryCodesPanelProps) => {
 
       <div className='flex gap-2'>
         <Button type='button' variant='outline' className='flex-1' onClick={() => void handleCopy()}>
-          {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy'}
+          {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? t('twoFactor.copied') : t('twoFactor.copy')}
         </Button>
         <Button type='button' variant='outline' className='flex-1' onClick={handleDownload}>
-          <Download size={14} /> Download
+          <Download size={14} /> {t('twoFactor.download')}
         </Button>
       </div>
 
@@ -79,12 +77,12 @@ const RecoveryCodesPanel = ({ codes, onDone }: RecoveryCodesPanelProps) => {
           onCheckedChange={(v) => setSaved(v === true)}
         />
         <Label htmlFor={checkboxId} className='cursor-pointer text-sm font-normal'>
-          I&apos;ve saved these codes
+          {t('twoFactor.savedCodes')}
         </Label>
       </div>
 
       <Button type='button' className='w-full' disabled={!saved} onClick={onDone}>
-        Done
+        {t('twoFactor.done')}
       </Button>
     </div>
   );

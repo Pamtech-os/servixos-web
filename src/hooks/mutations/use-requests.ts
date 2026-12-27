@@ -10,6 +10,7 @@ export function useUpdateRequest() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'saving' },
     mutationFn: ({ id, input }: { id: string; input: UpdateRequestInput }) =>
       serviceRequests.update(businessId, id, input),
     onSuccess: (updated) => {
@@ -29,6 +30,7 @@ export function useDeleteRequest() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'deleting' },
     mutationFn: (id: string) => serviceRequests.delete(businessId, id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['requests', businessId] });
@@ -40,6 +42,7 @@ export function useResendRequestConfirmation() {
   const { businessId } = useBusinessAuth();
 
   return useMutation({
+    meta: { processing: 'sending' },
     mutationFn: (id: string) => serviceRequests.resendConfirmation(businessId, id),
   });
 }

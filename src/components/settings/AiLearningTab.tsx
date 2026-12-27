@@ -1,5 +1,7 @@
 'use client';
 
+import type { TranslationKey } from '@/i18n/translate';
+import { useT } from '@/i18n/I18nProvider';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -20,13 +22,14 @@ import type { BusinessExperience } from '@/lib/api-client';
 
 const PREFER_NOT_TO_SAY = 'unset';
 
-const EXPERIENCE_OPTIONS: { value: BusinessExperience; label: string }[] = [
-  { value: 'new', label: 'New to running a business' },
-  { value: 'growing', label: 'Growing' },
-  { value: 'experienced', label: 'Experienced' },
+const EXPERIENCE_OPTIONS: { value: BusinessExperience; label: TranslationKey }[] = [
+  { value: 'new', label: 'learn.expNew' },
+  { value: 'growing', label: 'learn.expGrowing' },
+  { value: 'experienced', label: 'learn.expExperienced' },
 ];
 
 const AiLearningTab = () => {
+  const t = useT();
   const { data, isLoading } = useLearningPreferences();
   const update = useUpdateLearningPreferences();
 
@@ -36,7 +39,7 @@ const AiLearningTab = () => {
       { experience },
       {
         onError: (err) =>
-          toast.error('Failed to save preference', { description: getApiErrorMessage(err) }),
+          toast.error(t('learn.prefFailed'), { description: getApiErrorMessage(err) }),
       }
     );
   };
@@ -44,14 +47,14 @@ const AiLearningTab = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>AI explanations</CardTitle>
+        <CardTitle>{t('learn.settingsTitle')}</CardTitle>
         <CardDescription>
-          Choose how much the AI explains when it helps you. This follows you on every device.
+          {t('learn.settingsBody')}
         </CardDescription>
       </CardHeader>
       <CardContent className='space-y-6'>
         <div className='space-y-2'>
-          <Label>How should the AI help?</Label>
+          <Label>{t('learn.howHelp')}</Label>
           {isLoading ? <Skeleton className='h-8 w-72 rounded-full' /> : <LearningModeSwitch showHelper />}
         </div>
 
@@ -59,9 +62,9 @@ const AiLearningTab = () => {
 
         <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
           <div className='space-y-0.5'>
-            <Label htmlFor='learning-experience'>About you</Label>
+            <Label htmlFor='learning-experience'>{t('learn.aboutYou')}</Label>
             <p className='text-sm text-muted-foreground'>
-              Optional. Helps the AI pitch its explanations at the right level.
+              {t('learn.aboutYouHelp')}
             </p>
           </div>
           {isLoading ? (
@@ -77,10 +80,10 @@ const AiLearningTab = () => {
               <SelectContent>
                 {EXPERIENCE_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </SelectItem>
                 ))}
-                <SelectItem value={PREFER_NOT_TO_SAY}>Prefer not to say</SelectItem>
+                <SelectItem value={PREFER_NOT_TO_SAY}>{t('learn.preferNot')}</SelectItem>
               </SelectContent>
             </Select>
           )}

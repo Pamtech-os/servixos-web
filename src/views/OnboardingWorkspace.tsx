@@ -1,20 +1,19 @@
 'use client';
 
+import type { TranslationKey } from '@/i18n/translate';
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  BadgeCheck,
   Check,
-  Clock,
   Globe,
   LayoutList,
   Loader2,
   LogOut,
   MessageSquare,
   Rocket,
-  ShieldAlert,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -28,8 +27,8 @@ import {
 } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import OnboardingChat from '@/components/onboarding/OnboardingChat';
-import ProfilePanel, { SECTION_LABELS } from '@/components/onboarding/ProfilePanel';
-import RegistrationCard from '@/components/onboarding/RegistrationCard';
+import ProfilePanel, { SECTION_LABEL_KEYS } from '@/components/onboarding/ProfilePanel';
+import ReferralCodeField, { REFERRAL_INPUT_ATTR } from '@/components/onboarding/ReferralCodeField';
 import SetupOpening from '@/components/onboarding/SetupOpening';
 import WebsitePreviewPanel from '@/components/onboarding/WebsitePreviewPanel';
 import { useAuth } from '@/contexts/AuthContext';
@@ -45,20 +44,14 @@ import { useBusinessCategories } from '@/hooks/queries/use-business-categories';
 import { useApproveSetup } from '@/hooks/mutations/use-onboarding';
 import { useOnboardingChat } from '@/hooks/use-onboarding-chat';
 import {
-  REGISTRY_COUNTRIES,
   REQUIRED_SECTIONS,
   auth as authApi,
-  type OnboardingStatus,
   type ProfileSectionKey,
   type StartingPoint,
 } from '@/lib/api-client';
 import { pathForOnboardingStep, pendingPin } from '@/lib/onboarding-route';
-import {
-  HttpError,
-  getApiErrorCode,
-  getApiErrorDetails,
-  getApiErrorMessage,
-} from '@/common/network/http-client';
+import { normalizeReferralCode, referralCodeStore } from '@/lib/referral-code-store';
+import { HttpError, getApiErrorCode, getApiErrorDetails, getApiErrorMessage, getApiErrorEnglish } from '@/common/network/http-client';
 import { websiteImportNote } from '@/lib/onboarding-chat-notes';
 import { cn } from '@/lib/utils';
 import servixLogo from '@/assets/servix-logo.png';
@@ -72,60 +65,20 @@ const JOURNEYS: Record<StartingPoint, ProfileSectionKey[]> = {
   existing_business: ['existingBusiness', 'concept', 'brand', 'services'],
 };
 
-const JOURNEY_LABELS: Record<StartingPoint, string> = {
-  no_idea: 'Finding your idea',
-  has_idea: 'Shaping your idea',
-  existing_business: 'Bringing your business online',
-};
-
-const RegistrationBadge = ({ registration }: { registration: OnboardingStatus['businessRegistration'] }) => {
-  if (!registration) return null;
-  const { status, number, registeredName } = registration;
-  const config = {
-    verified: {
-      icon: BadgeCheck,
-      text: registeredName ? `Verified: ${registeredName}` : `${number} verified`,
-      className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500',
-    },
-    pending: {
-      icon: Clock,
-      text: `Checking ${number}…`,
-      className: 'border-border bg-muted text-muted-foreground',
-    },
-    not_found: {
-      icon: ShieldAlert,
-      text: `${number} not found in the registry`,
-      className: 'border-amber-500/30 bg-amber-500/10 text-amber-500',
-    },
-    // The registry couldn't be reached: treat as unverified, not as an error.
-    unavailable: {
-      icon: Clock,
-      text: `${number} not verified yet`,
-      className: 'border-border bg-muted text-muted-foreground',
-    },
-  }[status];
-  const Icon = config.icon;
-
-  return (
-    <span
-      className={cn(
-        'hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs md:inline-flex',
-        config.className
-      )}
-    >
-      <Icon className='h-3.5 w-3.5' />
-      {config.text}
-    </span>
-  );
+const JOURNEY_LABELS: Record<StartingPoint, TranslationKey> = {
+  no_idea: 'onboarding.journeyNoIdea',
+  has_idea: 'onboarding.journeyHasIdea',
+  existing_business: 'onboarding.journeyExisting',
 };
 
 const OnboardingWorkspace = () => {
+  const t = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { auth, isHydrated, setSession, completeVerification, logout } = useAuth();
 
   const isOnboardingSession = isHydrated && auth.isLoggedIn && !auth.user?.businessId;
-  const statusQuery = useOnboardingStatus({ refetchWhilePending: true });
+  const statusQuery = useOnboardingStatus();
   const canUseWorkspace = isOnboardingSession && statusQuery.data?.nextStep === 'business_discovery';
   const sessionQuery = useOnboardingSession(canUseWorkspace);
   const previewQuery = useWebsitePreview(canUseWorkspace);
@@ -138,6 +91,20 @@ const OnboardingWorkspace = () => {
   const [highlighted, setHighlighted] = useState<ReadonlySet<ProfileSectionKey>>(new Set());
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [category, setCategory] = useState('');
+  // Prefilled from a /signup?ref= link or an earlier visit; kept per account until the business
+  // exists, so signing out and back in still shows it (and locked, once the check passes).
+  const userId = auth.user?.id;
+  const [referralCode, setReferralCode] = useState('');
+  const [checkedReferralCode, setCheckedReferralCode] = useState('');
+  const [referralError, setReferralError] = useState<string>();
+
+  // The user is known only after the session hydrates, after this view's first render.
+  useEffect(() => {
+    if (!userId) return;
+    const stored = referralCodeStore.load(userId);
+    setReferralCode(stored);
+    setCheckedReferralCode(normalizeReferralCode(stored));
+  }, [userId]);
 
   // Guard: only an onboarding session at the discovery step belongs here.
   useEffect(() => {
@@ -180,9 +147,9 @@ const OnboardingWorkspace = () => {
     const previous = lastImportStatusRef.current;
     lastImportStatusRef.current = websiteImport?.status;
     if (previous === 'pending' && websiteImport && websiteImport.status !== 'pending') {
-      sendAction({ type: 'website_import' }, websiteImportNote(websiteImport));
+      sendAction({ type: 'website_import' }, websiteImportNote(websiteImport, t));
     }
-  }, [websiteImport, sendAction]);
+  }, [websiteImport, sendAction, t]);
 
   const focusSections = (sections: ProfileSectionKey[]) => {
     setHighlighted(new Set(sections));
@@ -193,6 +160,25 @@ const OnboardingWorkspace = () => {
         .getElementById(`profile-section-${sections[0]}`)
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     );
+  };
+
+  const changeReferralCode = (value: string) => {
+    setReferralCode(value);
+    setReferralError(undefined);
+    if (userId) referralCodeStore.set(userId, normalizeReferralCode(value));
+  };
+
+  const showReferralError = (message: string) => {
+    setReferralError(message);
+    setSideTab('profile');
+    setMobileTab('profile');
+    // The panel renders once per breakpoint; focus the copy that's on screen.
+    requestAnimationFrame(() => {
+      const inputs = document.querySelectorAll<HTMLInputElement>(`[${REFERRAL_INPUT_ATTR}]`);
+      const visible = Array.from(inputs).find((input) => input.offsetParent !== null);
+      visible?.focus();
+      visible?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
   };
 
   const finishOnboarding = async () => {
@@ -221,39 +207,51 @@ const OnboardingWorkspace = () => {
       return;
     }
     try {
+      const code = normalizeReferralCode(referralCode);
       const newSession = await approveMutation.mutateAsync({
         businessCategory,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ...(code && { referralCode: code }),
       });
+      if (userId) referralCodeStore.clear(userId);
       setCategoryPickerOpen(false);
       setSession(newSession);
-      toast.success('Welcome to your Online Office!', { description: 'Your business is set up.' });
+      toast.success(t('onboarding.welcome'), { description: t('onboarding.welcomeBody') });
       await finishOnboarding();
     } catch (err) {
       if (getApiErrorCode(err) === 'SETUP_NOT_APPROVED') {
         const missing =
           getApiErrorDetails<{ missingSections?: ProfileSectionKey[] }>(err)?.missingSections ??
           missingRequired;
-        toast.error('Almost there', {
-          description: `Please approve: ${missing.map((k) => SECTION_LABELS[k]).join(', ')}.`,
+        toast.error(t('onboarding.almostThere'), {
+          description: t('onboarding.pleaseApprove', {
+            sections: missing.map((k) => t(SECTION_LABEL_KEYS[k])).join(', '),
+          }),
         });
         focusSections(missing);
         return;
       }
       if (err instanceof HttpError && err.status === 409) {
         // The business already exists; a fresh sign-in returns the full session.
-        toast.info('Your business is already set up', { description: 'Please sign in again.' });
+        toast.info(t('onboarding.alreadySetUp'), { description: t('onboarding.signInAgain') });
+        // The code can only be applied when the business is created, which has already happened.
+        if (userId) referralCodeStore.clear(userId);
         logout();
         router.replace('/login');
         return;
       }
       const message = getApiErrorMessage(err);
-      if (err instanceof HttpError && err.status === 400 && /categor/i.test(message)) {
+      if (err instanceof HttpError && err.status === 400 && /referral/i.test(getApiErrorEnglish(err))) {
+        setCategoryPickerOpen(false);
+        showReferralError(message);
+        return;
+      }
+      if (err instanceof HttpError && err.status === 400 && /categor/i.test(getApiErrorEnglish(err))) {
         setCategoryPickerOpen(true);
         return;
       }
-      if (err instanceof HttpError && err.status === 400 && /\bpin\b/i.test(message)) {
-        toast.error('Set your security PIN first');
+      if (err instanceof HttpError && err.status === 400 && /\bpin\b/i.test(getApiErrorEnglish(err))) {
+        toast.error(t('onboarding.pinFirst'));
         router.replace('/signup');
         return;
       }
@@ -268,7 +266,7 @@ const OnboardingWorkspace = () => {
           <div className='space-y-3 text-center'>
             <p className='text-sm text-muted-foreground'>{getApiErrorMessage(sessionQuery.error)}</p>
             <Button variant='outline' onClick={() => void sessionQuery.refetch()}>
-              Try again
+              {t('onboarding.tryAgain')}
             </Button>
           </div>
         ) : (
@@ -278,20 +276,17 @@ const OnboardingWorkspace = () => {
     );
   }
 
-  const status = statusQuery.data;
-  const showRegistration =
-    session?.startingPoint === 'existing_business' &&
-    !!status &&
-    REGISTRY_COUNTRIES.includes(status.country);
-  const profilePanel = (
+  const profilePanel = (breakpoint: 'desktop' | 'mobile') => (
     <div className='space-y-4'>
-      {showRegistration && (
-        <RegistrationCard
-          country={status.country}
-          registration={status.businessRegistration}
-          onAction={chat.sendAction}
-        />
-      )}
+      <ReferralCodeField
+        id={`referral-code-${breakpoint}`}
+        value={referralCode}
+        onChange={changeReferralCode}
+        checkedCode={checkedReferralCode}
+        onCommit={(code) => setCheckedReferralCode(normalizeReferralCode(code))}
+        submitError={referralError}
+        disabled={approveMutation.isPending}
+      />
       <ProfilePanel
         profile={profile}
         highlighted={highlighted}
@@ -340,10 +335,12 @@ const OnboardingWorkspace = () => {
         <Image src={servixLogo} alt='Servix OS' width={32} height={32} className='h-8 w-8' />
         <div className='min-w-0 flex-1'>
           <p className='truncate font-display text-sm font-semibold sm:text-base'>
-            AI Business Setup
+            {t('onboarding.title')}
           </p>
           <p className='truncate text-xs text-muted-foreground'>
-            {session?.startingPoint ? JOURNEY_LABELS[session.startingPoint] : 'Step 2 of 3'}
+            {session?.startingPoint
+              ? t(JOURNEY_LABELS[session.startingPoint])
+              : t('onboarding.stepOf')}
           </p>
         </div>
 
@@ -364,7 +361,7 @@ const OnboardingWorkspace = () => {
                     )}
                   >
                     {status === 'approved' && <Check className='h-3 w-3' />}
-                    {SECTION_LABELS[key]}
+                    {t(SECTION_LABEL_KEYS[key])}
                   </span>
                   {i < journey.length - 1 && <span className='h-px w-2 bg-border' />}
                 </li>
@@ -373,24 +370,22 @@ const OnboardingWorkspace = () => {
           </ol>
         )}
 
-        <RegistrationBadge registration={statusQuery.data?.businessRegistration ?? null} />
-
         <Button
           onClick={() => void handleLaunch()}
           disabled={approveMutation.isPending}
           className={cn('shrink-0', canLaunch && 'gradient-bg text-primary-foreground')}
           variant={canLaunch ? 'default' : 'outline'}
-          title={canLaunch ? undefined : 'Approve your concept, brand and services first'}
+          title={canLaunch ? undefined : t('onboarding.approveFirst')}
         >
           {approveMutation.isPending ? (
             <Loader2 className='h-4 w-4 animate-spin' />
           ) : (
             <Rocket className='h-4 w-4' />
           )}
-          <span className='hidden sm:inline'>Launch my business</span>
-          <span className='sm:hidden'>Launch</span>
+          <span className='hidden sm:inline'>{t('onboarding.launch')}</span>
+          <span className='sm:hidden'>{t('onboarding.launchShort')}</span>
         </Button>
-        <Button variant='ghost' size='icon' onClick={logout} aria-label='Sign out'>
+        <Button variant='ghost' size='icon' onClick={logout} aria-label={t('onboarding.signOut')}>
           <LogOut className='h-4 w-4' />
         </Button>
       </header>
@@ -398,10 +393,10 @@ const OnboardingWorkspace = () => {
       {/* Mobile tabs */}
       <div className='flex gap-1 border-b border-border bg-muted/40 p-1 lg:hidden'>
         <button type='button' className={tabButton(mobileTab === 'chat')} onClick={() => setMobileTab('chat')}>
-          <MessageSquare className='h-3.5 w-3.5' /> Chat
+          <MessageSquare className='h-3.5 w-3.5' /> {t('onboarding.tabChat')}
         </button>
         <button type='button' className={tabButton(mobileTab === 'profile')} onClick={() => setMobileTab('profile')}>
-          <LayoutList className='h-3.5 w-3.5' /> Profile
+          <LayoutList className='h-3.5 w-3.5' /> {t('onboarding.tabProfile')}
           {missingRequired.length > 0 && (
             <span className='rounded-full bg-amber-500/20 px-1.5 text-[10px] text-amber-500'>
               {missingRequired.length}
@@ -409,14 +404,14 @@ const OnboardingWorkspace = () => {
           )}
         </button>
         <button type='button' className={tabButton(mobileTab === 'website')} onClick={() => setMobileTab('website')}>
-          <Globe className='h-3.5 w-3.5' /> Website
+          <Globe className='h-3.5 w-3.5' /> {t('onboarding.tabWebsite')}
         </button>
       </div>
 
       <div className='grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]'>
         <section
           className={cn(
-            'min-h-0 border-border lg:flex lg:flex-col lg:border-r',
+            'min-h-0 border-border lg:flex lg:flex-col lg:border-e',
             mobileTab === 'chat' ? 'flex flex-col' : 'hidden'
           )}
         >
@@ -428,41 +423,41 @@ const OnboardingWorkspace = () => {
         >
           <div className='hidden gap-1 border-b border-border bg-muted/40 p-1 lg:flex'>
             <button type='button' className={tabButton(sideTab === 'profile')} onClick={() => setSideTab('profile')}>
-              <LayoutList className='h-3.5 w-3.5' /> Business profile
+              <LayoutList className='h-3.5 w-3.5' /> {t('onboarding.businessProfile')}
               {missingRequired.length > 0 && (
                 <span className='rounded-full bg-amber-500/20 px-1.5 text-[10px] text-amber-500'>
-                  {missingRequired.length} to approve
+                  {t('onboarding.toApprove', { count: missingRequired.length })}
                 </span>
               )}
             </button>
             <button type='button' className={tabButton(sideTab === 'website')} onClick={() => setSideTab('website')}>
-              <Globe className='h-3.5 w-3.5' /> Website preview
+              <Globe className='h-3.5 w-3.5' /> {t('onboarding.websitePreview')}
             </button>
           </div>
           <div className='min-h-0 flex-1 overflow-y-auto p-4'>
             {/* Desktop follows sideTab, mobile follows mobileTab. */}
-            <div className='hidden lg:block'>{sideTab === 'profile' ? profilePanel : websitePanel}</div>
-            <div className='lg:hidden'>{mobileTab === 'website' ? websitePanel : profilePanel}</div>
+            <div className='hidden lg:block'>{sideTab === 'profile' ? profilePanel('desktop') : websitePanel}</div>
+            <div className='lg:hidden'>{mobileTab === 'website' ? websitePanel : profilePanel('mobile')}</div>
           </div>
         </section>
       </div>
 
       <Dialog open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
         <DialogContent className='sm:max-w-md'>
-          <DialogTitle>Pick your business category</DialogTitle>
+          <DialogTitle>{t('onboarding.pickCategory')}</DialogTitle>
           <DialogDescription>
-            We couldn&apos;t match your business to a category automatically.
+            {t('onboarding.pickCategoryBody')}
           </DialogDescription>
           <div className='space-y-2'>
-            <Label htmlFor='business-category'>Category</Label>
+            <Label htmlFor='business-category'>{t('onboarding.category')}</Label>
             <Select value={category} onValueChange={setCategory}>
               <SelectTrigger id='business-category'>
-                <SelectValue placeholder='Select a category' />
+                <SelectValue placeholder={t('onboarding.selectCategory')} />
               </SelectTrigger>
               <SelectContent>
                 {categories.map((c) => (
                   <SelectItem key={c._id} value={c._id}>
-                    {c.name}
+                    {c.slug === 'other' ? t('onboarding.categoryOther') : c.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -474,7 +469,7 @@ const OnboardingWorkspace = () => {
             className='gradient-bg text-primary-foreground'
           >
             {approveMutation.isPending && <Loader2 className='h-4 w-4 animate-spin' />}
-            Launch my business
+            {t('onboarding.launch')}
           </Button>
         </DialogContent>
       </Dialog>

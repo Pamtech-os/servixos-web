@@ -1,20 +1,45 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, CalendarDays, FileSignature, PartyPopper, Sparkles, Volume2, X } from 'lucide-react';
+import {
+  Battery,
+  Bell,
+  CalendarDays,
+  CreditCard,
+  FileSignature,
+  Gauge,
+  LifeBuoy,
+  MessageSquare,
+  PartyPopper,
+  ShieldAlert,
+  Sparkles,
+  Star,
+  Video,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNotificationsSocket } from '@/hooks/use-notifications-socket';
 import { useMarkNotificationRead } from '@/hooks/mutations/use-notifications';
 import { playNotificationSound, unlockAudio } from '@/lib/notification-sound';
 import { getNotificationTarget } from '@/lib/notification-target';
-import type { NotificationView } from '@/lib/api-client';
+import type { NotificationView, TeamMessage } from '@/lib/api-client';
+import { isChatOpen } from '@/lib/active-chat';
+import { showBrowserNotification } from '@/lib/browser-notifications';
+import { useAuth } from '@/contexts/AuthContext';
+import { useT } from '@/i18n/I18nProvider';
 import { cn } from '@/lib/utils';
 
 const MAX_VISIBLE = 3;
 const BOOKING_TIMEOUT_MS = 20_000;
 const GENERIC_TIMEOUT_MS = 8_000;
+// Team chat pop-ups are built here, not stored: their ids never reach the API.
+const TEAM_MESSAGE_TYPE = 'team_message';
+const TEAM_CHAT_PATH = '/teams?tab=communications';
+const isTeamMessage = (notification: NotificationView) =>
+  (notification.type as string) === TEAM_MESSAGE_TYPE;
 
 const CONFETTI_COLORS = ['#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
 // Fixed spread so every burst looks the same and renders are pure.
@@ -40,7 +65,7 @@ const bookingDateFormatter = new Intl.DateTimeFormat(undefined, {
 });
 
 const ConfettiBurst = () => (
-  <div className='pointer-events-none absolute left-10 top-10' aria-hidden='true'>
+  <div className='pointer-events-none absolute start-10 top-10' aria-hidden='true'>
     {CONFETTI.map((p) => (
       <motion.span
         key={p.id}
@@ -105,7 +130,7 @@ const BookingPopup = ({ notification, onView, onClose }: PopupProps) => {
             type='button'
             onClick={() => onClose(notification.id)}
             aria-label='Close'
-            className='absolute right-2 top-2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+            className='absolute end-2 top-2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
           >
             <X size={14} />
           </button>
@@ -130,7 +155,7 @@ const BookingPopup = ({ notification, onView, onClose }: PopupProps) => {
               </motion.div>
             </div>
 
-            <div className='min-w-0 flex-1 pr-5'>
+            <div className='min-w-0 flex-1 pe-5'>
               <p className='flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-primary'>
                 <Sparkles size={12} /> From your website
               </p>
@@ -171,7 +196,7 @@ const BookingPopup = ({ notification, onView, onClose }: PopupProps) => {
 
           {/* Time left before it closes on its own. */}
           <div
-            className='absolute bottom-0 left-0 h-0.5 w-full origin-left animate-shrink-x bg-gradient-to-r from-primary to-secondary'
+            className='absolute bottom-0 start-0 h-0.5 w-full origin-left animate-shrink-x bg-gradient-to-r from-primary to-secondary'
             style={{
               animationDuration: `${BOOKING_TIMEOUT_MS}ms`,
               animationPlayState: paused ? 'paused' : 'running',
@@ -186,7 +211,40 @@ const BookingPopup = ({ notification, onView, onClose }: PopupProps) => {
 const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
   const { setPaused } = useAutoClose(notification.id, GENERIC_TIMEOUT_MS, onClose);
   const target = getNotificationTarget(notification);
-  const Icon = notification.type === 'contract_signed' ? FileSignature : Bell;
+  const isCall = notification.type === 'conference_call_started';
+  const isTicketResolved = notification.type === 'support_ticket_resolved';
+  const isPayment = notification.type === 'online_payment_received';
+  const isCreditsLow = notification.type === 'ai_credits_low';
+  const isCreditsOut = notification.type === 'ai_credits_exhausted';
+  const isReview = notification.type === 'review_received';
+  const isDisputed = notification.type === 'online_payment_disputed';
+  const isMessage = notification.type === 'client_message' || isTeamMessage(notification);
+  const t = useT();
+  const viewLabel = isTeamMessage(notification)
+    ? t('notifications.openTeamChat')
+    : notification.type === 'client_message'
+      ? t('notifications.reply')
+      : target?.label;
+  const Icon = isMessage
+    ? MessageSquare
+    :
+    notification.type === 'contract_signed'
+      ? FileSignature
+      : isCall
+        ? Video
+        : isTicketResolved
+          ? LifeBuoy
+          : isPayment
+            ? CreditCard
+            : isCreditsLow
+              ? Gauge
+              : isCreditsOut
+                ? Battery
+                : isReview
+                  ? Star
+                  : isDisputed
+                    ? ShieldAlert
+                    : Bell;
 
   return (
     <div
@@ -197,23 +255,38 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
       <span
         className={cn(
           'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
-          notification.type === 'contract_signed'
+          notification.type === 'contract_signed' || isCall || isTicketResolved || isPayment
             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-            : 'bg-primary/10 text-primary'
+            : isCreditsLow || isReview
+              ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+              : isCreditsOut || isDisputed
+                ? 'bg-destructive/10 text-destructive'
+                : 'bg-primary/10 text-primary'
         )}
       >
         <Icon size={16} />
       </span>
-      <div className='min-w-0 flex-1 pr-5'>
+      <div className='min-w-0 flex-1 pe-5'>
         <p className='text-sm font-semibold'>{notification.title}</p>
-        <p className='text-sm text-muted-foreground'>{notification.body}</p>
-        {target && (
+        <p className={cn('text-sm text-muted-foreground', isMessage && 'line-clamp-3 break-words')}>
+          {notification.body}
+        </p>
+        {target && isCall && (
+          <Button
+            size='sm'
+            className='mt-2 h-8 gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700'
+            onClick={() => onView(notification)}
+          >
+            <Video size={14} /> {target.label}
+          </Button>
+        )}
+        {(target || isTeamMessage(notification)) && !isCall && (
           <button
             type='button'
             onClick={() => onView(notification)}
             className='mt-1 text-xs font-medium text-primary hover:underline'
           >
-            {target.label}
+            {viewLabel}
           </button>
         )}
       </div>
@@ -221,7 +294,7 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
         type='button'
         onClick={() => onClose(notification.id)}
         aria-label='Close'
-        className='absolute right-2 top-2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground'
+        className='absolute end-2 top-2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground'
       >
         <X size={14} />
       </button>
@@ -235,6 +308,9 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
  */
 const NotificationPopups = () => {
   const router = useRouter();
+  const pathname = usePathname();
+  const { auth } = useAuth();
+  const t = useT();
   const markRead = useMarkNotificationRead();
   const [popups, setPopups] = useState<NotificationView[]>([]);
 
@@ -254,13 +330,58 @@ const NotificationPopups = () => {
     };
   }, []);
 
-  useNotificationsSocket((notification) => {
+  const pop = (notification: NotificationView) => {
     setPopups((prev) => [notification, ...prev].slice(0, MAX_VISIBLE));
     // The pop-up shows whatever happens to the sound.
     void playNotificationSound(notification.type).then((result) => {
       if (result === 'blocked') setSilenced((prev) => new Set(prev).add(notification.id));
     });
-  });
+  };
+
+  // Read when the message arrives: switching Teams tabs rewrites the URL without a render here.
+  const isOnTeamChat = () =>
+    pathname === '/teams' &&
+    new URLSearchParams(window.location.search).get('tab') === 'communications';
+
+  useNotificationsSocket(
+    (notification) => {
+      if (notification.type === 'client_message') {
+        // Reading that chat right now: the message is on screen, so the bell entry is done.
+        if (isChatOpen(notification.data.clientId)) {
+          markRead.mutate(notification.id);
+          return;
+        }
+        showBrowserNotification({
+          title: notification.title,
+          body: notification.body,
+          tag: `client-message:${notification.data.clientId ?? ''}`,
+          onClick: () => view(notification),
+        });
+      }
+      pop(notification);
+    },
+    (message: TeamMessage) => {
+      if (message.senderId === auth.user?.id) return;
+      const onTeamChat = isOnTeamChat();
+      if (onTeamChat && document.visibilityState === 'visible') return;
+      const notification = {
+        id: `team:${message.id}`,
+        type: TEAM_MESSAGE_TYPE,
+        title: t('notifications.teamMessageFrom', { name: message.senderName }),
+        body: message.content,
+        data: {},
+        readAt: null,
+        createdAt: message.createdAt,
+      } as unknown as NotificationView;
+      showBrowserNotification({
+        title: notification.title,
+        body: notification.body,
+        tag: 'team-chat',
+        onClick: () => router.push(TEAM_CHAT_PATH),
+      });
+      if (!onTeamChat) pop(notification);
+    }
+  );
 
   const unsilence = (id: string) =>
     setSilenced((prev) => {
@@ -286,15 +407,19 @@ const NotificationPopups = () => {
     });
   }, []);
 
-  const view = (notification: NotificationView) => {
+  function view(notification: NotificationView) {
     close(notification.id);
+    if (isTeamMessage(notification)) {
+      router.push(TEAM_CHAT_PATH);
+      return;
+    }
     markRead.mutate(notification.id);
     getNotificationTarget(notification)?.open(router);
-  };
+  }
 
   return (
     <div
-      className='pointer-events-none fixed inset-x-4 top-4 z-[100] flex flex-col items-end gap-3 sm:inset-x-auto sm:right-6 sm:top-20 sm:w-[380px]'
+      className='pointer-events-none fixed inset-x-4 top-4 z-[100] flex flex-col items-end gap-3 sm:inset-x-auto sm:end-6 sm:top-20 sm:w-[380px]'
       aria-live='assertive'
     >
       <AnimatePresence initial={false}>

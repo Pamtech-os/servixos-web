@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Clock,
@@ -46,12 +46,29 @@ import { format } from 'date-fns';
 import { DateValuePicker } from '@/components/ui/date-picker';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { PriceInput } from '@/components/ui/price-input';
-import { useInvoices } from '@/hooks/queries/use-invoices';
+import ChargesFields, { UpfrontSlider } from '@/components/charges/ChargesFields';
+import { useInvoices, useInvoiceSetup } from '@/hooks/queries/use-invoices';
 import { useClients } from '@/hooks/queries/use-clients';
+import { OPEN_INVOICE_EVENT } from '@/lib/open-invoice';
 import { useCreateInvoice, useDeleteInvoice, useSendInvoice, useGetInvoicePdf } from '@/hooks/mutations/use-invoices';
-import { getApiErrorMessage, HttpError } from '@/common/network/http-client';
-import type { Invoice, InvoiceClient, InvoiceLineItem, InvoiceStatus } from '@/lib/api-client';
+import { getApiErrorMessage, HttpError, isPlanLimitReached } from '@/common/network/http-client';
+import {
+  isBalanceDueAfterWork,
+  type Invoice,
+  type InvoiceClient,
+  type InvoiceLineItem,
+  type InvoiceStatus,
+} from '@/lib/api-client';
+import {
+  initialChargesForm,
+  toChargesInput,
+  validateCharges,
+  type ChargesFormState,
+} from '@/lib/charges';
 import { useMoney } from '@/hooks/use-money';
+import { useT } from '@/i18n/I18nProvider';
+import { useAccess } from '@/hooks/permissions/use-access';
+import { useStatusLabel } from '@/i18n/status';
 
 function getClientName(clientId: Invoice['clientId']): string {
   if (typeof clientId === 'object' && clientId !== null) return (clientId as InvoiceClient).name;
@@ -79,12 +96,33 @@ const statusColor = (s: InvoiceStatus) => {
 
 const Invoices = () => {
   const money = useMoney();
-  const [search, setSearch] = useState('');
+  const t = useT();
+  const { canDeleteInvoices } = useAccess();
+  const statusLabel = useStatusLabel();
+  // Deep link /invoices?invoice=<number> (from a payment notification) finds that invoice.
+  const [search, setSearch] = useState(() =>
+    typeof window === 'undefined'
+      ? ''
+      : new URLSearchParams(window.location.search).get('invoice') ?? ''
+  );
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all');
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null);
   const [sendTarget, setSendTarget] = useState<Invoice | null>(null);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('invoice')) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    const onOpen = (e: Event) => {
+      setSearch((e as CustomEvent<string>).detail);
+      setStatusFilter('all');
+      setPage(1);
+    };
+    window.addEventListener(OPEN_INVOICE_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_INVOICE_EVENT, onOpen);
+  }, []);
 
   const query = {
     search: search || undefined,
@@ -110,12 +148,17 @@ const Invoices = () => {
   const [selectedClientId, setSelectedClientId] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState('');
-  const [taxRate, setTaxRate] = useState(0);
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([emptyLineItem()]);
+  const setupQuery = useInvoiceSetup({ enabled: createOpen });
+  const setup = setupQuery.data;
+  const [charges, setCharges] = useState<ChargesFormState | null>(null);
+  const [minUpfront, setMinUpfront] = useState<number | null>(null);
+  const chargesForm = charges ?? initialChargesForm(undefined, setup);
+  const upfrontPercent =
+    minUpfront ??
+    (setup ? Math.max(setup.minUpfrontFloorPercent, setup.defaults.minUpfrontPercent) : 50);
 
   const subtotal = lineItems.reduce((s, li) => s + li.quantity * li.unitPrice, 0);
-  const taxAmount = subtotal * (taxRate / 100);
-  const total = subtotal + taxAmount;
 
   const updateLineItem = (idx: number, field: keyof InvoiceLineItem, value: string | number) => {
     setLineItems((prev) => prev.map((li, i) => (i === idx ? { ...li, [field]: value } : li)));
@@ -125,17 +168,24 @@ const Invoices = () => {
     setSelectedClientId('');
     setInvoiceDate(new Date().toISOString().split('T')[0]);
     setDueDate('');
-    setTaxRate(0);
     setLineItems([emptyLineItem()]);
+    setCharges(null);
+    setMinUpfront(null);
   };
 
   const handleCreate = () => {
     if (!selectedClientId) {
-      toast.error('Validation Error', { description: 'Please select a client.' });
+      toast.error(t('invoices.validation'), { description: t('invoices.selectClientError') });
       return;
     }
     if (lineItems.some((li) => !li.description || li.quantity < 1 || li.unitPrice < 0)) {
-      toast.error('Validation Error', { description: 'Please fill in all line items correctly.' });
+      toast.error(t('invoices.validation'), { description: t('invoices.lineItemsError') });
+      return;
+    }
+    if (!setup) return;
+    const problem = validateCharges(subtotal, chargesForm, setup);
+    if (problem) {
+      toast.error(t('invoices.validation'), { description: t(problem) });
       return;
     }
 
@@ -145,16 +195,20 @@ const Invoices = () => {
         invoiceDate,
         dueDate: dueDate || undefined,
         lineItems,
-        taxRate: taxRate || undefined,
+        ...toChargesInput(chargesForm, setup.customTaxCode),
+        minUpfrontPercent: upfrontPercent,
       },
       {
         onSuccess: (inv) => {
-          toast.success('Invoice created', { description: `${inv.invoiceNumber} has been created.` });
+          toast.success(t('invoices.created'), {
+            description: t('invoices.createdDescription', { number: inv.invoiceNumber }),
+          });
           setCreateOpen(false);
           resetForm();
         },
         onError: (err) => {
-          toast.error('Failed to create invoice', { description: getApiErrorMessage(err) });
+          if (isPlanLimitReached(err)) return;
+          toast.error(t('invoices.createFailed'), { description: getApiErrorMessage(err) });
         },
       },
     );
@@ -164,16 +218,21 @@ const Invoices = () => {
     if (!deleteTarget) return;
     deleteInvoice.mutate(deleteTarget._id, {
       onSuccess: ({ deletedPayments }) => {
-        toast.success('Invoice deleted', {
+        toast.success(t('invoices.deleted'), {
           description:
             deletedPayments > 0
-              ? `${deleteTarget.invoiceNumber} and ${deletedPayments} recorded payment${deletedPayments === 1 ? '' : 's'} have been removed.`
-              : `${deleteTarget.invoiceNumber} has been removed.`,
+              ? t(
+                  deletedPayments === 1
+                    ? 'invoices.removedWithPaymentsOne'
+                    : 'invoices.removedWithPaymentsOther',
+                  { number: deleteTarget.invoiceNumber, count: deletedPayments }
+                )
+              : t('invoices.removed', { number: deleteTarget.invoiceNumber }),
         });
         setDeleteTarget(null);
       },
       onError: (err) => {
-        toast.error('Failed to delete invoice', { description: getApiErrorMessage(err) });
+        toast.error(t('invoices.deleteFailed'), { description: getApiErrorMessage(err) });
         setDeleteTarget(null);
       },
     });
@@ -183,18 +242,18 @@ const Invoices = () => {
     if (!sendTarget) return;
     sendInvoice.mutate(sendTarget._id, {
       onSuccess: () => {
-        toast.success('Invoice on its way', {
-          description: `${sendTarget.invoiceNumber} is being emailed to the client.`,
+        toast.success(t('invoices.onItsWay'), {
+          description: t('invoices.onItsWayDescription', { number: sendTarget.invoiceNumber }),
         });
         setSendTarget(null);
       },
       onError: (err) => {
         if (err instanceof HttpError && err.status === 403) {
-          toast.error('You don’t have permission to send invoices', {
-            description: 'Ask the business owner to do this.',
+          toast.error(t('invoices.noPermission'), {
+            description: t('invoices.askOwner'),
           });
         } else {
-          toast.error('Failed to send invoice', { description: getApiErrorMessage(err) });
+          toast.error(t('invoices.sendFailed'), { description: getApiErrorMessage(err) });
         }
         setSendTarget(null);
       },
@@ -207,7 +266,7 @@ const Invoices = () => {
         window.open(pdfUrl, '_blank');
       },
       onError: (err) => {
-        toast.error('Failed to get PDF', { description: getApiErrorMessage(err) });
+        toast.error(t('invoices.pdfFailed'), { description: getApiErrorMessage(err) });
       },
     });
   };
@@ -216,8 +275,8 @@ const Invoices = () => {
     <div className='space-y-6'>
       <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
         <div>
-          <h1 className='text-2xl font-bold tracking-tight'>Invoices</h1>
-          <p className='text-sm text-muted-foreground'>Manage and track all invoices</p>
+          <h1 className='text-2xl font-bold tracking-tight'>{t('invoices.title')}</h1>
+          <p className='text-sm text-muted-foreground'>{t('invoices.subtitle')}</p>
         </div>
         {/* <Button onClick={() => setCreateOpen(true)} className='gap-2'>
           <Plus size={16} /> New Invoice
@@ -236,13 +295,13 @@ const Invoices = () => {
           <>
             {[
               {
-                label: 'Total Collected',
+                label: t('invoices.totalCollected'),
                 value: statistics?.totalCollected ?? 0,
                 icon: CheckCircle2,
                 color: 'text-green-500',
               },
               {
-                label: 'Outstanding',
+                label: t('invoices.outstanding'),
                 value: statistics?.outstanding ?? 0,
                 icon: Clock,
                 color: 'text-yellow-500',
@@ -276,15 +335,15 @@ const Invoices = () => {
       {/* Filters */}
       <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
         <div className='relative max-w-sm flex-1'>
-          <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+          <Search className='absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
           <Input
-            placeholder='Search invoices...'
+            placeholder={t('invoices.search')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className='pl-9'
+            className='ps-9'
           />
         </div>
         <Select
@@ -295,13 +354,13 @@ const Invoices = () => {
           }}
         >
           <SelectTrigger className='w-36'>
-            <SelectValue placeholder='Status' />
+            <SelectValue placeholder={t('invoices.status')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value='all'>All statuses</SelectItem>
-            <SelectItem value='pending'>Pending</SelectItem>
-            <SelectItem value='partial'>Partial</SelectItem>
-            <SelectItem value='paid'>Paid</SelectItem>
+            <SelectItem value='all'>{t('invoices.allStatuses')}</SelectItem>
+            <SelectItem value='pending'>{t('status.pending')}</SelectItem>
+            <SelectItem value='partial'>{t('status.partial')}</SelectItem>
+            <SelectItem value='paid'>{t('status.paid')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -318,14 +377,14 @@ const Invoices = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Invoice #</TableHead>
-                <TableHead>Client</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Paid</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Due</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className='text-right'>Actions</TableHead>
+                <TableHead>{t('invoices.colNumber')}</TableHead>
+                <TableHead>{t('invoices.colClient')}</TableHead>
+                <TableHead>{t('invoices.colAmount')}</TableHead>
+                <TableHead>{t('invoices.colPaid')}</TableHead>
+                <TableHead>{t('invoices.colDate')}</TableHead>
+                <TableHead>{t('invoices.colDue')}</TableHead>
+                <TableHead>{t('invoices.colStatus')}</TableHead>
+                <TableHead className='text-end'>{t('invoices.colActions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -333,7 +392,7 @@ const Invoices = () => {
                 <TableRow>
                   <TableCell colSpan={8} className='py-10 text-center text-muted-foreground'>
                     <FileText className='mx-auto mb-2 h-8 w-8 opacity-40' />
-                    No invoices found.
+                    {t('invoices.none')}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -353,20 +412,28 @@ const Invoices = () => {
                         {format(new Date(inv.invoiceDate), 'MMM d, yyyy')}
                       </TableCell>
                       <TableCell>
-                        {inv.dueDate ? format(new Date(inv.dueDate), 'MMM d, yyyy') : '—'}
+                        {inv.dueDate ? (
+                          format(new Date(inv.dueDate), 'MMM d, yyyy')
+                        ) : isBalanceDueAfterWork(inv) ? (
+                          <span className='text-xs text-muted-foreground'>
+                            {t('invoices.balanceAfterWork')}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
                       </TableCell>
                       <TableCell>
                         <Badge variant='outline' className={statusColor(inv.status)}>
-                          {inv.status.charAt(0).toUpperCase() + inv.status.slice(1)}
+                          {statusLabel(inv.status)}
                         </Badge>
                       </TableCell>
-                      <TableCell className='text-right'>
+                      <TableCell className='text-end'>
                         <div className='flex items-center justify-end gap-1'>
                           <Button
                             variant='ghost'
                             size='icon'
                             onClick={() => handleDownloadPdf(inv)}
-                            title='Download PDF'
+                            title={t('invoices.downloadPdf')}
                           >
                             <FileText size={15} />
                           </Button>
@@ -375,18 +442,18 @@ const Invoices = () => {
                               variant='ghost'
                               size='icon'
                               onClick={() => setSendTarget(inv)}
-                              title='Send to client'
+                              title={t('invoices.sendToClient')}
                             >
                               <Send size={15} />
                             </Button>
                           )}
-                          {inv.status === 'pending' && (
+                          {inv.status === 'pending' && canDeleteInvoices && (
                             <Button
                               variant='ghost'
                               size='icon'
                               onClick={() => setDeleteTarget(inv)}
                               className='text-destructive hover:text-destructive'
-                              title='Delete'
+                              title={t('actions.delete')}
                             >
                               <Trash2 size={15} />
                             </Button>
@@ -412,11 +479,11 @@ const Invoices = () => {
 
       {/* Delete modal */}
       <ConfirmModal
-        open={!!deleteTarget}
+        open={canDeleteInvoices && !!deleteTarget}
         onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
-        title='Delete Invoice'
-        description={`Are you sure you want to delete ${deleteTarget?.invoiceNumber}? Any payments recorded against it will be deleted too, and the client's balance recalculated. This action cannot be undone.`}
-        confirmLabel='Delete'
+        title={t('invoices.deleteTitle')}
+        description={t('invoices.deleteConfirm', { number: deleteTarget?.invoiceNumber ?? '' })}
+        confirmLabel={t('actions.delete')}
         onConfirm={handleDelete}
         variant='destructive'
       />
@@ -425,9 +492,9 @@ const Invoices = () => {
       <ConfirmModal
         open={!!sendTarget}
         onOpenChange={(open) => { if (!open) setSendTarget(null); }}
-        title='Send Invoice'
-        description={`Send ${sendTarget?.invoiceNumber} to the client via email?`}
-        confirmLabel='Send'
+        title={t('invoices.sendTitle')}
+        description={t('invoices.sendConfirm', { number: sendTarget?.invoiceNumber ?? '' })}
+        confirmLabel={t('invoices.send')}
         onConfirm={handleSend}
       />
 
@@ -441,20 +508,20 @@ const Invoices = () => {
       >
         <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-2xl'>
           <DialogHeader>
-            <DialogTitle>Create New Invoice</DialogTitle>
+            <DialogTitle>{t('invoices.createTitle')}</DialogTitle>
           </DialogHeader>
 
           <div className='space-y-6 py-2'>
             {/* Client */}
             <div>
               <h3 className='mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground'>
-                Invoice Info
+                {t('invoices.info')}
               </h3>
               <div className='space-y-1.5'>
-                <Label>Select Client</Label>
+                <Label>{t('invoices.selectClient')}</Label>
                 <Select value={selectedClientId} onValueChange={setSelectedClientId}>
                   <SelectTrigger>
-                    <SelectValue placeholder='Choose a client' />
+                    <SelectValue placeholder={t('invoices.chooseClient')} />
                   </SelectTrigger>
                   <SelectContent>
                     {clientList.map((c) => (
@@ -472,11 +539,11 @@ const Invoices = () => {
             {/* Dates */}
             <div>
               <h3 className='mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground'>
-                Dates
+                {t('invoices.dates')}
               </h3>
               <div className='grid gap-3 sm:grid-cols-2'>
                 <div className='space-y-1.5'>
-                  <Label>Invoice Date</Label>
+                  <Label>{t('invoices.invoiceDate')}</Label>
                   <DateValuePicker
                     value={invoiceDate}
                     onChange={(d) => d && setInvoiceDate(d)}
@@ -484,7 +551,10 @@ const Invoices = () => {
                   />
                 </div>
                 <div className='space-y-1.5'>
-                  <Label>Due Date <span className='text-muted-foreground'>(optional)</span></Label>
+                  <Label>
+                    {t('invoices.dueDate')}{' '}
+                    <span className='text-muted-foreground'>{t('invoices.optional')}</span>
+                  </Label>
                   <DateValuePicker
                     value={dueDate}
                     onChange={setDueDate}
@@ -501,21 +571,21 @@ const Invoices = () => {
             {/* Line items */}
             <div>
               <h3 className='mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground'>
-                Items
+                {t('invoices.items')}
               </h3>
               <div className='space-y-3'>
                 {lineItems.map((li, idx) => (
                   <div key={idx} className='grid grid-cols-[1fr_80px_100px_40px] items-end gap-2'>
                     <div className='space-y-1.5'>
-                      {idx === 0 && <Label>Description</Label>}
+                      {idx === 0 && <Label>{t('invoices.description')}</Label>}
                       <Input
-                        placeholder='Service description'
+                        placeholder={t('invoices.descriptionPlaceholder')}
                         value={li.description}
                         onChange={(e) => updateLineItem(idx, 'description', e.target.value)}
                       />
                     </div>
                     <div className='space-y-1.5'>
-                      {idx === 0 && <Label>Qty</Label>}
+                      {idx === 0 && <Label>{t('invoices.qty')}</Label>}
                       <Input
                         type='number'
                         min={1}
@@ -524,7 +594,7 @@ const Invoices = () => {
                       />
                     </div>
                     <div className='space-y-1.5'>
-                      {idx === 0 && <Label>Unit Price</Label>}
+                      {idx === 0 && <Label>{t('invoices.unitPrice')}</Label>}
                       <PriceInput
                         value={li.unitPrice}
                         onChange={(val) => updateLineItem(idx, 'unitPrice', val)}
@@ -547,37 +617,36 @@ const Invoices = () => {
                   size='sm'
                   onClick={() => setLineItems((prev) => [...prev, emptyLineItem()])}
                 >
-                  <Plus size={14} className='mr-1' /> Add Item
+                  <Plus size={14} className='me-1' /> {t('invoices.addItem')}
                 </Button>
               </div>
             </div>
 
             <Separator />
 
-            {/* Totals */}
-            <div className='space-y-2'>
-              <div className='flex justify-between text-sm'>
-                <span className='text-muted-foreground'>Subtotal</span>
-                <span>{money.format(subtotal)}</span>
+            {/* Charges and totals */}
+            {setup ? (
+              <div className='space-y-5'>
+                <UpfrontSlider
+                  id='invoice-upfront'
+                  floor={setup.minUpfrontFloorPercent}
+                  value={upfrontPercent}
+                  onChange={setMinUpfront}
+                />
+                <ChargesFields
+                  setup={setup}
+                  currency={setup.currency}
+                  subtotal={subtotal}
+                  value={chargesForm}
+                  onChange={setCharges}
+                  minUpfrontPercent={upfrontPercent}
+                />
               </div>
-              <div className='flex items-center justify-between text-sm'>
-                <div className='flex items-center gap-2'>
-                  <span className='text-muted-foreground'>Tax (%)</span>
-                  <PriceInput
-                    value={taxRate}
-                    onChange={setTaxRate}
-                    placeholder='0'
-                    className='h-8 w-20'
-                  />
-                </div>
-                <span>{money.format(taxAmount)}</span>
-              </div>
-              <Separator />
-              <div className='flex justify-between text-base font-bold'>
-                <span>Total</span>
-                <span>{money.format(total)}</span>
-              </div>
-            </div>
+            ) : setupQuery.isError ? (
+              <p className='text-sm text-muted-foreground'>{t('charges.setupFailed')}</p>
+            ) : (
+              <Skeleton className='h-40 w-full' />
+            )}
           </div>
 
           <DialogFooter>
@@ -588,10 +657,10 @@ const Invoices = () => {
                 resetForm();
               }}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
-            <Button onClick={handleCreate} disabled={createInvoice.isPending}>
-              {createInvoice.isPending ? 'Creating...' : 'Create Invoice'}
+            <Button onClick={handleCreate} disabled={createInvoice.isPending || !setup}>
+              {createInvoice.isPending ? t('invoices.creating') : t('invoices.create')}
             </Button>
           </DialogFooter>
         </DialogContent>

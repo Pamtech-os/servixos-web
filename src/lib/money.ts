@@ -27,9 +27,11 @@ export function formatMoney(
   currency: string = DEFAULT_CURRENCY,
   { maximumFractionDigits, minimumFractionDigits, compact }: MoneyFormatOptions = {}
 ): string {
+  // narrowSymbol: each currency shows its local sign ("₦25,000", "€25", "£25"), not its code ("NGN 25,000").
   const options: Intl.NumberFormatOptions = compact
-    ? { notation: 'compact', maximumFractionDigits: maximumFractionDigits ?? 1 }
+    ? { currencyDisplay: 'narrowSymbol', notation: 'compact', maximumFractionDigits: maximumFractionDigits ?? 1 }
     : {
+        currencyDisplay: 'narrowSymbol',
         minimumFractionDigits: minimumFractionDigits ?? (Number.isInteger(amount) ? 0 : 2),
         maximumFractionDigits: maximumFractionDigits ?? (Number.isInteger(amount) ? 0 : 2),
       };
@@ -44,8 +46,18 @@ export function formatMoney(
   }
 }
 
+/** The currency's display symbol, e.g. "NGN" → "₦"; falls back to the code if unknown. */
+export function getCurrencySymbol(currency: string = DEFAULT_CURRENCY): string {
+  try {
+    const parts = getFormatter(currency, { currencyDisplay: 'narrowSymbol' }).formatToParts(0);
+    return parts.find((p) => p.type === 'currency')?.value ?? currency;
+  } catch {
+    return currency;
+  }
+}
+
 /** Decimal places of a currency's minor unit: 2 for USD/NGN, 3 for OMR, 0 for JPY. */
-function minorUnitDigits(currency: string): number {
+export function minorUnitDigits(currency: string): number {
   try {
     return getFormatter(currency.toUpperCase(), {}).resolvedOptions().maximumFractionDigits ?? 2;
   } catch {
@@ -59,4 +71,10 @@ function minorUnitDigits(currency: string): number {
  */
 export function fromMinorUnits(amount: number, currency: string = DEFAULT_CURRENCY): number {
   return amount / 10 ** minorUnitDigits(currency);
+}
+
+/** Formats a minor-unit amount; Stripe sends lowercase currency codes, so this uppercases them. */
+export function formatMinorUnits(amount: number, currency: string = DEFAULT_CURRENCY): string {
+  const code = currency.toUpperCase();
+  return formatMoney(fromMinorUnits(amount, code), code);
 }

@@ -1,6 +1,6 @@
-import { protectedGet, protectedRequest, publicGet } from './core';
+import { protectedGet, protectedRequest, protectedRequestWithMessage, publicGet } from './core';
 import type { PaginationMeta } from '@/lib/pagination';
-import type { BusinessRegistration } from './settings';
+import type { PlanLimitResource } from '@/common/network/http-client';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -31,6 +31,8 @@ export interface SubscriptionPlanLimits {
   maxEmployees: number;
   maxAiSuggestions: number;
   activityLogDays: number;
+  /** Included AI credits a month. Older API responses omit it. */
+  aiCreditsPerMonth?: number;
 }
 
 export interface SubscriptionPlan {
@@ -61,6 +63,9 @@ export interface BusinessSubscription {
   pendingAmountDue: number | null;
   pendingCurrency: string | null;
   pendingStripeInvoiceId: string | null;
+  /** Lower plan a downgrade will switch to at `scheduledChangeAt`. Null when nothing is scheduled. */
+  scheduledPlan?: string | null;
+  scheduledChangeAt?: string | null;
 }
 
 export interface BusinessProfile {
@@ -73,7 +78,6 @@ export interface BusinessProfile {
   timezone?: string;
   /** ISO 4217 code the business trades in (from its country), e.g. "NGN". */
   currency?: string;
-  registration?: BusinessRegistration | null;
   subscription: BusinessSubscription;
 }
 
@@ -117,6 +121,16 @@ export interface UpgradePlanInput {
   billingInterval: BillingInterval;
 }
 
+export interface DowngradePlanResult {
+  plan: string;
+  previousPlan: string;
+  billingInterval: BillingInterval;
+  /** True during a trial: the plan already changed. False: scheduled for `effectiveAt`. */
+  immediate: boolean;
+  effectiveAt: string;
+  lostFeatures: string[];
+}
+
 export interface CancelSubscriptionResult {
   cancelAt: string | null;
 }
@@ -138,6 +152,8 @@ export type SubscriptionTransactionType =
   | 'payment_succeeded'
   | 'payment_failed'
   | 'plan_upgraded'
+  | 'plan_downgraded'
+  | 'downgrade_reversed'
   | 'canceled'
   | 'cancellation_reversed'
   | 'account_locked'
@@ -157,6 +173,27 @@ export interface SubscriptionTransaction {
   createdAt: string;
 }
 
+export interface PlanResourceUsage {
+  resource: PlanLimitResource;
+  /** Null when the plan has no cap. */
+  limit: number | null;
+  used: number;
+  /** Null when the plan has no cap. */
+  remaining: number | null;
+  period: 'month' | 'total';
+  /** When a monthly count starts again (ISO, UTC); null for totals. */
+  resetsAt: string | null;
+  /** The cheapest plan with a higher cap; null when there is none. */
+  upgradePlan: string | null;
+}
+
+export interface PlanUsage {
+  plan: string;
+  periodStart: string;
+  periodEnd: string;
+  usage: Record<PlanLimitResource, PlanResourceUsage>;
+}
+
 // ─── API ──────────────────────────────────────────────────────────────────────
 
 export const subscription = {
@@ -164,6 +201,12 @@ export const subscription = {
 
   me: async (businessId: string): Promise<BusinessProfile> => {
     const envelope = await protectedGet<BusinessProfile>('/me', businessId);
+    return envelope.data;
+  },
+
+  /** Every cap, what is used and when it resets. Any team member can read it. */
+  usage: async (businessId: string): Promise<PlanUsage> => {
+    const envelope = await protectedGet<PlanUsage>('/subscription/usage', businessId);
     return envelope.data;
   },
 
@@ -187,6 +230,16 @@ export const subscription = {
 
   upgrade: (businessId: string, input: UpgradePlanInput): Promise<null> =>
     protectedRequest<null>('POST', '/subscription/upgrade', businessId, input),
+
+  /** Moves to a lower plan: at period end on a paid plan, immediately during a trial. */
+  downgrade: (businessId: string, plan: string) =>
+    protectedRequestWithMessage<DowngradePlanResult>('POST', '/subscription/downgrade', businessId, {
+      plan,
+    }),
+
+  /** Cancels a scheduled downgrade so the current plan renews at its own price. */
+  undoDowngrade: (businessId: string) =>
+    protectedRequestWithMessage<null>('POST', '/subscription/downgrade/undo', businessId),
 
   cancel: (businessId: string): Promise<CancelSubscriptionResult> =>
     protectedRequest<CancelSubscriptionResult>('POST', '/subscription/cancel', businessId),

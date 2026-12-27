@@ -5,6 +5,7 @@ import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { aiSuggestions, type Suggestion, type SuggestionDetail, type SuggestionsResult } from '@/lib/api-client';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
 import { AI_SUGGESTIONS_KEY } from '@/hooks/queries/use-ai-suggestions';
+import { JOB_WORKFLOW_KEY } from '@/hooks/queries/use-jobs';
 import { markSuggestionCompleted, patchSuggestion } from '@/hooks/mutations/use-ai-suggestions';
 
 const POLL_MS = 2_000;
@@ -48,6 +49,14 @@ export function useSuggestionExecution(suggestions: Suggestion[], callbacks: Exe
       // Each branch moves the card out of `executing`, so it is handled exactly once.
       if (data.status === 'completed') {
         markSuggestionCompleted(queryClient, businessId, suggestion, data.executedAt);
+        // A finished booking step (e.g. a drafted contract) creates the job's next card
+        if (suggestion.category === 'job_workflow') {
+          void queryClient.invalidateQueries({ queryKey: listKey });
+          const jobId = suggestion.references?.jobId;
+          if (jobId) {
+            void queryClient.invalidateQueries({ queryKey: [JOB_WORKFLOW_KEY, businessId, jobId] });
+          }
+        }
         callbacksRef.current.onCompleted(suggestion);
       } else if (data.status === 'failed') {
         queryClient.setQueryData<SuggestionsResult>(listKey, (prev) =>

@@ -1,5 +1,8 @@
 'use client';
 
+import { format } from 'date-fns';
+import { rich } from '@/i18n/rich';
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Clock, Zap } from 'lucide-react';
@@ -63,9 +66,10 @@ const TrialingBanner = ({
   hasPaymentMethod,
   onAddPaymentMethod,
 }: TrialingBannerProps) => {
+  const t = useT();
   const { d, h, m, s, diff } = useCountdown(trialEndsAt);
   const trialEndDate = useMemo(
-    () => new Date(trialEndsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+    () => format(new Date(trialEndsAt), 'd MMM'),
     [trialEndsAt]
   );
   const isUrgent = diff < 3 * 86_400_000; // < 3 days
@@ -129,13 +133,10 @@ const TrialingBanner = ({
                 <Sparkles className='h-4 w-4 shrink-0 text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]' />
               </motion.div>
               <p className='text-xs font-semibold text-white sm:text-sm'>
-                <span className='opacity-90'>Free trial active — </span>
-                <strong className='capitalize'>{planName}</strong>
-                <span className='opacity-90'>
-                  {hasPaymentMethod
-                    ? ` plan. Your card on file will be charged on ${trialEndDate} unless you cancel.`
-                    : ' plan. Add a card to keep access after trial ends.'}
-                </span>
+                {rich(t(hasPaymentMethod ? 'trialBanner.withCard' : 'trialBanner.noCard'), {
+                  plan: <strong className='capitalize'>{planName}</strong>,
+                  date: trialEndDate,
+                })}
               </p>
             </div>
 
@@ -144,13 +145,13 @@ const TrialingBanner = ({
               <div className='flex items-center gap-1.5 rounded-xl bg-black/20 px-3 py-1.5 backdrop-blur-sm'>
                 <Clock className='h-3 w-3 text-white/80' />
                 <div className='flex items-center gap-1'>
-                  <Digit value={d} label='d' />
+                  <Digit value={d} label={t('trialBanner.days')} />
                   <span className='mb-2 text-xs font-bold text-white/70'>:</span>
-                  <Digit value={h} label='h' />
+                  <Digit value={h} label={t('trialBanner.hours')} />
                   <span className='mb-2 text-xs font-bold text-white/70'>:</span>
-                  <Digit value={m} label='m' />
+                  <Digit value={m} label={t('trialBanner.minutes')} />
                   <span className='mb-2 text-xs font-bold text-white/70'>:</span>
-                  <Digit value={s} label='s' />
+                  <Digit value={s} label={t('trialBanner.seconds')} />
                 </div>
               </div>
 
@@ -162,7 +163,7 @@ const TrialingBanner = ({
                   variant='outline'
                 >
                   <Zap className='h-3 w-3' />
-                  <span className='hidden sm:inline'>Add Card</span>
+                  <span className='hidden sm:inline'>{t('trialBanner.addCard')}</span>
                 </Button>
               )}
             </div>

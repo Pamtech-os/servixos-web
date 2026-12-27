@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -33,6 +34,7 @@ const actionKey = (action: ChatAction) =>
  * cached session and preview so the profile panel and site preview re-render as the AI works.
  */
 export function useOnboardingChat() {
+  const t = useT();
   const queryClient = useQueryClient();
   const [streamingText, setStreamingText] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -107,7 +109,7 @@ export function useOnboardingChat() {
               queryClient.setQueryData<WebsitePreview>([ONBOARDING_PREVIEW_KEY], event.preview);
               break;
             case 'error':
-              setError(`${event.message} Your progress is saved — you can send that again.`);
+              setError(t('onboarding.progressSaved', { message: event.message }));
               break;
             case 'done':
               break;
@@ -117,7 +119,7 @@ export function useOnboardingChat() {
         if (!controller.signal.aborted) {
           setError(
             err instanceof HttpError && err.status === 409
-              ? 'A reply is still on its way. Wait for it to finish, then try again.'
+              ? t('onboarding.replyInProgress')
               : getApiErrorMessage(err)
           );
         }
@@ -127,7 +129,7 @@ export function useOnboardingChat() {
         setIsStreaming(false);
       }
     },
-    [appendMessage, updateSession, queryClient]
+    [appendMessage, updateSession, queryClient, t]
   );
 
   /** Sends queued actions one at a time, oldest first, until the queue is empty. */

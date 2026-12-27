@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import {
   AreaChart,
   Area,
@@ -18,6 +19,7 @@ interface TrafficDataPoint {
 }
 
 export default function TrafficChart({ data }: { data: TrafficDataPoint[] }) {
+  const t = useT();
   return (
     <ResponsiveContainer width='100%' height={340}>
       <AreaChart data={data}>
@@ -49,7 +51,7 @@ export default function TrafficChart({ data }: { data: TrafficDataPoint[] }) {
           stroke='hsl(217, 91%, 60%)'
           fill='url(#visitorsGrad)'
           strokeWidth={2}
-          name='Visitors'
+          name={t('analytics.chartVisitors')}
         />
         <Area
           type='monotone'
@@ -57,7 +59,7 @@ export default function TrafficChart({ data }: { data: TrafficDataPoint[] }) {
           stroke='hsl(270, 70%, 60%)'
           fill='url(#pageViewsGrad)'
           strokeWidth={2}
-          name='Page Views'
+          name={t('analytics.pageViews')}
         />
       </AreaChart>
     </ResponsiveContainer>

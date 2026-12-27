@@ -77,6 +77,11 @@ export interface Suggestion {
   failure: SuggestionFailure | null;
   /** Depends on the viewer, not the business; null means no "Why this matters" section. */
   education: SuggestionEducation | null;
+  /**
+   * The step that first bills the job (drafting its contract, or its invoice without one):
+   * ask for the price and charges before it. False once a contract fixed them.
+   */
+  chargesFirst?: boolean;
 }
 
 export type OutcomeStatus = 'pending' | 'achieved' | 'partial' | 'not_achieved' | 'not_applicable';

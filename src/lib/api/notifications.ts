@@ -4,7 +4,20 @@ import { protectedGet, protectedRequest } from './core';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 /** Unknown future types render as a generic notification (title and body only). */
-export type NotificationType = 'new_booking' | 'contract_signed' | (string & {});
+export type NotificationType =
+  | 'new_booking'
+  | 'contract_signed'
+  | 'conference_call_started'
+  | 'support_ticket_resolved'
+  | 'online_payment_received'
+  | 'online_payment_disputed'
+  | 'ai_credits_low'
+  | 'ai_credits_exhausted'
+  | 'review_received'
+  | 'client_message'
+  | 'profile_change_approved'
+  | 'profile_change_rejected'
+  | (string & {});
 
 export interface NotificationView {
   id: string;
@@ -23,6 +36,24 @@ export interface NotificationView {
     contractId: string | null;
     /** Set on `contract_signed`; null for other types. */
     jobId: string | null;
+    /** Set on `conference_call_started`; null for other types. Older payloads omit it. */
+    callId?: string | null;
+    /** Set on `support_ticket_resolved`; null for other types. Older payloads omit it. */
+    ticketId?: string | null;
+    /** e.g. "T-1001". Set on `support_ticket_resolved`; null for other types. */
+    ticketNumber?: string | null;
+    /** Set on `online_payment_received` / `online_payment_disputed`. Older payloads omit it. */
+    invoiceId?: string | null;
+    /** e.g. "INV-0042". Set on `online_payment_received` / `online_payment_disputed`. */
+    invoiceNumber?: string | null;
+    /** 80 or 100 on `ai_credits_low` / `ai_credits_exhausted`; null for other types. */
+    percentUsed?: number | null;
+    /** Set on `ai_credits_low` / `ai_credits_exhausted`; null for other types. */
+    resetsAt?: string | null;
+    /** Stars (1–5) on `review_received`; null for other types. Older payloads omit it. */
+    rating?: number | null;
+    /** The client whose chat a `client_message` opens. Older payloads omit it. */
+    clientId?: string | null;
   };
   readAt: string | null;
   createdAt: string;

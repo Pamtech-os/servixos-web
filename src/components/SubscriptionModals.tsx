@@ -1,5 +1,8 @@
 'use client';
 
+import { featureLabel } from '@/lib/plan-features';
+import { format } from 'date-fns';
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
@@ -23,9 +26,6 @@ function planLabel(slug: string): string {
   return slug.charAt(0).toUpperCase() + slug.slice(1);
 }
 
-function billingLabel(interval: string): string {
-  return interval === 'yearly' ? 'Yearly' : 'Monthly';
-}
 
 function daysRemaining(isoDate: string | null): number {
   if (!isoDate) return 0;
@@ -33,16 +33,15 @@ function daysRemaining(isoDate: string | null): number {
   return Math.max(0, Math.ceil(diff / 86_400_000));
 }
 
+// date-fns follows the app language (see applyDateLocale).
 function formatDate(isoDate: string | null): string {
-  if (!isoDate) return '';
-  return new Date(isoDate).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  return isoDate ? format(new Date(isoDate), 'PP') : '';
 }
 
 const SubscriptionModals = () => {
+  const t = useT();
+  const billingLabel = (interval: string) =>
+    interval === 'yearly' ? t('subModals.yearly') : t('subModals.monthly');
   const {
     sub,
     profile,
@@ -76,7 +75,7 @@ const SubscriptionModals = () => {
         setSetupSecret(data.clientSecret);
         setIsSetupModalOpen(true);
       } catch (err) {
-        toast.error('Failed to load payment form', { description: getApiErrorMessage(err) });
+        toast.error(t('subModals.paymentFormFailed'), { description: getApiErrorMessage(err) });
       } finally {
         setIsSetupPending(false);
       }
@@ -106,10 +105,8 @@ const SubscriptionModals = () => {
 
   const welcomeFeatures = useMemo(() => {
     if (!sub?.features?.length) return undefined;
-    return sub.features.slice(0, 4).map((f) =>
-      f.replace(/\./g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-    );
-  }, [sub?.features]);
+    return sub.features.slice(0, 4).map((f) => featureLabel(f, t));
+  }, [sub?.features, t]);
 
   return (
     <>

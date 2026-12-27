@@ -1,6 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { currentLanguage, useT, useTp } from '@/i18n/I18nProvider';
+import type { TranslationKey } from '@/i18n/translate';
+import { rich } from '@/i18n/rich';
+import { formatBusinessDate } from '@/i18n/business-date';
+import { PlanUsageCard } from '@/components/plan-limits/PlanUsage';
 import { motion } from 'framer-motion';
 import {
   Check,
@@ -12,6 +17,8 @@ import {
   XCircle,
   Receipt,
   AlertTriangle,
+  ArrowDown,
+  CalendarClock,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -29,8 +36,12 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useSubscriptionPlans, useSubscriptionTransactions } from '@/hooks/queries/use-subscription';
+import { useClients } from '@/hooks/queries/use-clients';
+import { useEmployees } from '@/hooks/queries/use-employees';
 import {
   useUpgradePlanMutation,
+  useDowngradePlanMutation,
+  useUndoDowngradeMutation,
   useCancelSubscriptionMutation,
   useResumeSubscriptionMutation,
 } from '@/hooks/mutations/use-subscription';
@@ -44,33 +55,57 @@ import {
 } from '@/lib/api-client';
 import { getApiErrorMessage, HttpError } from '@/common/network/http-client';
 import { formatMoney, fromMinorUnits } from '@/lib/money';
+import {
+  aiCreditsText,
+  getLostFeatures,
+  getPlanHighlights,
+  getReducedLimits,
+  limitText,
+  type LimitKey,
+} from '@/lib/plan-features';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const MANAGEABLE_STATUSES = new Set(['trialing', 'active', 'grace_period']);
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+/** "a, b and c", or "a, b, c and 2 more" past `max` items, joined the app language's way. */
+function joinList(items: string[], t: ReturnType<typeof useT>, max = 3): string {
+  const shown = items.slice(0, max);
+  const rest = items.length - shown.length;
+  if (rest > 0) shown.push(t('billing.andMore', { count: rest }));
+  return new Intl.ListFormat(currentLanguage(), { type: 'conjunction' }).format(shown);
+}
+
+/** Plans only change while the subscription is in good standing (mirrors the API's 400s). */
+function planChangeBlockedReason(
+  status: string,
+  cancelAtPeriodEnd: boolean
+): TranslationKey | null {
+  if (cancelAtPeriodEnd) return 'billing.keepFirst';
+  if (status === 'active' || status === 'trialing') return null;
+  return 'billing.settleFirst';
 }
 
 function centsToDisplay(cents: number): string {
-  return `$${(cents / 100).toFixed(0)}`;
+  return new Intl.NumberFormat(currentLanguage(), {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  }).format(cents / 100);
 }
 
-function statusBadge(status: string) {
-  const map: Record<string, { label: string; className: string }> = {
-    incomplete:   { label: 'Setup needed', className: 'bg-amber-500/10 text-amber-600 border-amber-500/20' },
-    trialing:     { label: 'Trial',       className: 'bg-blue-500/10 text-blue-600 border-blue-500/20' },
-    active:       { label: 'Active',      className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' },
-    grace_period: { label: 'Grace',       className: 'bg-amber-500/10 text-amber-600 border-amber-500/20' },
-    locked:       { label: 'Locked',      className: 'bg-destructive/10 text-destructive border-destructive/20' },
-    canceled:     { label: 'Cancelled',   className: 'bg-muted text-muted-foreground border-border' },
+function statusBadge(status: string, t: ReturnType<typeof useT>) {
+  const map: Record<string, { label: TranslationKey; className: string }> = {
+    incomplete:   { label: 'billing.stSetup', className: 'bg-amber-500/10 text-amber-600 border-amber-500/20' },
+    trialing:     { label: 'billing.stTrial', className: 'bg-blue-500/10 text-blue-600 border-blue-500/20' },
+    active:       { label: 'billing.stActive', className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' },
+    grace_period: { label: 'billing.stGrace', className: 'bg-amber-500/10 text-amber-600 border-amber-500/20' },
+    locked:       { label: 'billing.stLocked', className: 'bg-destructive/10 text-destructive border-destructive/20' },
+    canceled:     { label: 'billing.stCanceled', className: 'bg-muted text-muted-foreground border-border' },
   };
-  const { label, className } = map[status] ?? { label: status, className: 'bg-muted text-muted-foreground' };
+  const entry = map[status];
+  const label = entry ? t(entry.label) : status;
+  const className = entry?.className ?? 'bg-muted text-muted-foreground';
   return <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${className}`}>{label}</span>;
 }
 
@@ -87,10 +122,17 @@ interface PlanCardProps {
   isYearly: boolean;
   currentPlanSlug: string | null;
   currentStatus: string | null;
+  hasActiveSubscription: boolean;
   onAction: (plan: SubscriptionPlan, interval: BillingInterval) => void;
+  onDowngrade: (plan: SubscriptionPlan) => void;
+  /** Set when this card's plan is the target of a scheduled downgrade, e.g. "15 Jan 2027". */
+  scheduledStart: string | null;
+  downgradeBlockedReason: TranslationKey | null;
   canChangePlan: boolean;
   isActing: boolean;
   actingSlug: string | null;
+  /** True while this card's upgrade waits for payment confirmation. */
+  isProcessing: boolean;
   index: number;
 }
 
@@ -99,24 +141,30 @@ const PlanCard = ({
   isYearly,
   currentPlanSlug,
   currentStatus,
+  hasActiveSubscription,
   onAction,
+  onDowngrade,
+  scheduledStart,
+  downgradeBlockedReason,
   canChangePlan,
   isActing,
   actingSlug,
+  isProcessing,
   index,
 }: PlanCardProps) => {
+  const t = useT();
+  const tp = useTp();
   const isCurrent = plan.slug === currentPlanSlug;
   const isDowngrade = currentPlanSlug ? planOrder(plan.slug) < planOrder(currentPlanSlug) : false;
-  const hasActiveSubscription = currentStatus && !['canceled', null].includes(currentStatus);
   const interval = isYearly ? 'yearly' : 'monthly';
-  const isPending = isActing && actingSlug === plan.slug;
+  const isPending = (isActing && actingSlug === plan.slug) || isProcessing;
 
   const displayPrice = isYearly
-    ? `${centsToDisplay(Math.round(plan.yearlyPriceUsd / 12))}/mo`
-    : `${centsToDisplay(plan.monthlyPriceUsd)}/mo`;
+    ? centsToDisplay(Math.round(plan.yearlyPriceUsd / 12))
+    : centsToDisplay(plan.monthlyPriceUsd);
   const billingNote = isYearly
-    ? `Billed ${centsToDisplay(plan.yearlyPriceUsd)}/year`
-    : 'Billed monthly';
+    ? t('billing.billedYearly', { price: centsToDisplay(plan.yearlyPriceUsd) })
+    : t('billing.billedMonthly');
 
   return (
     <motion.div
@@ -133,9 +181,9 @@ const PlanCard = ({
         } ${isCurrent ? 'ring-2 ring-emerald-500/50' : ''}`}
       >
         {plan.isPopular && (
-          <div className='absolute left-0 right-0 top-0 bg-gradient-to-r from-primary to-secondary py-1 text-center'>
+          <div className='absolute start-0 end-0 top-0 bg-gradient-to-r from-primary to-secondary py-1 text-center'>
             <span className='text-[10px] font-bold uppercase tracking-wider text-primary-foreground'>
-              Most Popular
+              {t('billing.mostPopular')}
             </span>
           </div>
         )}
@@ -151,7 +199,7 @@ const PlanCard = ({
                   {plan.description}
                 </p>
               </div>
-              {isCurrent && currentStatus && statusBadge(currentStatus)}
+              {isCurrent && currentStatus && statusBadge(currentStatus, t)}
             </div>
 
             <div>
@@ -163,49 +211,57 @@ const PlanCard = ({
                 >
                   {displayPrice}
                 </span>
+                <span className='text-sm text-muted-foreground'>{t('billing.perMonth')}</span>
               </div>
               <p className='mt-0.5 text-xs text-muted-foreground'>{billingNote}</p>
               {isYearly && (
-                <p className='mt-1 text-xs font-medium text-primary'>Save ~20% with annual billing</p>
+                <p className='mt-1 text-xs font-medium text-primary'>{t('billing.saveAnnual')}</p>
               )}
             </div>
 
             <div className='space-y-2 pt-2'>
-              {plan.features.slice(0, 6).map((f) => (
-                <div key={f} className='flex items-start gap-2'>
+              {getPlanHighlights(plan, t, tp).map((highlight) => (
+                <div key={highlight} className='flex items-start gap-2'>
                   <Check
                     size={13}
                     className={`mt-0.5 shrink-0 ${plan.isPopular ? 'text-primary' : 'text-emerald-500'}`}
                   />
-                  <span className='text-xs leading-relaxed'>
-                    {f.replace(/\./g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
-                  </span>
+                  <span className='text-xs leading-relaxed'>{highlight}</span>
                 </div>
               ))}
-              {plan.limits.maxClients !== -1 && (
-                <div className='flex items-start gap-2'>
-                  <Check size={13} className={`mt-0.5 shrink-0 ${plan.isPopular ? 'text-primary' : 'text-emerald-500'}`} />
-                  <span className='text-xs leading-relaxed'>Up to {plan.limits.maxClients} clients</span>
-                </div>
-              )}
-              {plan.limits.maxClients === -1 && (
-                <div className='flex items-start gap-2'>
-                  <Check size={13} className={`mt-0.5 shrink-0 ${plan.isPopular ? 'text-primary' : 'text-emerald-500'}`} />
-                  <span className='text-xs leading-relaxed'>Unlimited clients</span>
-                </div>
-              )}
             </div>
           </div>
 
           <div className='mt-6'>
             {isCurrent ? (
               <Button variant='outline' className='w-full gap-1.5' disabled>
-                <Crown size={14} /> Current Plan
+                <Crown size={14} /> {t('billing.currentPlan')}
               </Button>
-            ) : isDowngrade ? (
+            ) : scheduledStart ? (
               <Button variant='outline' className='w-full gap-1.5' disabled>
-                Downgrade not available
+                <CalendarClock size={14} /> {t('billing.starts', { date: scheduledStart })}
               </Button>
+            ) : isDowngrade && hasActiveSubscription ? (
+              <div className='space-y-1.5'>
+                <Button
+                  variant='outline'
+                  className='w-full gap-1.5'
+                  disabled={isActing || !canChangePlan || !!downgradeBlockedReason}
+                  onClick={() => onDowngrade(plan)}
+                >
+                  {isPending ? (
+                    <Loader2 size={14} className='animate-spin' />
+                  ) : (
+                    <ArrowDown size={14} />
+                  )}
+                  {t('billing.downgrade')}
+                </Button>
+                {canChangePlan && downgradeBlockedReason && (
+                  <p className='text-center text-xs text-muted-foreground'>
+                    {t(downgradeBlockedReason)}
+                  </p>
+                )}
+              </div>
             ) : (
               <Button
                 className={`w-full gap-1.5 ${plan.isPopular ? 'gradient-bg text-primary-foreground' : ''}`}
@@ -218,7 +274,11 @@ const PlanCard = ({
                 ) : (
                   <Sparkles size={14} />
                 )}
-                {hasActiveSubscription ? 'Upgrade' : `Start Free Trial`}
+                {isProcessing
+                  ? t('billing.processing')
+                  : hasActiveSubscription
+                    ? t('billing.upgrade')
+                    : t('billing.reactivate')}
               </Button>
             )}
           </div>
@@ -230,26 +290,34 @@ const PlanCard = ({
 
 // ─── Transaction history ──────────────────────────────────────────────────────
 
-const TX_TYPE_LABELS: Record<string, string> = {
-  trial_start:          'Trial started',
-  subscription_created: 'Subscription activated',
-  payment_succeeded:    'Payment successful',
-  payment_failed:       'Payment failed',
-  plan_upgraded:        'Plan upgraded',
-  canceled:             'Subscription cancelled',
-  account_locked:       'Account locked',
-  account_restored:     'Account restored',
-  cancellation_reversed: 'Cancellation undone',
+const TX_TYPE_LABELS: Record<string, TranslationKey> = {
+  trial_start:          'billing.txTrialStart',
+  subscription_created: 'billing.txCreated',
+  payment_succeeded:    'billing.txPaid',
+  payment_failed:       'billing.txFailed',
+  plan_upgraded:        'billing.txUpgraded',
+  plan_downgraded:      'billing.txDowngraded',
+  downgrade_reversed:   'billing.txDowngradeReversed',
+  canceled:             'billing.txCanceled',
+  account_locked:       'billing.txLocked',
+  account_restored:     'billing.txRestored',
+  cancellation_reversed: 'billing.txCancelReversed',
 };
 
-// A pending `canceled` row is a scheduled cancellation, not a completed one.
-const txLabel = (tx: SubscriptionTransaction) =>
-  tx.type === 'canceled' && tx.status === 'pending'
-    ? 'Cancellation scheduled'
-    : TX_TYPE_LABELS[tx.type] ?? tx.type;
+// Pending `canceled` / `plan_downgraded` rows are scheduled changes, not completed ones.
+const txLabel = (tx: SubscriptionTransaction, t: ReturnType<typeof useT>) => {
+  if (tx.status === 'pending' && tx.type === 'canceled') return t('billing.txCancelScheduled');
+  if (tx.status === 'pending' && tx.type === 'plan_downgraded') {
+    return t('billing.txDowngradeScheduled');
+  }
+  const key = TX_TYPE_LABELS[tx.type];
+  return key ? t(key) : tx.type;
+};
 
 const TransactionHistory = () => {
+  const t = useT();
   const { data, isLoading } = useSubscriptionTransactions({ page: 1, limit: 10 });
+  const { profile } = useSubscription();
 
   if (isLoading) {
     return (
@@ -264,7 +332,7 @@ const TransactionHistory = () => {
   if (!items.length) {
     return (
       <div className='flex h-24 items-center justify-center rounded-xl border border-dashed border-border'>
-        <p className='text-sm text-muted-foreground'>No billing history yet.</p>
+        <p className='text-sm text-muted-foreground'>{t('billing.noHistory')}</p>
       </div>
     );
   }
@@ -279,11 +347,11 @@ const TransactionHistory = () => {
           <div className='flex items-center gap-2.5'>
             {txStatusIcon(tx.status)}
             <div>
-              <p className='text-sm font-medium'>{txLabel(tx)}</p>
-              <p className='text-xs text-muted-foreground'>{formatDate(tx.createdAt)}</p>
+              <p className='text-sm font-medium'>{txLabel(tx, t)}</p>
+              <p className='text-xs text-muted-foreground'>{formatBusinessDate(tx.createdAt, profile?.timezone)}</p>
             </div>
           </div>
-          <div className='text-right'>
+          <div className='text-end'>
             {tx.amountUsd > 0 && (
               <p className='text-sm font-semibold'>
                 {formatMoney(fromMinorUnits(tx.amountUsd, tx.currency), tx.currency.toUpperCase())}
@@ -300,17 +368,23 @@ const TransactionHistory = () => {
 // ─── Main tab ─────────────────────────────────────────────────────────────────
 
 const SubscriptionTab = () => {
+  const t = useT();
+  const tp = useTp();
   const [isYearly, setIsYearly] = useState(false);
   const [actingSlug, setActingSlug] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<{
     plan: SubscriptionPlan;
     interval: BillingInterval;
   } | null>(null);
+  const [pendingDowngrade, setPendingDowngrade] = useState<SubscriptionPlan | null>(null);
 
   const { data: plans, isLoading: plansLoading } = useSubscriptionPlans();
-  const { sub, pollUntilPlanUpdated } = useSubscription();
+  const { profile, sub, pollUntilPlanUpdated, pendingPlan } = useSubscription();
+  const fmt = (iso: string) => formatBusinessDate(iso, profile?.timezone);
 
   const upgradeMutation = useUpgradePlanMutation();
+  const downgradeMutation = useDowngradePlanMutation();
+  const undoDowngradeMutation = useUndoDowngradeMutation();
   const cancelMutation = useCancelSubscriptionMutation();
   const resumeMutation = useResumeSubscriptionMutation();
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -319,6 +393,8 @@ const SubscriptionTab = () => {
   const isOwner = auth.userRole === 'owner';
   const canManage = !!sub && MANAGEABLE_STATUSES.has(sub.status);
   const isEnding = canManage && !!sub?.cancelAtPeriodEnd;
+  // Only a live subscription can be upgraded; canceled (or missing) ones are restarted by support.
+  const hasActiveSubscription = !!sub?.plan && sub.status !== 'canceled';
   // cancelAt can be null in a rare Stripe case; fall back to the period/trial end.
   const endDate = sub?.cancelAt ?? sub?.currentPeriodEnd ?? sub?.trialEndsAt ?? null;
   const isChangingCancellation = cancelMutation.isPending || resumeMutation.isPending;
@@ -328,8 +404,8 @@ const SubscriptionTab = () => {
       const { cancelAt } = await cancelMutation.mutateAsync();
       toast.success(
         cancelAt
-          ? `Your plan will end on ${formatDate(cancelAt)}.`
-          : 'Your plan will end at the end of this billing period.'
+          ? t('billing.endsOnToast', { date: fmt(cancelAt) })
+          : t('billing.endsPeriodToast')
       );
       setConfirmCancel(false);
     } catch (err) {
@@ -341,7 +417,7 @@ const SubscriptionTab = () => {
   const handleResume = async () => {
     try {
       await resumeMutation.mutateAsync();
-      toast.success('Your plan will renew as normal.');
+      toast.success(t('billing.renewsNormal'));
     } catch (err) {
       // 400 = already undone elsewhere; the onSettled refetch corrects the screen.
       if (err instanceof HttpError && err.status === 400) return;
@@ -349,24 +425,25 @@ const SubscriptionTab = () => {
     }
   };
 
-  const handleAction = async (plan: SubscriptionPlan, interval: BillingInterval) => {
+  const showRestartViaSupport = () => {
+    // A canceled account can't restart billing yet (backend decision pending).
+    toast.info(t('billing.contactSupport'), {
+      description: t('billing.contactSupportBody'),
+    });
+  };
+
+  const handlePlanAction = (plan: SubscriptionPlan, interval: BillingInterval) => {
+    if (hasActiveSubscription) setPendingAction({ plan, interval });
+    else showRestartViaSupport();
+  };
+
+  const handleUpgrade = async (plan: SubscriptionPlan, interval: BillingInterval) => {
     if (!isOwner) return;
     setActingSlug(plan.slug);
     try {
-      const hasActiveSub =
-        sub?.status && !['canceled'].includes(sub.status) && sub.plan;
-
-      if (hasActiveSub) {
-        // Upgrade flow
-        await upgradeMutation.mutateAsync({ plan: plan.slug, billingInterval: interval });
-        toast.success(`Upgrading to ${plan.name}… features will update shortly.`);
-        pollUntilPlanUpdated(plan.slug);
-      } else {
-        // A canceled account can't restart billing yet (backend decision pending).
-        toast.info('Contact support to restart your subscription.', {
-          description: 'Reach us from the Support page and we will reactivate your account.',
-        });
-      }
+      await upgradeMutation.mutateAsync({ plan: plan.slug, billingInterval: interval });
+      // The API answers before Stripe confirms; the plan changes when the webhook lands.
+      pollUntilPlanUpdated({ slug: plan.slug, name: plan.name });
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     } finally {
@@ -374,9 +451,78 @@ const SubscriptionTab = () => {
     }
   };
 
-  const isActing = upgradeMutation.isPending;
+  const handleDowngrade = async (plan: SubscriptionPlan) => {
+    if (!isOwner) return;
+    setActingSlug(plan.slug);
+    try {
+      const { message } = await downgradeMutation.mutateAsync(plan.slug);
+      // onSettled refetches /me, which also re-gates features when a trial switches immediately.
+      toast.success(message);
+      setPendingDowngrade(null);
+    } catch (err) {
+      // Dialog stays open: on a 500 nothing changed server-side, so confirming again is a retry.
+      toast.error(getApiErrorMessage(err));
+    } finally {
+      setActingSlug(null);
+    }
+  };
+
+  const handleUndoDowngrade = async () => {
+    try {
+      const { message } = await undoDowngradeMutation.mutateAsync();
+      toast.success(message);
+    } catch (err) {
+      // 400 = nothing scheduled any more; the onSettled refetch corrects the screen.
+      if (err instanceof HttpError && err.status === 400) return;
+      toast.error(getApiErrorMessage(err));
+    }
+  };
+
+  // Plan buttons stay locked until the webhook confirms an upgrade, so a second change can't race it.
+  const isActing = upgradeMutation.isPending || downgradeMutation.isPending || !!pendingPlan;
 
   const sortedPlans = [...(plans ?? [])].sort((a, b) => a.displayOrder - b.displayOrder);
+  const planBySlug = new Map(sortedPlans.map((p) => [p.slug, p]));
+  const currentPlan = sub ? planBySlug.get(sub.plan) : undefined;
+
+  const scheduledPlan = sub?.scheduledPlan ? planBySlug.get(sub.scheduledPlan) : undefined;
+  const scheduledChangeAt = sub?.scheduledChangeAt ?? null;
+  const scheduledLosses = scheduledPlan && sub ? getLostFeatures(sub.features, scheduledPlan, t) : [];
+
+  const downgradeBlockedReason = sub
+    ? planChangeBlockedReason(sub.status, sub.cancelAtPeriodEnd)
+    : null;
+
+  // Prefetch usage as soon as a downgrade is possible so the confirm dialog opens with real numbers.
+  // limit: 1 because only meta.total is needed.
+  const canDowngrade =
+    isOwner &&
+    hasActiveSubscription &&
+    !downgradeBlockedReason &&
+    !!currentPlan &&
+    sortedPlans.some((p) => p.displayOrder < currentPlan.displayOrder);
+  const { data: clientsPage } = useClients({ limit: 1 }, { enabled: canDowngrade });
+  const { data: employeesPage } = useEmployees(
+    { limit: 1 },
+    { enabled: canDowngrade && !!sub?.features.includes('employees.manage') }
+  );
+  // Only totals (not per-month counts) exist, so jobs/invoices/AI limits show as caps alone.
+  const usage: Partial<Record<LimitKey, number>> = {
+    maxClients: clientsPage?.meta.total,
+    maxEmployees: employeesPage?.meta.total,
+  };
+
+  /** "$29/month" on the business's current billing interval, which a downgrade keeps. */
+  const priceOnCurrentInterval = (plan: SubscriptionPlan) =>
+    sub?.billingInterval === 'yearly'
+      ? t('billing.pricePerYear', { price: centsToDisplay(plan.yearlyPriceUsd) })
+      : t('billing.pricePerMonth', { price: centsToDisplay(plan.monthlyPriceUsd) });
+
+  const downgradeLostFeatures =
+    pendingDowngrade && sub ? getLostFeatures(sub.features, pendingDowngrade, t) : [];
+  const downgradeReducedLimits =
+    pendingDowngrade && currentPlan ? getReducedLimits(currentPlan, pendingDowngrade, t) : [];
+  const isTrialing = sub?.status === 'trialing';
 
   return (
     <div className='space-y-8'>
@@ -394,18 +540,22 @@ const SubscriptionTab = () => {
               </div>
               <div>
                 <p className='text-sm font-semibold capitalize'>
-                  {sub.plan} Plan
+                  {t('billing.planName', { plan: sub.plan })}
                 </p>
-                <p className='text-xs text-muted-foreground capitalize'>{sub.billingInterval} billing</p>
+                <p className='text-xs text-muted-foreground'>
+                  {sub.billingInterval === 'yearly'
+                    ? t('billing.intervalYearly')
+                    : t('billing.intervalMonthly')}
+                </p>
               </div>
             </div>
             <div className='flex flex-wrap items-center gap-2'>
-              {statusBadge(sub.status)}
+              {statusBadge(sub.status, t)}
               {isEnding ? (
                 endDate && (
                   <span className='flex items-center gap-1 text-xs text-amber-600'>
                     <Clock className='h-3 w-3' />
-                    Ends {formatDate(endDate)}
+                    {t('billing.ends', { date: fmt(endDate) })}
                   </span>
                 )
               ) : (
@@ -413,13 +563,13 @@ const SubscriptionTab = () => {
                   {sub.currentPeriodEnd && (
                     <span className='flex items-center gap-1 text-xs text-muted-foreground'>
                       <Receipt className='h-3 w-3' />
-                      Renews {formatDate(sub.currentPeriodEnd)}
+                      {t('billing.renews', { date: fmt(sub.currentPeriodEnd) })}
                     </span>
                   )}
                   {sub.trialEndsAt && sub.status === 'trialing' && (
                     <span className='flex items-center gap-1 text-xs text-blue-600'>
                       <Clock className='h-3 w-3' />
-                      Trial ends {formatDate(sub.trialEndsAt)}
+                      {t('billing.trialEnds', { date: fmt(sub.trialEndsAt) })}
                     </span>
                   )}
                 </>
@@ -432,11 +582,28 @@ const SubscriptionTab = () => {
                   disabled={isChangingCancellation}
                   onClick={() => setConfirmCancel(true)}
                 >
-                  Cancel subscription
+                  {t('billing.cancelSub')}
                 </Button>
               )}
             </div>
           </div>
+
+          {pendingPlan && (
+            <div
+              role='status'
+              className='flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3'
+            >
+              <Loader2 className='mt-0.5 h-4 w-4 shrink-0 animate-spin text-primary' />
+              <div className='text-sm'>
+                <p className='font-medium text-foreground'>
+                  {t('billing.processingUpgrade', { plan: pendingPlan.name })}
+                </p>
+                <p className='mt-0.5 text-muted-foreground'>
+                  {t('billing.processingBody')}
+                </p>
+              </div>
+            </div>
+          )}
 
           {isEnding && (
             <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3'>
@@ -445,13 +612,12 @@ const SubscriptionTab = () => {
                 <div className='text-sm'>
                   <p className='font-medium text-foreground'>
                     {endDate
-                      ? `Your plan ends on ${formatDate(endDate)}.`
-                      : 'Your plan ends at the end of your billing period.'}{' '}
-                    You keep full access until then.
+                      ? t('billing.endsOnBanner', { date: fmt(endDate) })
+                      : t('billing.endsPeriodBanner')}
                   </p>
                   {!isOwner && (
                     <p className='mt-0.5 text-xs text-muted-foreground'>
-                      Only the owner can change this.
+                      {t('billing.ownerOnlyChange')}
                     </p>
                   )}
                 </div>
@@ -464,13 +630,58 @@ const SubscriptionTab = () => {
                   onClick={() => void handleResume()}
                 >
                   {resumeMutation.isPending && <Loader2 className='animate-spin' />}
-                  Keep subscription
+                  {t('billing.keepSub')}
+                </Button>
+              )}
+            </div>
+          )}
+
+          {sub.scheduledPlan && (
+            <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3'>
+              <div className='flex items-start gap-2'>
+                <CalendarClock className='mt-0.5 h-4 w-4 shrink-0 text-blue-600' />
+                <div className='text-sm'>
+                  <p className='font-medium text-foreground'>{t('billing.downgradeScheduled')}</p>
+                  <p className='mt-0.5 text-muted-foreground'>
+                    {rich(
+                      scheduledChangeAt
+                        ? t('billing.scheduledUntilDate', { date: fmt(scheduledChangeAt) })
+                        : t('billing.scheduledUntilRenewal'),
+                      { plan: <span className='capitalize'>{sub.plan}</span> }
+                    )}{' '}
+                    {scheduledPlan
+                      ? t('billing.scheduledThenPrice', {
+                          plan: scheduledPlan.name,
+                          price: priceOnCurrentInterval(scheduledPlan),
+                        })
+                      : t('billing.scheduledThen', { plan: sub.scheduledPlan })}
+                    {scheduledLosses.length > 0 &&
+                      ` ${t('billing.scheduledLoses', { features: joinList(scheduledLosses, t) })}`}
+                  </p>
+                  {!isOwner && (
+                    <p className='mt-0.5 text-xs text-muted-foreground'>
+                      {t('billing.ownerOnlyChange')}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {isOwner && (
+                <Button
+                  size='sm'
+                  variant='outline'
+                  disabled={undoDowngradeMutation.isPending}
+                  onClick={() => void handleUndoDowngrade()}
+                >
+                  {undoDowngradeMutation.isPending && <Loader2 className='animate-spin' />}
+                  {t('billing.undoDowngrade')}
                 </Button>
               )}
             </div>
           )}
         </motion.div>
       )}
+
+      <PlanUsageCard />
 
       {/* Billing toggle */}
       <div className='flex flex-col items-center justify-center gap-2 md:gap-3'>
@@ -481,7 +692,7 @@ const SubscriptionTab = () => {
               !isYearly ? 'font-semibold text-foreground' : 'text-muted-foreground'
             }`}
           >
-            Monthly
+            {t('billing.monthly')}
           </Label>
           <Switch id='billing-toggle' checked={isYearly} onCheckedChange={setIsYearly} />
           <Label
@@ -490,7 +701,7 @@ const SubscriptionTab = () => {
               isYearly ? 'font-semibold text-foreground' : 'text-muted-foreground'
             }`}
           >
-            Yearly
+            {t('billing.yearly')}
           </Label>
         </div>
         {isYearly && (
@@ -499,14 +710,14 @@ const SubscriptionTab = () => {
             animate={{ opacity: 1, x: 0 }}
             className='text-center text-sm font-medium text-primary'
           >
-            Save ~20% with annual billing
+            {t('billing.saveAnnual')}
           </motion.p>
         )}
       </div>
 
       {!isOwner && (
         <p className='text-center text-sm text-muted-foreground'>
-          Only the business owner can change the subscription plan.
+          {t('billing.ownerOnlyPlan')}
         </p>
       )}
 
@@ -524,10 +735,17 @@ const SubscriptionTab = () => {
               isYearly={isYearly}
               currentPlanSlug={sub?.plan ?? null}
               currentStatus={sub?.status ?? null}
-              onAction={(p, interval) => setPendingAction({ plan: p, interval })}
+              hasActiveSubscription={hasActiveSubscription}
+              onAction={handlePlanAction}
+              onDowngrade={setPendingDowngrade}
+              scheduledStart={
+                plan.slug === sub?.scheduledPlan && scheduledChangeAt ? fmt(scheduledChangeAt) : null
+              }
+              downgradeBlockedReason={downgradeBlockedReason}
               canChangePlan={isOwner}
               isActing={isActing}
               actingSlug={actingSlug}
+              isProcessing={pendingPlan?.slug === plan.slug}
               index={i}
             />
           ))}
@@ -536,12 +754,12 @@ const SubscriptionTab = () => {
 
       {/* Billing history */}
       <div className='space-y-4'>
-        <h3 className='text-base font-semibold'>Billing History</h3>
+        <h3 className='text-base font-semibold'>{t('billing.history')}</h3>
         {isOwner ? (
           <TransactionHistory />
         ) : (
           <p className='text-sm text-muted-foreground'>
-            Only the business owner can view billing history.
+            {t('billing.ownerOnlyHistory')}
           </p>
         )}
       </div>
@@ -554,48 +772,150 @@ const SubscriptionTab = () => {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {sub?.plan
-                ? `Upgrade to ${pendingAction?.plan.name ?? ''}?`
-                : `Start ${pendingAction?.plan.name ?? ''} free trial?`}
+              {t('billing.upgradeTitle', { plan: pendingAction?.plan.name ?? '' })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {sub?.plan ? (
+              {rich(t('billing.upgradeBody'), {
+                current: <strong className='text-foreground capitalize'>{sub?.plan}</strong>,
+                plan: <strong className='text-foreground'>{pendingAction?.plan.name}</strong>,
+                price: (
+                  <strong className='text-foreground'>
+                    {pendingAction &&
+                      (pendingAction.interval === 'yearly'
+                        ? t('billing.pricePerYear', {
+                            price: centsToDisplay(pendingAction.plan.yearlyPriceUsd),
+                          })
+                        : t('billing.pricePerMonth', {
+                            price: centsToDisplay(pendingAction.plan.monthlyPriceUsd),
+                          }))}
+                  </strong>
+                ),
+              })}
+              {scheduledPlan && (
+                <> {t('billing.upgradeCancelsDowngrade', { plan: scheduledPlan.name })}</>
+              )}
+              {isEnding && endDate && (
                 <>
-                  You&apos;re switching from your current{' '}
-                  <strong className='text-foreground capitalize'>{sub.plan}</strong> plan to{' '}
-                  <strong className='text-foreground'>{pendingAction?.plan.name}</strong> (
-                  {pendingAction?.interval === 'yearly' ? 'billed yearly' : 'billed monthly'}).
-                  Your plan updates immediately and any difference is prorated.
-                  {isEnding && endDate && (
-                    <>
-                      {' '}Your plan is still set to end on {formatDate(endDate)}. Choose{' '}
-                      <strong className='text-foreground'>Keep subscription</strong> to continue
-                      past it.
-                    </>
-                  )}
-                </>
-              ) : (
-                <>
-                  You&apos;ll start a free trial on the{' '}
-                  <strong className='text-foreground'>{pendingAction?.plan.name}</strong> plan (
-                  {pendingAction?.interval === 'yearly' ? 'billed yearly' : 'billed monthly'}).
-                  No charge until your trial ends.
+                  {' '}
+                  {rich(t('billing.upgradeStillEnding', { date: fmt(endDate) }), {
+                    keep: <strong className='text-foreground'>{t('billing.keepSub')}</strong>,
+                  })}
                 </>
               )}
             </AlertDialogDescription>
+            {pendingAction && aiCreditsText(pendingAction.plan, tp) && (
+              <p className='flex items-center gap-1.5 text-sm font-medium text-foreground'>
+                <Sparkles size={14} className='text-primary' />
+                {aiCreditsText(pendingAction.plan, tp)}
+              </p>
+            )}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('billing.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className='gradient-bg border-0 text-white'
               onClick={() => {
                 if (pendingAction) {
-                  void handleAction(pendingAction.plan, pendingAction.interval);
+                  void handleUpgrade(pendingAction.plan, pendingAction.interval);
                   setPendingAction(null);
                 }
               }}
             >
-              {sub?.plan ? 'Confirm upgrade' : 'Start trial'}
+              {t('billing.confirmUpgrade')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Downgrade confirmation */}
+      <AlertDialog
+        open={!!pendingDowngrade}
+        onOpenChange={(open) => {
+          if (!open && !downgradeMutation.isPending) setPendingDowngrade(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t('billing.downgradeTitle', { plan: pendingDowngrade?.name ?? '' })}
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className='space-y-3 text-sm text-muted-foreground'>
+                <p>
+                  {isTrialing ? (
+                    rich(t('billing.downgradeNow'), {
+                      plan: <strong className='text-foreground'>{pendingDowngrade?.name}</strong>,
+                    })
+                  ) : (
+                    rich(t('billing.downgradeLater'), {
+                      current: (
+                        <strong className='text-foreground'>{currentPlan?.name ?? sub?.plan}</strong>
+                      ),
+                      date: (
+                        <strong className='text-foreground'>
+                          {sub?.currentPeriodEnd
+                            ? fmt(sub.currentPeriodEnd)
+                            : t('billing.periodEnd')}
+                        </strong>
+                      ),
+                      plan: <strong className='text-foreground'>{pendingDowngrade?.name}</strong>,
+                      price: pendingDowngrade ? priceOnCurrentInterval(pendingDowngrade) : '',
+                    })
+                  )}
+                </p>
+                {(downgradeLostFeatures.length > 0 || downgradeReducedLimits.length > 0) && (
+                  <div>
+                    <p className='font-medium text-foreground'>
+                      {isTrialing ? t('billing.loseNow') : t('billing.loseLater')}
+                    </p>
+                    <ul className='mt-1.5 list-disc space-y-0.5 ps-5'>
+                      {downgradeLostFeatures.map((label) => (
+                        <li key={label}>{label}</li>
+                      ))}
+                      {downgradeReducedLimits.map(({ key, label, from, to }) => {
+                        const used = usage[key];
+                        const over = used != null && used > to;
+                        return (
+                          <li key={key}>
+                            {label}: {limitText(from, t)} → {limitText(to, t)}
+                            {used != null && (
+                              <span className={over ? 'font-medium text-amber-600' : undefined}>
+                                {' '}
+                                {over
+                                  ? t('billing.youHaveOver', {
+                                      count: used,
+                                      over: used - to,
+                                      plan: pendingDowngrade?.name ?? '',
+                                    })
+                                  : t('billing.youHave', { count: used })}
+                              </span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+                <p>{t('billing.dataKept')}</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={downgradeMutation.isPending}>{currentPlan
+                ? t('billing.keepPlanName', { plan: currentPlan.name })
+                : t('billing.keepPlan')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: 'destructive' })}
+              disabled={downgradeMutation.isPending}
+              onClick={(e) => {
+                // Keep the dialog open until the request settles; handleDowngrade closes it on success.
+                e.preventDefault();
+                if (pendingDowngrade) void handleDowngrade(pendingDowngrade);
+              }}
+            >
+              {downgradeMutation.isPending && <Loader2 className='animate-spin' />}
+              {t('billing.downgradeTo', { plan: pendingDowngrade?.name ?? '' })}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -610,32 +930,31 @@ const SubscriptionTab = () => {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className='capitalize'>Cancel your {sub?.plan} plan?</AlertDialogTitle>
+            <AlertDialogTitle className='capitalize'>
+              {t('billing.cancelTitle', { plan: sub?.plan ?? '' })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {sub?.status === 'trialing' ? (
-                <>
-                  Your free trial continues until{' '}
-                  <strong className='text-foreground'>
-                    {sub.trialEndsAt ? formatDate(sub.trialEndsAt) : 'the end of your trial'}
-                  </strong>{' '}
-                  and you won&apos;t be charged. After that date your team loses access to ServixOS.
-                </>
+                rich(t('billing.cancelTrialBody'), {
+                  date: (
+                    <strong className='text-foreground'>
+                      {sub.trialEndsAt ? fmt(sub.trialEndsAt) : t('billing.trialEnd')}
+                    </strong>
+                  ),
+                })
               ) : (
-                <>
-                  Your plan stays active until{' '}
-                  <strong className='text-foreground'>
-                    {sub?.currentPeriodEnd
-                      ? formatDate(sub.currentPeriodEnd)
-                      : 'the end of your billing period'}
-                  </strong>
-                  . You won&apos;t be charged again, and you can undo this any time before then.
-                  After that date your team loses access to ServixOS.
-                </>
+                rich(t('billing.cancelPaidBody'), {
+                  date: (
+                    <strong className='text-foreground'>
+                      {sub?.currentPeriodEnd ? fmt(sub.currentPeriodEnd) : t('billing.periodEnd')}
+                    </strong>
+                  ),
+                })
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={cancelMutation.isPending}>Keep plan</AlertDialogCancel>
+            <AlertDialogCancel disabled={cancelMutation.isPending}>{t('billing.keepPlan')}</AlertDialogCancel>
             <AlertDialogAction
               className={buttonVariants({ variant: 'destructive' })}
               disabled={cancelMutation.isPending}
@@ -646,7 +965,7 @@ const SubscriptionTab = () => {
               }}
             >
               {cancelMutation.isPending && <Loader2 className='animate-spin' />}
-              Cancel plan
+              {t('billing.cancelPlan')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

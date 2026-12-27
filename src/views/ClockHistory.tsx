@@ -1,7 +1,9 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
+import { format } from 'date-fns';
 import { useEffect, useMemo, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Clock, Coffee, LogOut } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -17,19 +19,23 @@ const PAGE_SIZE = 20;
 function formatDate(value?: string): string {
   const parsed = parseBusinessLocalDateTime(value);
   if (!parsed) return '—';
-  return parsed.toLocaleDateString();
+  return format(parsed, 'PP');
 }
 
 function formatTime(value?: string | null): string {
   const parsed = parseBusinessLocalDateTime(value);
   if (!parsed) return '—';
-  return parsed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return format(parsed, 'p');
 }
 
 const ClockHistory = () => {
+  const t = useT();
   const params = useParams<{ employeeId: string }>();
   const employeeId = typeof params?.employeeId === 'string' ? params.employeeId : '';
   const router = useRouter();
+  // The Teams tab that opened this page (e.g. ?from=time-tracking), so Back returns to it.
+  const fromTab = useSearchParams().get('from');
+  const teamsHref = fromTab ? `/teams?tab=${encodeURIComponent(fromTab)}` : '/teams';
   const [page, setPage] = useState(1);
 
   const employeeQuery = useEmployee(employeeId);
@@ -46,10 +52,10 @@ const ClockHistory = () => {
   };
 
   const roleName = useMemo(() => {
-    if (!employee) return 'Unknown role';
+    if (!employee) return t('clockHistory.unknownRole');
     const role = (rolesQuery.data ?? []).find((item) => item._id === employee.roleId);
-    return role?.name ?? 'Unknown role';
-  }, [employee, rolesQuery.data]);
+    return role?.name ?? t('clockHistory.unknownRole');
+  }, [employee, rolesQuery.data, t]);
 
   useEffect(() => {
     if (page !== paginationMeta.page) {
@@ -82,12 +88,12 @@ const ClockHistory = () => {
   if (!employee) {
     return (
       <div className='flex flex-col items-center justify-center py-20'>
-        <p className='text-muted-foreground'>Employee not found.</p>
+        <p className='text-muted-foreground'>{t('clockHistory.notFound')}</p>
         <button
-          onClick={() => router.push('/teams')}
+          onClick={() => router.push(teamsHref)}
           className='mt-4 text-sm text-primary hover:underline'
         >
-          Back to Teams
+          {t('clockHistory.backToTeams')}
         </button>
       </div>
     );
@@ -97,15 +103,15 @@ const ClockHistory = () => {
     <div className='space-y-6'>
       <div className='flex items-center gap-3'>
         <button
-          onClick={() => router.push('/teams')}
+          onClick={() => router.push(teamsHref)}
           className='flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground'
         >
-          <ArrowLeft size={16} /> Back to Teams
+          <ArrowLeft size={16} /> {t('clockHistory.backToTeams')}
         </button>
       </div>
 
       <div>
-        <h1 className='font-display text-2xl font-bold'>Clock History</h1>
+        <h1 className='font-display text-2xl font-bold'>{t('clockHistory.title')}</h1>
         <p className='text-sm text-muted-foreground'>
           {employee.fullName} · {roleName}
         </p>
@@ -115,7 +121,7 @@ const ClockHistory = () => {
         {history.length === 0 ? (
           <Card>
             <CardContent className='py-12 text-center text-sm text-muted-foreground'>
-              No clock history found.
+              {t('clockHistory.none')}
             </CardContent>
           </Card>
         ) : (
@@ -131,16 +137,19 @@ const ClockHistory = () => {
                   <div className='font-medium'>{formatDate(record.clockInAt)}</div>
                   <div className='flex flex-wrap items-center gap-3 text-sm'>
                     <span className='flex items-center gap-1.5 text-emerald-600'>
-                      <Clock size={14} /> In: {formatTime(record.clockInAt)}
+                      <Clock size={14} /> {t('timeTracking.in', { time: formatTime(record.clockInAt) })}
                     </span>
                     <span className='flex items-center gap-1.5 text-amber-600'>
-                      <Coffee size={14} /> Break: {record.breakMinutes}m
+                      <Coffee size={14} /> {t('timeTracking.break', { minutes: record.breakMinutes })}
                     </span>
                     <span className='flex items-center gap-1.5 text-destructive'>
-                      <LogOut size={14} /> Out: {formatTime(record.clockOutAt)}
+                      <LogOut size={14} /> {t('timeTracking.out', { time: formatTime(record.clockOutAt) })}
                     </span>
                     <Badge variant='secondary'>
-                      {formatWorkedDuration(record)?.concat(' total') ?? '—'}
+                      {(() => {
+                        const duration = formatWorkedDuration(record);
+                        return duration ? t('clockHistory.total', { duration }) : '—';
+                      })()}
                     </Badge>
                   </div>
                 </CardContent>

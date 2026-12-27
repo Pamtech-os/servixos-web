@@ -22,6 +22,7 @@ export function useSubscribeMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'payment' },
     mutationFn: (input: SubscribeInput) => subscription.subscribe(businessId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [SUBSCRIPTION_ME_KEY, businessId] });
@@ -34,6 +35,7 @@ export function useUpgradePlanMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'plan' },
     mutationFn: (input: UpgradePlanInput) => subscription.upgrade(businessId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [SUBSCRIPTION_ME_KEY, businessId] });
@@ -51,11 +53,35 @@ function useRefreshSubscription() {
   };
 }
 
+export function useDowngradePlanMutation() {
+  const { businessId } = useBusinessAuth();
+  const refresh = useRefreshSubscription();
+
+  return useMutation({
+    meta: { processing: 'plan' },
+    mutationFn: (plan: string) => subscription.downgrade(businessId, plan),
+    // Refresh on errors too: a 400 usually means this screen is stale.
+    onSettled: refresh,
+  });
+}
+
+export function useUndoDowngradeMutation() {
+  const { businessId } = useBusinessAuth();
+  const refresh = useRefreshSubscription();
+
+  return useMutation({
+    meta: { processing: 'plan' },
+    mutationFn: () => subscription.undoDowngrade(businessId),
+    onSettled: refresh,
+  });
+}
+
 export function useCancelSubscriptionMutation() {
   const { businessId } = useBusinessAuth();
   const refresh = useRefreshSubscription();
 
   return useMutation({
+    meta: { processing: 'plan' },
     mutationFn: () => subscription.cancel(businessId),
     // Refresh on errors too: a 400/404 means this screen is stale.
     onSettled: refresh,
@@ -67,6 +93,7 @@ export function useResumeSubscriptionMutation() {
   const refresh = useRefreshSubscription();
 
   return useMutation({
+    meta: { processing: 'plan' },
     mutationFn: () => subscription.resume(businessId),
     onSettled: refresh,
   });
@@ -76,6 +103,7 @@ export function usePayNowMutation() {
   const { businessId } = useBusinessAuth();
 
   return useMutation({
+    meta: { processing: 'payment' },
     mutationFn: () => subscription.payNow(businessId),
   });
 }

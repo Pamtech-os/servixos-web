@@ -1,4 +1,13 @@
-import { publicCall, publicGet, requestEnvelope, sessionGet, sessionRequest } from './core';
+import type { Language } from '@/i18n/languages';
+import {
+  protectedGet,
+  protectedRequest,
+  publicCall,
+  publicGet,
+  requestEnvelope,
+  sessionGet,
+  sessionRequest,
+} from './core';
 import type { LoginResult } from './two-factor';
 
 // ─── Shared types ─────────────────────────────────────────────────────────────
@@ -23,6 +32,32 @@ export interface SessionUser {
   onboardingStage?: OnboardingStage;
 }
 
+/** GET /auth/me: the signed-in user's role and current permissions, read fresh from the server. */
+export interface Me {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  businessId: string;
+  userRole: 'owner' | 'employee' | 'staff';
+  isOwner: boolean;
+  role: { id: string; name: string } | null;
+  permissions: string[];
+  /** The account's chosen language; the app switches to it on sign-in. */
+  language: Language;
+  passwordAge: PasswordAge;
+}
+
+/** Monthly password update: `due` prompts (can be put off), `expired` requires the update. */
+export interface PasswordAge {
+  status: 'ok' | 'due' | 'expired';
+  changedAt: string;
+  dueAt: string;
+  forceAt: string;
+  /** Set while "remind me later" is in effect. */
+  snoozedUntil: string | null;
+}
+
 export interface SessionData {
   accessToken: string;
   refreshToken: string;
@@ -37,14 +72,12 @@ export interface BusinessCategory {
 
 // ─── Onboarding input types ───────────────────────────────────────────────────
 
-export const LAUNCH_COUNTRIES = ['NG', 'GH', 'GB', 'US', 'CA', 'OM'] as const;
-export type LaunchCountry = (typeof LAUNCH_COUNTRIES)[number];
-
 export interface CreateAccountInput {
   firstName: string;
   lastName: string;
   email: string;
-  country: LaunchCountry;
+  /** A code from GET /countries; NG, GH and OM are closed to new businesses. */
+  country: string;
   phone: string;
   password: string;
   confirmPassword: string;
@@ -61,30 +94,16 @@ export interface SetPinInput {
 }
 
 export type OnboardingNextStep =
-  | 'verify_email'
-  | 'set_pin'
-  | 'business_discovery'
-  | 'payment_method'
-  | 'dashboard';
-
-export type BusinessRegistrationStatus = 'pending' | 'verified' | 'not_found' | 'unavailable';
-
-/** Countries with a registry lookup (Nigeria CAC, Ghana, Canada); GB, US and OM get a 400. */
-export const REGISTRY_COUNTRIES: readonly LaunchCountry[] = ['NG', 'GH', 'CA'];
+  'verify_email' | 'set_pin' | 'business_discovery' | 'payment_method' | 'dashboard';
 
 export interface OnboardingStatus {
   stage: OnboardingStage;
   nextStep: OnboardingNextStep;
   firstName: string;
   email: string;
-  country: LaunchCountry;
+  country: string;
   hasPin: boolean;
   businessId: string | null;
-  businessRegistration: {
-    number: string;
-    status: BusinessRegistrationStatus;
-    registeredName: string | null;
-  } | null;
 }
 
 export interface CreateBusinessInput {
@@ -96,6 +115,8 @@ export interface CreateBusinessInput {
   font?: string;
   services?: string[];
   timezone: string;
+  /** Optional; a bad code fails the whole call with a 400 and no business is created. */
+  referralCode?: string;
 }
 
 // ─── Auth input types ─────────────────────────────────────────────────────────
@@ -145,6 +166,12 @@ export const onboarding = {
 
 // ─── Auth API ─────────────────────────────────────────────────────────────────
 
+export interface ResetPinInput {
+  otp: string;
+  pin: string;
+  confirmPin: string;
+}
+
 export const auth = {
   /** Returns a 2FA challenge instead of a session when the account has 2FA on. */
   login: (input: LoginInput) => publicCall<LoginResult>('/auth/login', input),
@@ -158,6 +185,29 @@ export const auth = {
     });
   },
 
+  /** Emails a PIN reset code. Works at the sign-in PIN step and inside the app. */
+  forgotPin: async (): Promise<string> => {
+    const envelope = await requestEnvelope<null>({
+      method: 'POST',
+      path: '/auth/pin/forgot',
+      body: {},
+    });
+    return envelope.message;
+  },
+
+  /**
+   * Saves a new PIN with the emailed code. Inside the app the server ends every
+   * session and clears the cookies (`signedOut: true`); the user signs in again.
+   */
+  resetPin: async (input: ResetPinInput): Promise<{ signedOut: boolean; message: string }> => {
+    const envelope = await requestEnvelope<{ signedOut: boolean }>({
+      method: 'POST',
+      path: '/auth/pin/reset',
+      body: input,
+    });
+    return { signedOut: envelope.data?.signedOut ?? false, message: envelope.message };
+  },
+
   completeSetup: async (input: CompleteSetupInput): Promise<void> => {
     await requestEnvelope<{ accessToken: string }>({
       method: 'POST',
@@ -166,6 +216,16 @@ export const auth = {
       // access_token cookie is sent automatically; proxy makes this same-origin
     });
   },
+
+  /** 401 when the account was deactivated or removed from the business. */
+  me: async (businessId: string): Promise<Me> => {
+    const envelope = await protectedGet<Me>('/auth/me', businessId);
+    return envelope.data;
+  },
+
+  /** "Remind me later" on a due password update; hides it for a day, never past `forceAt`. */
+  snoozePasswordReminder: (businessId: string): Promise<PasswordAge> =>
+    protectedRequest<PasswordAge>('POST', '/auth/password-reminder/snooze', businessId, {}),
 
   refresh: (): Promise<void> =>
     requestEnvelope<{ accessToken: string }>({

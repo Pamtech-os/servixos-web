@@ -7,10 +7,27 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { useUiActions } from '@/common/state/ui-context';
 import { useAiPriorities, AI_PRIORITIES_KEY } from '@/hooks/queries/use-ai-priorities';
-import type { PriorityItem, PriorityItemType, SuggestionPriority } from '@/lib/api-client';
+import { useTasks } from '@/hooks/queries/use-tasks';
+import { useUpdateTask } from '@/hooks/mutations/use-tasks';
+import { useAccess } from '@/hooks/permissions/use-access';
+import type {
+  PriorityItem,
+  PriorityItemType,
+  SuggestionPriority,
+  TaskStage,
+} from '@/lib/api-client';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/I18nProvider';
 
 const TYPE_ICONS: Record<PriorityItemType, typeof Inbox> = {
   request: Inbox,
@@ -18,23 +35,35 @@ const TYPE_ICONS: Record<PriorityItemType, typeof Inbox> = {
   task: ClipboardList,
 };
 
-const PRIORITY_STYLES: Record<SuggestionPriority, { label: string; className: string }> = {
-  high: { label: 'High', className: 'bg-rose-500/10 text-rose-600 dark:text-rose-400' },
-  medium: { label: 'Medium', className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
-  low: { label: 'Low', className: 'bg-muted text-muted-foreground' },
+const PRIORITY_STYLES: Record<SuggestionPriority, string> = {
+  high: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  medium: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  low: 'bg-muted text-muted-foreground',
 };
+
+const TASK_STAGES: TaskStage[] = ['todo', 'in_progress', 'completed'];
+
+// Same query as the Teams board, so both read and update one cached list.
+const BOARD_TASKS_QUERY = { limit: 100 };
 
 const PriorityRow = ({
   item,
   index,
+  stage,
+  showAction,
   onAction,
+  onStageChange,
 }: {
   item: PriorityItem;
   index: number;
+  /** Set for task rows the viewer may update; shows the stage picker. */
+  stage?: TaskStage;
+  showAction: boolean;
   onAction: (item: PriorityItem) => void;
+  onStageChange: (item: PriorityItem, stage: TaskStage) => void;
 }) => {
   const Icon = TYPE_ICONS[item.type] ?? Target;
-  const priority = PRIORITY_STYLES[item.priority];
+  const t = useT();
 
   return (
     <motion.li
@@ -49,8 +78,8 @@ const PriorityRow = ({
       <div className='min-w-0 flex-1 space-y-1.5'>
         <div className='flex flex-wrap items-center gap-2'>
           <p className='text-sm font-semibold'>{item.title}</p>
-          <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-medium', priority.className)}>
-            {priority.label}
+          <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-medium', PRIORITY_STYLES[item.priority])}>
+            {t(`priority.${item.priority}`)}
           </span>
         </div>
         <p className='text-xs leading-relaxed text-muted-foreground'>{item.why}</p>
@@ -65,9 +94,27 @@ const PriorityRow = ({
           </dl>
         )}
       </div>
-      <Button size='sm' variant='outline' className='h-8 shrink-0 gap-1.5 self-start' onClick={() => onAction(item)}>
-        {item.action.label} <ArrowRight size={14} />
-      </Button>
+      <div className='flex shrink-0 flex-wrap gap-2 self-start'>
+        {stage && (
+          <Select value={stage} onValueChange={(v) => onStageChange(item, v as TaskStage)}>
+            <SelectTrigger className='h-8 w-[130px] text-xs' aria-label={t('priorities.taskStatus')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TASK_STAGES.map((key) => (
+                <SelectItem key={key} value={key} className='text-xs'>
+                  {t(`taskStage.${key}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        {showAction && (
+          <Button size='sm' variant='outline' className='h-8 gap-1.5' onClick={() => onAction(item)}>
+            {item.action.label} <ArrowRight size={14} />
+          </Button>
+        )}
+      </div>
     </motion.li>
   );
 };
@@ -78,6 +125,16 @@ const PrioritiesCard = () => {
   const queryClient = useQueryClient();
   const { setReviewSuggestionId } = useUiActions();
   const { data, isLoading, isError } = useAiPriorities();
+  const { canViewTasks, canEditTasks } = useAccess();
+  const updateTask = useUpdateTask();
+  const t = useT();
+
+  const hasTaskItems = !!data?.items.some((item) => item.type === 'task');
+  const { data: tasksData } = useTasks(BOARD_TASKS_QUERY, {
+    enabled: hasTaskItems && canViewTasks && canEditTasks,
+  });
+  // O(n) once per render, then O(1) stage lookups per row.
+  const stageById = new Map((tasksData?.data ?? []).map((task) => [task._id, task.stage]));
 
   if (isError) return null;
   if (isLoading || !data) return <Skeleton className='h-48 rounded-2xl' />;
@@ -90,6 +147,24 @@ const PrioritiesCard = () => {
     else router.push(`/requests?id=${action.targetId}`);
   };
 
+  const handleStageChange = ({ action }: PriorityItem, stage: TaskStage) => {
+    updateTask.mutate(
+      { id: action.targetId, input: { stage } },
+      {
+        onSuccess: () => {
+          toast.success(t('priorities.taskMoved', { stage: t(`taskStage.${stage}`) }));
+          // A completed task drops off the list.
+          void queryClient.invalidateQueries({ queryKey: [AI_PRIORITIES_KEY] });
+        },
+        onError: () => toast.error(t('priorities.taskUpdateFailed')),
+      }
+    );
+  };
+
+  // Tasks in the priorities list are never completed, so an unloaded stage is still to do.
+  const stageFor = (item: PriorityItem): TaskStage | undefined =>
+    item.type === 'task' && canEditTasks ? stageById.get(item.action.targetId) ?? 'todo' : undefined;
+
   const remaining = data.totalOpen - data.items.length;
 
   return (
@@ -100,7 +175,7 @@ const PrioritiesCard = () => {
             <Target size={16} />
           </span>
           <div>
-            <h2 className='font-display text-lg font-bold'>Your priorities today</h2>
+            <h2 className='font-display text-lg font-bold'>{t('priorities.title')}</h2>
             <p className='text-sm text-muted-foreground'>{data.headline}</p>
           </div>
         </div>
@@ -109,13 +184,22 @@ const PrioritiesCard = () => {
         {data.items.length > 0 && (
           <ol className='space-y-3'>
             {data.items.map((item, i) => (
-              <PriorityRow key={item.id} item={item} index={i} onAction={handleAction} />
+              <PriorityRow
+                key={item.id}
+                item={item}
+                index={i}
+                stage={stageFor(item)}
+                // Opening a task needs the Teams → Tasks tab.
+                showAction={item.type !== 'task' || canViewTasks}
+                onAction={handleAction}
+                onStageChange={handleStageChange}
+              />
             ))}
           </ol>
         )}
 
         {remaining > 0 && (
-          <p className='text-xs text-muted-foreground'>and {remaining} more</p>
+          <p className='text-xs text-muted-foreground'>{t('priorities.andMore', { count: remaining })}</p>
         )}
       </CardContent>
     </Card>

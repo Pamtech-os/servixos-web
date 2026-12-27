@@ -42,3 +42,17 @@ export function useInvoice(id: string) {
     enabled: isReady && !!id,
   });
 }
+
+export const INVOICE_SETUP_KEY = 'invoice-setup';
+
+/** Tax types, the upfront floor and the owner's defaults, for every charges form. */
+export function useInvoiceSetup(options: { enabled?: boolean } = {}) {
+  const { businessId, isReady } = useBusinessAuth();
+
+  return useQuery({
+    queryKey: [INVOICE_SETUP_KEY, businessId],
+    queryFn: () => invoices.setup(businessId),
+    enabled: isReady && (options.enabled ?? true),
+    staleTime: 5 * 60 * 1000,
+  });
+}

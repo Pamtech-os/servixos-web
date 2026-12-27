@@ -1,5 +1,8 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
+import type { TranslationKey } from '@/i18n/translate';
+import { rich } from '@/i18n/rich';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -61,14 +64,20 @@ type RemoveTarget =
   | { kind: 'service'; serviceName: string; label: string }
   | { kind: 'gallery'; photoId: string; label: string };
 
-const SLOTS: Array<{ slot: PhotoSlot; label: string; hint: string; icon: typeof Layout }> = [
-  { slot: 'hero', label: 'Hero', hint: 'The first thing visitors see. Wide shots work best.', icon: Layout },
-  { slot: 'about', label: 'About', hint: 'You, your team or your workspace.', icon: Users },
+const SLOTS: Array<{
+  slot: PhotoSlot;
+  label: TranslationKey;
+  hint: TranslationKey;
+  icon: typeof Layout;
+}> = [
+  { slot: 'hero', label: 'sitePhotos.slotHero', hint: 'sitePhotos.slotHeroHint', icon: Layout },
+  { slot: 'about', label: 'sitePhotos.slotAbout', hint: 'sitePhotos.slotAboutHint', icon: Users },
 ];
 
 // ─── Image preview ────────────────────────────────────────────────────────────
 
 function ImagePreview({ image, className = '' }: { image?: SiteImage; className?: string }) {
+  const t = useT();
   if (!image) {
     return (
       <div className={`flex items-center justify-center bg-muted/40 ${className}`}>
@@ -90,9 +99,9 @@ function ImagePreview({ image, className = '' }: { image?: SiteImage; className?
       />
       <Badge
         variant='secondary'
-        className='absolute left-2 top-2 border-0 bg-black/60 px-1.5 py-0 text-[10px] font-medium text-white'
+        className='absolute start-2 top-2 border-0 bg-black/60 px-1.5 py-0 text-[10px] font-medium text-white'
       >
-        {image.source === 'photo' ? 'Your photo' : 'AI illustration'}
+        {image.source === 'photo' ? t('sitePhotos.yourPhoto') : t('sitePhotos.aiIllustration')}
       </Badge>
     </div>
   );
@@ -101,6 +110,7 @@ function ImagePreview({ image, className = '' }: { image?: SiteImage; className?
 // ─── Upload dialog ────────────────────────────────────────────────────────────
 
 function PhotoUploadDialog({ target, onClose }: { target: UploadTarget | null; onClose: () => void }) {
+  const t = useT();
   const setSlot = useSetSlotPhotoMutation();
   const setService = useSetServicePhotoMutation();
   const addToGallery = useAddGalleryPhotoMutation();
@@ -141,10 +151,10 @@ function PhotoUploadDialog({ target, onClose }: { target: UploadTarget | null; o
       if (target.kind === 'slot') await setSlot.mutateAsync({ slot: target.slot, file, alt });
       else if (target.kind === 'service') await setService.mutateAsync({ serviceName: target.serviceName, file, alt });
       else await addToGallery.mutateAsync({ file, alt, caption });
-      toast.success('Photo saved', { description: 'It now replaces the illustration on your site.' });
+      toast.success(t('sitePhotos.saved'), { description: t('sitePhotos.savedBody') });
       onClose();
     } catch (err) {
-      toast.error('Upload failed', { description: getApiErrorMessage(err) });
+      toast.error(t('website.uploadFailed'), { description: getApiErrorMessage(err) });
     }
   };
 
@@ -152,9 +162,11 @@ function PhotoUploadDialog({ target, onClose }: { target: UploadTarget | null; o
     <Dialog open={!!target} onOpenChange={(open) => !open && !pending && onClose()}>
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
-          <DialogTitle>{target?.kind === 'gallery' ? 'Add to gallery' : `${target?.label} photo`}</DialogTitle>
+          <DialogTitle>{target?.kind === 'gallery'
+              ? t('sitePhotos.addToGallery')
+              : t('sitePhotos.slotPhoto', { label: target?.label ?? '' })}</DialogTitle>
           <DialogDescription>
-            JPEG, PNG, WebP or AVIF up to 10 MB. iPhone users: share HEIC photos as JPEG first.
+            {t('sitePhotos.formats')}
           </DialogDescription>
         </DialogHeader>
 
@@ -178,11 +190,11 @@ function PhotoUploadDialog({ target, onClose }: { target: UploadTarget | null; o
         >
           {previewUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={previewUrl} alt='Selected photo' className='h-full w-full object-cover' />
+            <img src={previewUrl} alt={t('sitePhotos.selectedAlt')} className='h-full w-full object-cover' />
           ) : (
             <span className='flex flex-col items-center gap-2 text-sm text-muted-foreground'>
               <ImagePlus className='h-8 w-8' />
-              Click to choose a photo, or drop one here
+              {t('sitePhotos.choose')}
             </span>
           )}
         </button>
@@ -199,13 +211,15 @@ function PhotoUploadDialog({ target, onClose }: { target: UploadTarget | null; o
 
         <div className='space-y-1.5'>
           <Label htmlFor='photo-alt' className='text-xs'>
-            Description <span className='text-muted-foreground'>(optional, helps search and screen readers)</span>
+            {rich(t('sitePhotos.altLabel'), {
+              hint: <span className='text-muted-foreground'>{t('sitePhotos.altHint')}</span>,
+            })}
           </Label>
           <Input
             id='photo-alt'
             value={alt}
             maxLength={PHOTO_LIMITS.altMax}
-            placeholder='e.g. Our team fitting a new boiler'
+            placeholder={t('sitePhotos.altPlaceholder')}
             onChange={(e) => setAlt(e.target.value)}
             disabled={pending}
           />
@@ -214,13 +228,15 @@ function PhotoUploadDialog({ target, onClose }: { target: UploadTarget | null; o
         {target?.kind === 'gallery' && (
           <div className='space-y-1.5'>
             <Label htmlFor='photo-caption' className='text-xs'>
-              Caption <span className='text-muted-foreground'>(optional, shown under the photo)</span>
+              {rich(t('sitePhotos.captionLabel'), {
+                hint: <span className='text-muted-foreground'>{t('sitePhotos.captionHint')}</span>,
+              })}
             </Label>
             <Input
               id='photo-caption'
               value={caption}
               maxLength={PHOTO_LIMITS.captionMax}
-              placeholder='e.g. Kitchen refit in Lekki, finished in 3 days'
+              placeholder={t('sitePhotos.captionPlaceholder')}
               onChange={(e) => setCaption(e.target.value)}
               disabled={pending}
             />
@@ -230,12 +246,12 @@ function PhotoUploadDialog({ target, onClose }: { target: UploadTarget | null; o
         <DialogFooter className='gap-2'>
           {file && (
             <Button variant='outline' disabled={pending} onClick={() => inputRef.current?.click()}>
-              <RefreshCw className='h-4 w-4' /> Choose another
+              <RefreshCw className='h-4 w-4' /> {t('sitePhotos.chooseAnother')}
             </Button>
           )}
           <Button disabled={!file || pending} onClick={() => void handleUpload()}>
             {pending ? <Loader2 className='h-4 w-4 animate-spin' /> : <Upload className='h-4 w-4' />}
-            {pending ? 'Uploading…' : 'Upload'}
+            {pending ? t('sitePhotos.uploading') : t('sitePhotos.upload')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -251,6 +267,7 @@ interface WebsitePhotosEditorProps {
 }
 
 export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotosEditorProps) {
+  const t = useT();
   const removeSlot = useRemoveSlotPhotoMutation();
   const removeService = useRemoveServicePhotoMutation();
   const removeFromGallery = useRemoveGalleryPhotoMutation();
@@ -289,11 +306,11 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
       if (target.kind === 'slot') await removeSlot.mutateAsync(target.slot);
       else if (target.kind === 'service') await removeService.mutateAsync(target.serviceName);
       else await removeFromGallery.mutateAsync(target.photoId);
-      toast.success('Photo removed', {
-        description: target.kind === 'gallery' ? undefined : 'The AI illustration is back. A new one may take about a minute.',
+      toast.success(t('sitePhotos.removed'), {
+        description: target.kind === 'gallery' ? undefined : t('sitePhotos.removedBody'),
       });
     } catch (err) {
-      toast.error('Couldn’t remove photo', { description: getApiErrorMessage(err) });
+      toast.error(t('sitePhotos.removeFailed'), { description: getApiErrorMessage(err) });
     }
   };
 
@@ -306,7 +323,7 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
     try {
       await reorderGallery.mutateAsync(ids);
     } catch (err) {
-      toast.error('Couldn’t reorder gallery', { description: getApiErrorMessage(err) });
+      toast.error(t('sitePhotos.reorderFailed'), { description: getApiErrorMessage(err) });
     }
   };
 
@@ -319,7 +336,7 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
       <Card>
         <CardContent className='flex flex-col items-center gap-2 py-12 text-center'>
           <ImageIcon className='h-8 w-8 text-muted-foreground' />
-          <p className='text-sm text-muted-foreground'>Set up your website first, then add your own photos here.</p>
+          <p className='text-sm text-muted-foreground'>{t('sitePhotos.setupFirst')}</p>
         </CardContent>
       </Card>
     );
@@ -328,14 +345,14 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
   return (
     <div className='space-y-4'>
       <p className='rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground'>
-        Your photos replace the AI illustrations section by section. Remove a photo and the illustration comes back.
+        {t('sitePhotos.intro')}
       </p>
 
       {/* Hero & About */}
       <Card>
         <CardHeader>
-          <CardTitle className='text-base'>Page photos</CardTitle>
-          <CardDescription>The big images at the top of your site and in your About section.</CardDescription>
+          <CardTitle className='text-base'>{t('sitePhotos.pagePhotos')}</CardTitle>
+          <CardDescription>{t('sitePhotos.pagePhotosBody')}</CardDescription>
         </CardHeader>
         <CardContent className='grid gap-4 sm:grid-cols-2'>
           {SLOTS.map(({ slot, label, hint, icon: Icon }) => {
@@ -347,13 +364,13 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
                 <div className='space-y-3 p-3'>
                   <div>
                     <p className='flex items-center gap-1.5 text-sm font-semibold'>
-                      <Icon className='h-3.5 w-3.5 text-primary' /> {label}
+                      <Icon className='h-3.5 w-3.5 text-primary' /> {t(label)}
                     </p>
-                    <p className='text-xs text-muted-foreground'>{hint}</p>
+                    <p className='text-xs text-muted-foreground'>{t(hint)}</p>
                   </div>
                   <div className='flex flex-wrap gap-2'>
-                    <Button size='sm' variant='outline' className='h-8 gap-1.5 text-xs' onClick={() => setUploadTarget({ kind: 'slot', slot, label })}>
-                      <Upload className='h-3.5 w-3.5' /> {hasPhoto ? 'Replace' : 'Upload photo'}
+                    <Button size='sm' variant='outline' className='h-8 gap-1.5 text-xs' onClick={() => setUploadTarget({ kind: 'slot', slot, label: t(label) })}>
+                      <Upload className='h-3.5 w-3.5' /> {hasPhoto ? t('sitePhotos.replace') : t('sitePhotos.uploadPhoto')}
                     </Button>
                     {hasPhoto && (
                       <Button
@@ -361,9 +378,10 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
                         variant='ghost'
                         className='h-8 gap-1.5 text-xs text-destructive hover:text-destructive'
                         disabled={busy}
-                        onClick={() => setRemoveTarget({ kind: 'slot', slot, label })}
+                        onClick={() => setRemoveTarget({ kind: 'slot', slot, label: t(label) })}
                       >
-                        {busy ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <Trash2 className='h-3.5 w-3.5' />} Remove
+                        {busy ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <Trash2 className='h-3.5 w-3.5' />}{' '}
+                {t('sitePhotos.remove')}
                       </Button>
                     )}
                   </div>
@@ -378,15 +396,15 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
       <Card>
         <CardHeader>
           <CardTitle className='flex items-center gap-2 text-base'>
-            <Wrench className='h-4 w-4 text-primary' /> Service photos
+            <Wrench className='h-4 w-4 text-primary' /> {t('sitePhotos.servicePhotos')}
           </CardTitle>
           <CardDescription>
-            One photo per service card. Renaming or removing a service in Content deletes its photo.
+            {t('sitePhotos.servicePhotosBody')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {serviceNames.length === 0 ? (
-            <p className='text-sm text-muted-foreground'>Your services will appear here once your website copy is generated.</p>
+            <p className='text-sm text-muted-foreground'>{t('sitePhotos.servicesPending')}</p>
           ) : (
             <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
               {serviceNames.map((name) => {
@@ -405,7 +423,7 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
                           className='h-8 gap-1.5 text-xs'
                           onClick={() => setUploadTarget({ kind: 'service', serviceName: name, label: name })}
                         >
-                          <Upload className='h-3.5 w-3.5' /> {hasPhoto ? 'Replace' : 'Upload'}
+                          <Upload className='h-3.5 w-3.5' /> {hasPhoto ? t('sitePhotos.replace') : t('sitePhotos.upload')}
                         </Button>
                         {hasPhoto && (
                           <Button
@@ -415,7 +433,8 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
                             disabled={busy}
                             onClick={() => setRemoveTarget({ kind: 'service', serviceName: name, label: name })}
                           >
-                            {busy ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <Trash2 className='h-3.5 w-3.5' />} Remove
+                            {busy ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <Trash2 className='h-3.5 w-3.5' />}{' '}
+                {t('sitePhotos.remove')}
                           </Button>
                         )}
                       </div>
@@ -433,32 +452,36 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
         <CardHeader className='flex flex-row items-start justify-between gap-3 space-y-0'>
           <div className='space-y-1.5'>
             <CardTitle className='flex items-center gap-2 text-base'>
-              <Images className='h-4 w-4 text-primary' /> Gallery
+              <Images className='h-4 w-4 text-primary' /> {t('sitePhotos.gallery')}
               <Badge variant='outline' className='text-[10px]'>
                 {gallery.length}/{PHOTO_LIMITS.maxGallery}
               </Badge>
             </CardTitle>
-            <CardDescription>Show off finished jobs. The gallery is hidden on your site until you add a photo.</CardDescription>
+            <CardDescription>{t('sitePhotos.galleryBody')}</CardDescription>
           </div>
           <Button
             size='sm'
             className='shrink-0 gap-1.5'
             disabled={galleryFull}
-            title={galleryFull ? `The gallery holds at most ${PHOTO_LIMITS.maxGallery} photos` : undefined}
-            onClick={() => setUploadTarget({ kind: 'gallery', label: 'Gallery' })}
+            title={
+              galleryFull
+                ? t('sitePhotos.galleryFull', { max: PHOTO_LIMITS.maxGallery })
+                : undefined
+            }
+            onClick={() => setUploadTarget({ kind: 'gallery', label: t('sitePhotos.gallery') })}
           >
-            <ImagePlus className='h-4 w-4' /> Add photo
+            <ImagePlus className='h-4 w-4' /> {t('sitePhotos.addPhoto')}
           </Button>
         </CardHeader>
         <CardContent>
           {gallery.length === 0 ? (
             <button
               type='button'
-              onClick={() => setUploadTarget({ kind: 'gallery', label: 'Gallery' })}
+              onClick={() => setUploadTarget({ kind: 'gallery', label: t('sitePhotos.gallery') })}
               className='flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border py-10 text-sm text-muted-foreground transition-colors hover:bg-muted/40'
             >
               <ImagePlus className='h-7 w-7' />
-              Add your first gallery photo
+              {t('sitePhotos.addFirst')}
             </button>
           ) : (
             <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
@@ -471,14 +494,14 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
                       className='aspect-[4/3]'
                     />
                     <figcaption className='space-y-2 p-3'>
-                      <p className='line-clamp-2 min-h-[2rem] text-xs text-muted-foreground'>{photo.caption || 'No caption'}</p>
+                      <p className='line-clamp-2 min-h-[2rem] text-xs text-muted-foreground'>{photo.caption || t('sitePhotos.noCaption')}</p>
                       <div className='flex items-center justify-between gap-1'>
                         <div className='flex gap-1'>
                           <Button
                             size='icon'
                             variant='outline'
                             className='h-8 w-8'
-                            aria-label='Move earlier'
+                            aria-label={t('sitePhotos.moveEarlier')}
                             disabled={i === 0 || reorderGallery.isPending}
                             onClick={() => void move(i, -1)}
                           >
@@ -488,7 +511,7 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
                             size='icon'
                             variant='outline'
                             className='h-8 w-8'
-                            aria-label='Move later'
+                            aria-label={t('sitePhotos.moveLater')}
                             disabled={i === gallery.length - 1 || reorderGallery.isPending}
                             onClick={() => void move(i, 1)}
                           >
@@ -500,9 +523,10 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
                           variant='ghost'
                           className='h-8 gap-1.5 text-xs text-destructive hover:text-destructive'
                           disabled={busy}
-                          onClick={() => setRemoveTarget({ kind: 'gallery', photoId: photo.id, label: 'this gallery photo' })}
+                          onClick={() => setRemoveTarget({ kind: 'gallery', photoId: photo.id, label: '' })}
                         >
-                          {busy ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <Trash2 className='h-3.5 w-3.5' />} Remove
+                          {busy ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <Trash2 className='h-3.5 w-3.5' />}{' '}
+                {t('sitePhotos.remove')}
                         </Button>
                       </div>
                     </figcaption>
@@ -519,13 +543,13 @@ export default function WebsitePhotosEditor({ config, isLoading }: WebsitePhotos
       <ConfirmModal
         open={!!removeTarget}
         onOpenChange={(open) => !open && !removing && setRemoveTarget(null)}
-        title='Remove photo?'
+        title={t('sitePhotos.removeTitle')}
         description={
           removeTarget?.kind === 'gallery'
-            ? 'This photo will be removed from your gallery.'
-            : `Your ${removeTarget?.label} photo will be deleted and the AI illustration will be shown again.`
+            ? t('sitePhotos.removeGalleryBody')
+            : t('sitePhotos.removeSlotBody', { label: removeTarget?.label ?? '' })
         }
-        confirmLabel='Remove'
+        confirmLabel={t('sitePhotos.remove')}
         onConfirm={() => void handleRemove()}
       />
     </div>

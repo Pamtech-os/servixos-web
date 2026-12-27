@@ -1,5 +1,12 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
+import {
+  permissionActionName,
+  permissionLabel,
+  permissionModuleDescription,
+  permissionModuleName,
+} from '@/common/auth/permission-labels';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Check, Loader2, Search, ShieldCheck } from 'lucide-react';
@@ -12,45 +19,21 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/sonner';
 import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/common/network/http-client';
-import { splitPermission } from '@/common/auth/permissions';
+import {
+  fixedPermissionState,
+  isRequiredView,
+  splitPermission,
+  withFixedPermissions,
+  withRequiredViews,
+} from '@/common/auth/permissions';
 import { useRole, usePermissions } from '@/hooks/queries/use-roles';
 import { useCreateRole, useUpdateRole } from '@/hooks/mutations/use-roles';
-
-// ─── Descriptions ─────────────────────────────────────────────────────────────
-
-const permissionGroupDescriptions: Record<string, string> = {
-  dashboard: 'Overview and business metrics',
-  clients: 'Client records and profile management',
-  invoices: 'Billing and invoice workflow',
-  jobs: 'Service job scheduling and updates',
-  contracts: 'Contract creation and maintenance',
-  roles: 'Role assignment and access controls',
-  payments: 'Payment processing and records',
-  employees: 'Employee management and access',
-  requests: 'Service request handling',
-  tasks: 'Task creation and assignment',
-  analytics: 'Business analytics and reports',
-  settings: 'Business configuration options',
-  schedule: 'Schedule management and calendar',
-  schedules: 'Schedule management and calendar',
-  time: 'Time tracking and clock management',
-  files: 'File storage and document management',
-};
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const toTitleCase = (value: string) =>
   value.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-const formatAction = (perm: string) => {
-  const { action } = splitPermission(perm);
-  return toTitleCase(action || perm);
-};
-
-const formatLabel = (perm: string) => {
-  const { module: group, action } = splitPermission(perm);
-  return `${toTitleCase(action)} ${toTitleCase(group)}`.trim();
-};
 
 // ─── Circular toggle ──────────────────────────────────────────────────────────
 
@@ -59,11 +42,15 @@ function CircleToggle({
   indeterminate,
   onChange,
   size = 'md',
+  disabled = false,
+  label,
 }: {
   checked: boolean;
   indeterminate?: boolean;
   onChange: () => void;
   size?: 'sm' | 'md';
+  disabled?: boolean;
+  label?: string;
 }) {
   const dim = size === 'sm' ? 'h-[18px] w-[18px]' : 'h-5 w-5';
   const iconSize = size === 'sm' ? 8 : 10;
@@ -75,13 +62,17 @@ function CircleToggle({
       type='button'
       role='checkbox'
       aria-checked={indeterminate ? 'mixed' : checked}
+      aria-label={label}
+      disabled={disabled}
       onClick={onChange}
       className={cn(
         'flex shrink-0 items-center justify-center rounded-full border-2 transition-all',
         dim,
         active
           ? 'border-primary bg-primary'
-          : 'border-muted-foreground/40 bg-transparent hover:border-primary/50',
+          : 'border-muted-foreground/40 bg-transparent',
+        !active && !disabled && 'hover:border-primary/50',
+        disabled && 'cursor-not-allowed opacity-50',
       )}
     >
       {checked && (
@@ -96,29 +87,45 @@ function CircleToggle({
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
+// One shared empty list, so effects that depend on the permissions don't rerun every render.
+const NO_PERMISSIONS: string[] = [];
+
 const RoleEdit = () => {
+  const t = useT();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const id = params?.id ?? '';
   const isNew = id === 'new';
 
   const { data: existingRole, isLoading: isLoadingRole } = useRole(id);
-  const { data: apiPermissions = [], isLoading: isLoadingPermissions } = usePermissions();
+  const { data: apiPermissions = NO_PERMISSIONS, isLoading: isLoadingPermissions } =
+    usePermissions();
   const createRole = useCreateRole();
   const updateRole = useUpdateRole();
 
   const [roleName, setRoleName] = useState('');
-  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+  // A new team role starts with the permissions every role has.
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>(() =>
+    withFixedPermissions([])
+  );
   const [nameError, setNameError] = useState('');
   const [permissionError, setPermissionError] = useState('');
   const [permissionQuery, setPermissionQuery] = useState('');
 
   useEffect(() => {
-    if (existingRole) {
+    if (existingRole && !isLoadingPermissions) {
       setRoleName(existingRole.name);
-      setSelectedPermissions([...existingRole.permissions]);
+      // The owner role keeps everything; team roles show the fixed permissions as they apply.
+      // Keys the app no longer offers (still stored on older roles) are dropped.
+      const offered = new Set(apiPermissions);
+      const stored = existingRole.permissions.filter((p) => offered.has(p));
+      setSelectedPermissions(
+        existingRole.isOwnerRole
+          ? stored
+          : withRequiredViews(withFixedPermissions(stored), apiPermissions)
+      );
     }
-  }, [existingRole]);
+  }, [existingRole, apiPermissions, isLoadingPermissions]);
 
   // Group API permissions by module segment (supports both "module:action" and "module.action")
   const permissionGroups = useMemo(() => {
@@ -140,62 +147,78 @@ const RoleEdit = () => {
         const filtered = perms.filter((perm) => {
           if (!q) return true;
           const { action = '' } = splitPermission(perm);
-          return `${group} ${action} ${toTitleCase(group)} ${toTitleCase(action)}`
+          return `${group} ${action} ${toTitleCase(group)} ${toTitleCase(action)} ${permissionLabel(perm, t)}`
             .toLowerCase()
             .includes(q);
         });
         return [group, filtered] as [string, string[]];
       })
       .filter(([, perms]) => perms.length > 0);
-  }, [permissionGroups, permissionQuery]);
+  }, [permissionGroups, permissionQuery, t]);
 
   const visiblePermissions = useMemo(
     () => filteredGroups.flatMap(([, perms]) => perms),
     [filteredGroups],
   );
 
+  /** Fixed permissions (Dashboard on, Roles off) cannot be changed on a team role. */
+  const isEditable = (perm: string) => fixedPermissionState(perm) === null;
+
+  /** Every change keeps the view that a selected create, edit or delete depends on. */
+  const updateSelection = (change: (prev: string[]) => string[]) =>
+    setSelectedPermissions((prev) => withRequiredViews(change(prev), apiPermissions));
+
+  /** A view stays on while a create, edit or delete of its module is selected. */
+  const isViewLocked = (perm: string) => isRequiredView(perm, selectedPermissions);
+
   const togglePermission = (perm: string) => {
+    if (!isEditable(perm)) return;
+    if (selectedPermissions.includes(perm) && isViewLocked(perm)) return;
     setPermissionError('');
-    setSelectedPermissions((prev) =>
+    updateSelection((prev) =>
       prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm],
     );
   };
 
   const toggleGroup = (groupPerms: string[]) => {
+    const editable = groupPerms.filter(isEditable);
+    if (editable.length === 0) return;
     setPermissionError('');
-    const allSelected = groupPerms.every((p) => selectedPermissions.includes(p));
+    const allSelected = editable.every((p) => selectedPermissions.includes(p));
     if (allSelected) {
-      setSelectedPermissions((prev) => prev.filter((p) => !groupPerms.includes(p)));
+      updateSelection((prev) => prev.filter((p) => !editable.includes(p)));
     } else {
-      setSelectedPermissions((prev) => [...new Set([...prev, ...groupPerms])]);
+      updateSelection((prev) => [...new Set([...prev, ...editable])]);
     }
   };
 
+  const editableVisible = visiblePermissions.filter(isEditable);
+
   const selectAllVisible = () => {
-    if (visiblePermissions.length === 0) return;
+    if (editableVisible.length === 0) return;
     setPermissionError('');
-    setSelectedPermissions((prev) => [...new Set([...prev, ...visiblePermissions])]);
+    updateSelection((prev) => [...new Set([...prev, ...editableVisible])]);
   };
 
   const clearVisible = () => {
-    if (visiblePermissions.length === 0) return;
-    const s = new Set<string>(visiblePermissions);
-    setSelectedPermissions((prev) => prev.filter((p) => !s.has(p)));
+    if (editableVisible.length === 0) return;
+    const s = new Set<string>(editableVisible);
+    updateSelection((prev) => prev.filter((p) => !s.has(p)));
   };
 
   const isSaving = createRole.isPending || updateRole.isPending;
 
   const handleSave = () => {
     if (!roleName.trim()) {
-      setNameError('Role name is required');
+      setNameError(t('roles.nameRequired'));
       return;
     }
     if (roleName.trim().length > 60) {
-      setNameError('Role name cannot exceed 60 characters');
+      setNameError(t('roles.nameTooLong'));
       return;
     }
     if (selectedPermissions.length === 0) {
-      setPermissionError('Select at least one permission');
+      setPermissionError(t('roles.selectOne'));
       return;
     }
 
@@ -206,11 +229,11 @@ const RoleEdit = () => {
         { name, permissions: selectedPermissions },
         {
           onSuccess: () => {
-            toast.success('Role created', { description: `"${name}" has been created.` });
+            toast.success(t('roles.created'), { description: t('roles.createdBody', { name }) });
             router.push('/roles');
           },
           onError: (err) => {
-            toast.error('Failed to create role', { description: getApiErrorMessage(err) });
+            toast.error(t('roles.createFailed'), { description: getApiErrorMessage(err) });
           },
         },
       );
@@ -219,11 +242,11 @@ const RoleEdit = () => {
         { id, input: { name, permissions: selectedPermissions } },
         {
           onSuccess: () => {
-            toast.success('Role updated', { description: `"${name}" has been updated.` });
+            toast.success(t('roles.updated'), { description: t('roles.updatedBody', { name }) });
             router.push('/roles');
           },
           onError: (err) => {
-            toast.error('Failed to update role', { description: getApiErrorMessage(err) });
+            toast.error(t('roles.updateFailed'), { description: getApiErrorMessage(err) });
           },
         },
       );
@@ -231,10 +254,12 @@ const RoleEdit = () => {
   };
 
   const isLocked = !isNew && existingRole?.isOwnerRole;
-  const pageTitle = isNew ? 'Create Role' : 'Edit Role';
+  // System role names identify the role, so only their permissions can change
+  const isNameLocked = !isNew && !isLocked && !!existingRole?.isSystem;
+  const pageTitle = isNew ? t('roles.create') : t('roles.editTitle');
   const pageSubtitle = isNew
-    ? 'Define a new role and configure its permissions.'
-    : 'Update the role name and permissions.';
+    ? t('roles.createSubtitle')
+    : t('roles.editSubtitle');
 
   // ─── Loading skeleton ────────────────────────────────────────────────────────
 
@@ -291,7 +316,7 @@ const RoleEdit = () => {
             onClick={() => router.push('/roles')}
             disabled={isSaving}
           >
-            Cancel
+            {t('roles.cancel')}
           </Button>
           <Button
             onClick={handleSave}
@@ -300,13 +325,13 @@ const RoleEdit = () => {
           >
             {isSaving ? (
               <>
-                <Loader2 size={15} className='mr-1.5 animate-spin' />
-                Saving...
+                <Loader2 size={15} className='me-1.5 animate-spin' />
+                {t('roles.saving')}
               </>
             ) : (
               <>
-                <Check size={15} className='mr-1.5' />
-                {isNew ? 'Create Role' : 'Update Role'}
+                <Check size={15} className='me-1.5' />
+                {isNew ? t('roles.create') : t('roles.update')}
               </>
             )}
           </Button>
@@ -316,23 +341,34 @@ const RoleEdit = () => {
       {/* Role name */}
       <div className='space-y-2'>
         <Label htmlFor='role-name' className='text-sm font-semibold'>
-          Role Name
+          {t('roles.nameLabel')}
         </Label>
         <Input
           id='role-name'
-          placeholder='e.g. Technician'
+          placeholder={t('roles.namePlaceholder')}
           value={roleName}
           onChange={(e) => {
             setRoleName(e.target.value);
             setNameError('');
           }}
-          className={cn('max-w-sm', nameError && 'border-destructive')}
+          className={cn(
+            'max-w-sm',
+            nameError && 'border-destructive',
+            isNameLocked && 'cursor-default bg-muted text-muted-foreground'
+          )}
           maxLength={60}
           disabled={isSaving || isLocked}
+          readOnly={isNameLocked}
+          aria-describedby={isNameLocked ? 'role-name-locked' : undefined}
         />
         {nameError && <p className='text-xs text-destructive'>{nameError}</p>}
         {isLocked && (
-          <p className='text-xs text-muted-foreground'>Owner role name and permissions are locked.</p>
+          <p className='text-xs text-muted-foreground'>{t('roles.locked')}</p>
+        )}
+        {isNameLocked && (
+          <p id='role-name-locked' className='text-xs text-muted-foreground'>
+            {t('roles.systemNameLocked')}
+          </p>
         )}
       </div>
 
@@ -340,25 +376,28 @@ const RoleEdit = () => {
       <div className='space-y-4'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div>
-            <p className='text-sm font-semibold'>Permissions</p>
+            <p className='text-sm font-semibold'>{t('roles.permissions')}</p>
             <p className='text-xs text-muted-foreground'>
-              Choose what this role can access and modify.
+              {t('roles.permissionsHelp')}
             </p>
           </div>
           <Badge className='gradient-bg text-primary-foreground'>
-            {selectedPermissions.length} selected of {apiPermissions.length}
+            {t('roles.selectedOf', {
+              selected: selectedPermissions.length,
+              total: apiPermissions.length,
+            })}
           </Badge>
         </div>
 
         {/* Search + bulk actions */}
         <div className='flex flex-wrap items-center gap-2'>
           <div className='relative min-w-[220px] flex-1 sm:max-w-sm'>
-            <Search className='pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+            <Search className='pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
             <Input
               value={permissionQuery}
               onChange={(e) => setPermissionQuery(e.target.value)}
-              placeholder='Search permissions...'
-              className='pl-9'
+              placeholder={t('roles.search')}
+              className='ps-9'
               disabled={isLocked}
             />
           </div>
@@ -367,27 +406,29 @@ const RoleEdit = () => {
             variant='outline'
             size='sm'
             onClick={selectAllVisible}
-            disabled={isLocked || visiblePermissions.length === 0}
+            disabled={isLocked || editableVisible.length === 0}
           >
-            Select visible
+            {t('roles.selectVisible')}
           </Button>
           <Button
             type='button'
             variant='outline'
             size='sm'
             onClick={clearVisible}
-            disabled={isLocked || visiblePermissions.length === 0}
+            disabled={isLocked || editableVisible.length === 0}
           >
-            Clear visible
+            {t('roles.clearVisible')}
           </Button>
         </div>
+
+        {!isLocked && <p className='text-xs text-muted-foreground'>{t('roles.fixedHint')}</p>}
 
         {permissionError && <p className='text-xs text-destructive'>{permissionError}</p>}
 
         {/* Permission group grid */}
         {filteredGroups.length === 0 ? (
           <div className='rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground'>
-            No permissions match your search.
+            {t('roles.noMatch')}
           </div>
         ) : (
           <div className='grid gap-3 md:grid-cols-2'>
@@ -395,6 +436,7 @@ const RoleEdit = () => {
               const selectedCount = perms.filter((p) => selectedPermissions.includes(p)).length;
               const allChecked = selectedCount === perms.length;
               const someChecked = selectedCount > 0 && !allChecked;
+              const groupFixed = !isLocked && !perms.some(isEditable);
 
               return (
                 <motion.div
@@ -407,9 +449,9 @@ const RoleEdit = () => {
                   {/* Group header */}
                   <div className='flex items-start justify-between gap-3 border-b border-border px-4 py-3'>
                     <div className='min-w-0'>
-                      <p className='font-semibold leading-none'>{toTitleCase(group)}</p>
+                      <p className='font-semibold leading-none'>{permissionModuleName(group, t)}</p>
                       <p className='mt-1 text-xs text-muted-foreground'>
-                        {permissionGroupDescriptions[group] ?? 'Permission set'}
+                        {permissionModuleDescription(group, t) ?? t('roles.permissionSet')}
                       </p>
                     </div>
                     <div className='flex shrink-0 items-center gap-2'>
@@ -421,6 +463,7 @@ const RoleEdit = () => {
                         indeterminate={someChecked}
                         onChange={() => !isLocked && toggleGroup(perms)}
                         size='md'
+                        disabled={groupFixed}
                       />
                     </div>
                   </div>
@@ -429,27 +472,53 @@ const RoleEdit = () => {
                   <div className='divide-y divide-border/60'>
                     {perms.map((perm) => {
                       const checked = selectedPermissions.includes(perm);
+                      const fixed = isLocked ? null : fixedPermissionState(perm);
+                      const viewLocked =
+                        !isLocked && fixed === null && checked && isViewLocked(perm);
+                      const readOnly = isLocked || fixed !== null || viewLocked;
                       return (
                         <label
                           key={perm}
                           className={cn(
                             'flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 transition-colors',
-                            !isLocked && 'hover:bg-muted/40',
-                            isLocked && 'cursor-default opacity-60',
-                            checked && !isLocked && 'bg-primary/5',
+                            !readOnly && 'hover:bg-muted/40',
+                            readOnly && 'cursor-default opacity-60',
+                            checked && !readOnly && 'bg-primary/5',
                           )}
                         >
                           <div className='min-w-0'>
-                            <p className='text-sm font-medium leading-none'>{formatAction(perm)}</p>
+                            <p className='text-sm font-medium leading-none'>{permissionActionName(perm, t)}</p>
                             <p className='mt-0.5 text-[11px] text-muted-foreground'>
-                              {formatLabel(perm)}
+                              {permissionLabel(perm, t)}
                             </p>
                           </div>
-                          <CircleToggle
-                            checked={checked}
-                            onChange={() => !isLocked && togglePermission(perm)}
-                            size='sm'
-                          />
+                          <div className='flex shrink-0 items-center gap-2'>
+                            {fixed !== null && (
+                              <span className='rounded-full border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground'>
+                                {fixed ? t('roles.fixedAlwaysOn') : t('roles.fixedOwnerOnly')}
+                              </span>
+                            )}
+                            {viewLocked && (
+                              <span className='rounded-full border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground'>
+                                {t('roles.viewRequired')}
+                              </span>
+                            )}
+                            <CircleToggle
+                              checked={checked}
+                              onChange={() => !readOnly && togglePermission(perm)}
+                              size='sm'
+                              disabled={fixed !== null || viewLocked}
+                              label={
+                                viewLocked
+                                  ? t('roles.viewRequired')
+                                  : fixed === null
+                                    ? undefined
+                                    : fixed
+                                      ? t('roles.fixedAlwaysOn')
+                                      : t('roles.fixedOwnerOnly')
+                              }
+                            />
+                          </div>
                         </label>
                       );
                     })}
@@ -464,7 +533,7 @@ const RoleEdit = () => {
       {/* Bottom action bar */}
       <div className='flex justify-end gap-2 border-t border-border pt-6'>
         <Button variant='outline' onClick={() => router.push('/roles')} disabled={isSaving}>
-          Cancel
+          {t('roles.cancel')}
         </Button>
         <Button
           onClick={handleSave}
@@ -473,13 +542,13 @@ const RoleEdit = () => {
         >
           {isSaving ? (
             <>
-              <Loader2 size={15} className='mr-1.5 animate-spin' />
-              Saving...
+              <Loader2 size={15} className='me-1.5 animate-spin' />
+              {t('roles.saving')}
             </>
           ) : (
             <>
-              <Check size={15} className='mr-1.5' />
-              {isNew ? 'Create Role' : 'Update Role'}
+              <Check size={15} className='me-1.5' />
+              {isNew ? t('roles.create') : t('roles.update')}
             </>
           )}
         </Button>

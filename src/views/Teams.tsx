@@ -2,16 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Video } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import EmployeesTab from '@/components/teams/EmployeesTab';
 import SchedulingTab from '@/components/teams/SchedulingTab';
 import TimeTrackingTab from '@/components/teams/TimeTrackingTab';
 import TasksTab from '@/components/teams/TasksTab';
 import CommunicationsTab from '@/components/teams/CommunicationsTab';
-import { toast } from '@/components/ui/sonner';
 import { useAccess } from '@/hooks/permissions/use-access';
 
 type TabDef = {
@@ -43,6 +40,8 @@ const Teams = () => {
     return { tab: params.get('tab'), task: params.get('task') };
   });
 
+  // Permissions refetch on focus, so a revoked tab must hand over to one still visible.
+  const visibleKey = visibleTabs.map((t) => t.value).join(',');
   useEffect(() => {
     if (access.isResolving || visibleTabs.length === 0) return;
     setActiveTab((prev) => {
@@ -50,12 +49,15 @@ const Teams = () => {
       const stillVisible = visibleTabs.some((t) => t.value === wanted);
       return stillVisible && wanted ? wanted : visibleTabs[0].value;
     });
-  }, [access.isResolving]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [access.isResolving, visibleKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleConferenceCall = () => {
-    toast.success('Conference call started', {
-      description: 'All team members have been notified to join the video call.',
-    });
+  // Keep the open tab in the URL so Back from a sub-page (or a reload) lands on it again.
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tab);
+    url.searchParams.delete('task');
+    window.history.replaceState(null, '', url);
   };
 
   return (
@@ -67,12 +69,7 @@ const Teams = () => {
             Manage your team, schedules, tasks, and communications.
           </p>
         </div>
-        <Button
-          onClick={handleConferenceCall}
-          className='w-full gap-2 bg-gradient-to-r from-primary to-secondary text-primary-foreground hover:opacity-90 sm:w-auto'
-        >
-          <Video size={16} /> Conference Call
-        </Button>
+        {/* Conference Call button hidden for now; the call hooks and /calls page stay for its return. */}
       </div>
 
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
@@ -86,7 +83,7 @@ const Teams = () => {
             <Skeleton className='h-64 w-full rounded-xl' />
           </div>
         ) : (
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <Tabs value={activeTab} onValueChange={handleTabChange}>
             <TabsList className='w-full justify-start overflow-x-auto whitespace-nowrap [&::-webkit-scrollbar]:hidden [scrollbar-width:none]'>
               {visibleTabs.map((tab) => (
                 <TabsTrigger key={tab.value} value={tab.value} className='shrink-0'>

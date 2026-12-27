@@ -4,13 +4,13 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { tasks, type TasksQuery, type TaskActivitiesQuery } from '@/lib/api-client';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
 
-export function useTasks(query: TasksQuery = {}) {
+export function useTasks(query: TasksQuery = {}, options: { enabled?: boolean } = {}) {
   const { businessId, isReady } = useBusinessAuth();
 
   return useQuery({
     queryKey: ['tasks', businessId, query],
     queryFn: () => tasks.list(businessId, query),
-    enabled: isReady,
+    enabled: isReady && (options.enabled ?? true),
     placeholderData: keepPreviousData,
   });
 }

@@ -30,6 +30,7 @@ export function useDeleteClientFile(clientId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { processing: 'deleting' },
     mutationFn: (fileId: string) => files.delete(businessId, fileId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['client-files', businessId, clientId] });

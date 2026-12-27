@@ -1,5 +1,6 @@
 'use client';
 
+import { useSafeT } from '@/i18n/I18nProvider';
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -16,12 +17,13 @@ export interface ErrorPageProps {
 }
 
 const ErrorPage = ({
-  title = 'Something went wrong',
-  description = 'An unexpected error occurred while processing your request. Our team has been notified. Please try again in a moment.',
+  title,
+  description,
   errorCode = '500',
   errorMessage,
   onRetry,
 }: ErrorPageProps) => {
+  const t = useSafeT();
   const router = useRouter();
 
   const particles = useMemo(
@@ -50,7 +52,7 @@ const ErrorPage = ({
         transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
       />
       <motion.div
-        className='pointer-events-none absolute -bottom-40 -right-40 h-[24rem] w-[24rem] rounded-full bg-secondary/20 opacity-40 blur-3xl'
+        className='pointer-events-none absolute -bottom-40 -end-40 h-[24rem] w-[24rem] rounded-full bg-secondary/20 opacity-40 blur-3xl'
         animate={{ scale: [1.1, 1, 1.1] }}
         transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
       />
@@ -105,7 +107,7 @@ const ErrorPage = ({
               <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75' />
               <span className='relative inline-flex h-2 w-2 rounded-full bg-destructive' />
             </span>
-            Error {errorCode}
+            {t('errorPage.code', { code: errorCode })}
           </motion.div>
 
           <motion.h1
@@ -114,7 +116,7 @@ const ErrorPage = ({
             transition={{ delay: 0.3, duration: 0.5 }}
             className='mt-6 text-3xl font-bold tracking-tight text-foreground md:text-4xl'
           >
-            {title}
+            {title ?? t('errorPage.title')}
           </motion.h1>
 
           <motion.p
@@ -123,7 +125,7 @@ const ErrorPage = ({
             transition={{ delay: 0.4, duration: 0.5 }}
             className='mx-auto mt-3 max-w-md text-base text-muted-foreground'
           >
-            {description}
+            {description ?? t('errorPage.body')}
           </motion.p>
 
           {errorMessage && (
@@ -131,7 +133,7 @@ const ErrorPage = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.5, duration: 0.5 }}
-              className='mx-auto mt-6 max-w-md rounded-lg border border-border bg-muted/50 p-3 text-left font-mono text-xs text-muted-foreground'
+              className='mx-auto mt-6 max-w-md rounded-lg border border-border bg-muted/50 p-3 text-start font-mono text-xs text-muted-foreground'
             >
               {errorMessage}
             </motion.div>
@@ -146,12 +148,12 @@ const ErrorPage = ({
             <Button variant='outline' size='lg' asChild className='w-full sm:w-auto'>
               <Link href='/dashboard'>
                 <Home className='h-4 w-4' />
-                Dashboard
+                {t('errorPage.dashboard')}
               </Link>
             </Button>
             <Button size='lg' onClick={handleRetry} className='w-full gradient-bg hover:opacity-90 sm:w-auto'>
               <RefreshCw className='h-4 w-4' />
-              Try again
+              {t('errorPage.tryAgain')}
             </Button>
           </motion.div>
 
@@ -164,7 +166,7 @@ const ErrorPage = ({
             className='mt-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground'
           >
             <LifeBuoy className='h-4 w-4' />
-            Contact support
+            {t('errorPage.support')}
           </motion.button>
         </div>
       </motion.div>
