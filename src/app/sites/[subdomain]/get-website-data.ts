@@ -7,7 +7,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'https://api-dev.servix
 
 export interface SiteData {
   data: WebsitePublicData;
-  /** True when rendered from a signed preview link, which also works for drafts. */
+  /** True only for a draft, shown through a signed preview link; a published site never is. */
   isPreview: boolean;
 }
 
@@ -30,19 +30,23 @@ export const getWebsiteData = cache(async (subdomain: string): Promise<SiteData 
   const token =
     (await headers()).get(PREVIEW_HEADER) ?? (await cookies()).get(PREVIEW_COOKIE)?.value;
 
-  if (token) {
-    // The API rejects a token issued for a different subdomain, so one site's draft can't be shown
-    // under another's address.
-    const data = await fetchSiteData(
-      `${API_BASE}/website/preview/${encodeURIComponent(subdomain)}?token=${encodeURIComponent(token)}`,
-      { cache: 'no-store' }
-    );
-    if (data) return { data, isPreview: true };
-  }
-
   // no-store: an owner's change must show on the very next visit, with no cache to clear.
-  const data = await fetchSiteData(`${API_BASE}/website/public/${encodeURIComponent(subdomain)}`, {
+  const publicData = fetchSiteData(`${API_BASE}/website/public/${encodeURIComponent(subdomain)}`, {
     cache: 'no-store',
   });
-  return data ? { data, isPreview: false } : null;
+  // Both endpoints serve the same saved config; the public one only 404s until it's published. So a
+  // token doesn't make this a draft: the owner's "Preview" link, or its hour-long cookie, opens a
+  // published site too. Fetched in parallel so a draft costs no extra round trip.
+  // The API rejects a token issued for a different subdomain, so one site's draft can't be shown
+  // under another's address.
+  const previewData = token
+    ? fetchSiteData(
+        `${API_BASE}/website/preview/${encodeURIComponent(subdomain)}?token=${encodeURIComponent(token)}`,
+        { cache: 'no-store' }
+      )
+    : Promise.resolve(null);
+
+  const [published, draft] = await Promise.all([publicData, previewData]);
+  if (published) return { data: published, isPreview: false };
+  return draft ? { data: draft, isPreview: true } : null;
 });
