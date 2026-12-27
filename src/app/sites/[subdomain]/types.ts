@@ -27,6 +27,8 @@ export interface WebsitePublicData {
     email?: string;
     address?: string;
     services: string[];
+    /** What the booking dropdown offers (the owner's enabled services). Older API versions omit it. */
+    bookingServices?: string[];
   };
   website: {
     colorPrimary: string;

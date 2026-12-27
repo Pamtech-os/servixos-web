@@ -46,6 +46,9 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/sonner';
 import ConfirmModal from '@/components/ConfirmModal';
 import WebsitePhotosEditor from '@/components/website/WebsitePhotosEditor';
+import BookingServiceOptionsEditor, {
+  serviceOptionsProblem,
+} from '@/components/website/BookingServiceOptionsEditor';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWebsiteConfig } from '@/hooks/queries/use-website';
 import {
@@ -57,7 +60,11 @@ import {
   useCreatePreviewLinkMutation,
 } from '@/hooks/mutations/use-website';
 import { getApiErrorMessage } from '@/common/network/http-client';
-import type { WebsiteBookingFieldKey, WebsiteAiContent } from '@/lib/api-client';
+import type {
+  WebsiteBookingFieldKey,
+  WebsiteAiContent,
+  WebsiteBookingServiceOption,
+} from '@/lib/api-client';
 import type { LucideIcon } from 'lucide-react';
 import { SITE_TEMPLATES, resolveTemplate, type SiteTemplate } from '@/lib/website/site-templates';
 import { nameKey } from '@/lib/website/site-images';
@@ -70,7 +77,6 @@ interface BookingField {
   type: 'text' | 'email' | 'tel' | 'textarea' | 'date' | 'select';
   placeholder: string;
   required: boolean;
-  options?: string[];
   icon: LucideIcon;
 }
 
@@ -99,7 +105,7 @@ const DEFAULT_BOOKING_FIELDS: BookingField[] = [
   { id: 'clientName', label: 'Full Name', type: 'text', placeholder: 'John Doe', required: true, icon: User },
   { id: 'clientEmail', label: 'Email Address', type: 'email', placeholder: 'john@example.com', required: true, icon: Mail },
   { id: 'clientPhone', label: 'Phone Number', type: 'tel', placeholder: '+1 (555) 000-0000', required: false, icon: Phone },
-  { id: 'service', label: 'Service Required', type: 'select', placeholder: 'Select a service', required: true, options: [], icon: Wrench },
+  { id: 'service', label: 'Service Required', type: 'select', placeholder: 'Select a service', required: true, icon: Wrench },
   { id: 'requestedDate', label: 'Start Date', type: 'date', placeholder: 'Select start date', required: true, icon: CalendarIcon },
   { id: 'requestedEndDate', label: 'End Date', type: 'date', placeholder: 'Select end date', required: false, icon: CalendarIcon },
   { id: 'message', label: 'Job Details', type: 'textarea', placeholder: 'Describe what you need done...', required: false, icon: ClipboardList },
@@ -172,7 +178,6 @@ function buildBookingFields(
     type: FIELD_META[f.key].type,
     placeholder: f.placeholder ?? '',
     required: f.required,
-    options: f.key === 'service' ? [] : undefined,
     icon: FIELD_META[f.key].icon,
   }));
 }
@@ -207,6 +212,7 @@ const MyWebsite = () => {
   const [photosAtRisk, setPhotosAtRisk] = useState<string[]>([]);
 
   const [bookingFields, setBookingFields] = useState<BookingField[]>(DEFAULT_BOOKING_FIELDS);
+  const [serviceOptions, setServiceOptions] = useState<WebsiteBookingServiceOption[]>([]);
   const [bookingTitle, setBookingTitle] = useState('Book a Service');
   const [bookingDescription, setBookingDescription] = useState(
     "Fill out the form below to request a service. We'll get back to you within 24 hours.",
@@ -225,6 +231,11 @@ const MyWebsite = () => {
       setBookingDescription(websiteData.bookingForm.description ?? '');
     }
     setBookingFields(buildBookingFields(websiteData.bookingForm?.fields));
+    // Until the owner saves a list, the site offers the services from business setup.
+    setServiceOptions(
+      websiteData.bookingForm?.serviceOptions ??
+        (websiteData.setupServices ?? []).map((name) => ({ name, enabled: true }))
+    );
     setInitialized(true);
   }, [websiteData, initialized]);
 
@@ -311,6 +322,18 @@ const MyWebsite = () => {
   };
 
   const handleSaveBookingForm = async () => {
+    const problem = serviceOptionsProblem(serviceOptions);
+    if (problem) {
+      toast.error(t('website.saveFailed'), {
+        description:
+          problem === 'empty'
+            ? t('website.serviceOptionNameRequired')
+            : problem === 'duplicate'
+              ? t('website.serviceOptionDuplicate')
+              : t('website.serviceOptionNoneEnabled'),
+      });
+      return;
+    }
     try {
       await saveBookingForm.mutateAsync({
         title: bookingTitle,
@@ -320,6 +343,10 @@ const MyWebsite = () => {
           label: f.label,
           placeholder: f.placeholder || undefined,
           required: f.required,
+        })),
+        serviceOptions: serviceOptions.map((option) => ({
+          name: option.name.trim(),
+          enabled: option.enabled,
         })),
       });
       toast.success(t('website.formSaved'), {
@@ -376,19 +403,6 @@ const MyWebsite = () => {
   const handleToggleRequired = (fieldId: string) => {
     setBookingFields((prev) =>
       prev.map((f) => (f.id === fieldId ? { ...f, required: !f.required } : f)),
-    );
-  };
-
-  const handleUpdateServiceOptions = (newOptions: string) => {
-    setBookingFields((prev) =>
-      prev.map((f) =>
-        f.id === 'service'
-          ? {
-              ...f,
-              options: newOptions.split(',').map((o) => o.trim()).filter(Boolean),
-            }
-          : f,
-      ),
     );
   };
 
@@ -638,17 +652,11 @@ const MyWebsite = () => {
                         />
                       </div>
                     </div>
-                    {field.type === 'select' && field.options !== undefined && (
-                      <div className='space-y-1'>
-                        <Label className='text-[10px] text-muted-foreground'>
-                          {t('website.options')}
-                        </Label>
-                        <Input
-                          value={field.options.join(', ')}
-                          onChange={(e) => handleUpdateServiceOptions(e.target.value)}
-                          className='h-7 text-xs'
-                        />
-                      </div>
+                    {field.id === 'service' && (
+                      <BookingServiceOptionsEditor
+                        options={serviceOptions}
+                        onChange={setServiceOptions}
+                      />
                     )}
                   </motion.div>
                 ))}
