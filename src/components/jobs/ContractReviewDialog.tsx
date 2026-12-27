@@ -164,7 +164,7 @@ export default function ContractReviewDialog({
       {
         onSuccess: (next) => {
           toast.success(t('contract.redrafted'));
-          if (next?._id) onRedrafted?.(next._id);
+          if (next?.contractId) onRedrafted?.(next.contractId);
           else onOpenChange(false);
         },
         onError: (err) => {
