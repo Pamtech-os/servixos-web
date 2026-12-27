@@ -58,6 +58,16 @@ export default function DepositDialog({
     open ? job?.clientId : undefined
   );
   const jobInvoices = openInvoices.filter((inv) => inv.jobId === job?._id);
+  // After the first payment only the rest in full can be recorded, so the amount is fixed.
+  const fullBalanceOnly =
+    (jobInvoices.find((inv) => inv._id === depositInvoiceId)?.amountPaid ?? 0) > 0;
+  const handleInvoiceChange = (invoiceId: string) => {
+    setDepositInvoiceId(invoiceId);
+    const invoice = jobInvoices.find((inv) => inv._id === invoiceId);
+    if (invoice && invoice.amountPaid > 0) {
+      setDepositAmount(Math.round((invoice.totalAmount - invoice.amountPaid) * 100) / 100);
+    }
+  };
 
   const resetForm = () => {
     setDepositInvoiceId('');
@@ -126,7 +136,7 @@ export default function DepositDialog({
             <Label>{t('deposit.invoice')}</Label>
             <Select
               value={depositInvoiceId}
-              onValueChange={setDepositInvoiceId}
+              onValueChange={handleInvoiceChange}
               disabled={invoicesLoading || jobInvoices.length === 0}
             >
               <SelectTrigger>
@@ -156,7 +166,15 @@ export default function DepositDialog({
           </div>
           <div className='space-y-1.5'>
             <Label>{t('deposit.amount', { symbol: money.symbol })}</Label>
-            <PriceInput value={depositAmount} onChange={setDepositAmount} placeholder='0' />
+            <PriceInput
+              value={depositAmount}
+              onChange={setDepositAmount}
+              placeholder='0'
+              disabled={fullBalanceOnly}
+            />
+            {fullBalanceOnly && (
+              <p className='text-xs text-muted-foreground'>{t('payments.fullBalanceOnly')}</p>
+            )}
           </div>
           <div className='space-y-1.5'>
             <Label>{t('deposit.method')}</Label>
