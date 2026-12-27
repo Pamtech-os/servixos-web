@@ -210,6 +210,13 @@ export interface JobWorkflow {
 
 // ─── Jobs API ─────────────────────────────────────────────────────────────────
 
+/** What POST /jobs/:id/contract/generate returns; load the contract itself by `contractId`. */
+export interface GeneratedContract {
+  contractId: string;
+  pdfUrl: string | null;
+  html: string | null;
+}
+
 export const jobs = {
   list: async (
     businessId: string,
@@ -264,8 +271,9 @@ export const jobs = {
     protectedRequest<{ queued: boolean }>('POST', `/jobs/${jobId}/contract/send`, businessId),
 
   /** Drafts a new contract for the job; keeps the deposit percent of an existing draft. */
-  generateContract: (businessId: string, jobId: string): Promise<Contract> =>
-    protectedRequest<Contract>('POST', `/jobs/${jobId}/contract/generate`, businessId, undefined, {
+  /** Drafts the job's full contract (AI clauses, parties, service, payment and signatures). */
+  generateContract: (businessId: string, jobId: string): Promise<GeneratedContract> =>
+    protectedRequest<GeneratedContract>('POST', `/jobs/${jobId}/contract/generate`, businessId, undefined, {
       timeoutMs: CONTRACT_GENERATE_TIMEOUT_MS,
     }),
 };

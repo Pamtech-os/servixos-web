@@ -4,22 +4,27 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   contracts,
   jobs,
-  type CreateContractInput,
   type UpdateContractInput,
 } from '@/lib/api-client';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
 import { AI_SUGGESTIONS_KEY } from '@/hooks/queries/use-ai-suggestions';
 import { JOB_WORKFLOW_KEY } from '@/hooks/queries/use-jobs';
 
-export function useCreateContract() {
+/**
+ * Drafts the job's contract in full (POST /jobs/:id/contract/generate), the same draft a
+ * redraft makes, so the owner reviews the whole contract before sending it.
+ */
+export function useGenerateContract() {
   const { businessId } = useBusinessAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
     meta: { processing: 'contract' },
-    mutationFn: (input: CreateContractInput) => contracts.create(businessId, input),
-    onSuccess: () => {
+    mutationFn: (jobId: string) => jobs.generateContract(businessId, jobId),
+    onSuccess: (_data, jobId) => {
       void queryClient.invalidateQueries({ queryKey: ['contracts', businessId] });
+      void queryClient.invalidateQueries({ queryKey: [JOB_WORKFLOW_KEY, businessId, jobId] });
+      void queryClient.invalidateQueries({ queryKey: [AI_SUGGESTIONS_KEY, businessId] });
     },
   });
 }

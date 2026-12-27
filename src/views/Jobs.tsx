@@ -70,7 +70,7 @@ import {
   useStartJob,
   useCompleteJob,
 } from '@/hooks/mutations/use-jobs';
-import { useCreateContract, useSendJobContract } from '@/hooks/mutations/use-contracts';
+import { useGenerateContract, useSendJobContract } from '@/hooks/mutations/use-contracts';
 import { useContractByJob } from '@/hooks/queries/use-contracts';
 import { useManualPayments } from '@/hooks/queries/use-online-payments';
 import { useAiSuggestions } from '@/hooks/queries/use-ai-suggestions';
@@ -135,7 +135,7 @@ const Jobs = () => {
   const bulkDeleteJobs = useBulkDeleteJobs();
   const startJob = useStartJob();
   const completeJob = useCompleteJob();
-  const createContract = useCreateContract();
+  const createContract = useGenerateContract();
   const jobContractQuery = useContractByJob(viewJob?._id, viewJob?.clientId);
   const jobContract = jobContractQuery.data ?? null;
   const { data: suggestionsData } = useAiSuggestions();
@@ -284,24 +284,16 @@ const Jobs = () => {
   };
 
   const generateContract = (job: Job) => {
-    createContract.mutate(
-      {
-        clientId: job.clientId,
-        jobId: job._id,
-        name: job.title,
-        amount: job.totalAmount ?? job.price ?? 0,
+    createContract.mutate(job._id, {
+      onSuccess: (generated) => setReviewContractId(generated.contractId),
+      onError: (err) => {
+        // The app-wide out-of-credits handler already told the user.
+        if (isAiCreditsExhausted(err)) return;
+        const required = getSubscriptionRequiredInfo(err);
+        if (required) return showFeatureUpgrade('ai.contract-generator', required);
+        toast.error(t('jobs.contractFailed'), { description: getApiErrorMessage(err) });
       },
-      {
-        onSuccess: (contract) => setReviewContractId(contract._id),
-        onError: (err) => {
-          // The app-wide out-of-credits handler already told the user.
-          if (isAiCreditsExhausted(err)) return;
-          const required = getSubscriptionRequiredInfo(err);
-          if (required) return showFeatureUpgrade('ai.contract-generator', required);
-          toast.error(t('jobs.contractFailed'), { description: getApiErrorMessage(err) });
-        },
-      },
-    );
+    });
   };
 
   const handleSendContract = () => {
