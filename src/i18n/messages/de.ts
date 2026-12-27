@@ -2413,6 +2413,12 @@ export const DE_MESSAGES: Messages = {
     updateDetails: 'Angaben aktualisieren',
     openDashboard: 'Stripe-Dashboard öffnen',
     tryAgain: 'Erneut versuchen',
+    bannerConnectTitle: 'Verbinde Stripe, um online bezahlt zu werden.',
+    bannerConnectBody: 'Deine Kunden können ihre Zahlungslinks erst danach bezahlen. Es dauert nur wenige Minuten, und das Geld geht direkt auf dein Bankkonto.',
+    bannerPendingTitle: 'Schließe die Stripe-Verbindung ab.',
+    bannerPendingBody: 'Deine Stripe-Einrichtung ist noch nicht fertig, daher können Kunden ihre Zahlungslinks noch nicht bezahlen.',
+    bannerRestrictedTitle: 'Stripe benötigt weitere Angaben.',
+    bannerRestrictedBody: 'Online-Zahlungen sind pausiert, bis du deine Angaben bei Stripe aktualisierst.',
   },
   passwordReminder: {
     title: 'Zeit, dein Passwort zu ändern',

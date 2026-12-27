@@ -2388,6 +2388,12 @@ export const EN_MESSAGES = {
     updateDetails: 'Update details',
     openDashboard: 'Open Stripe dashboard',
     tryAgain: 'Try again',
+    bannerConnectTitle: 'Connect Stripe to get paid online.',
+    bannerConnectBody: 'Your clients can’t pay their payment links until you do. It takes a few minutes, and money goes straight to your bank.',
+    bannerPendingTitle: 'Finish connecting Stripe.',
+    bannerPendingBody: 'Your Stripe setup isn’t complete, so clients can’t pay their payment links yet.',
+    bannerRestrictedTitle: 'Stripe needs more details.',
+    bannerRestrictedBody: 'Online payments are paused until you update your details in Stripe.',
   },
   passwordReminder: {
     title: 'Time to update your password',

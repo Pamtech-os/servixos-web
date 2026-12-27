@@ -2401,6 +2401,12 @@ export const ES_MESSAGES: Messages = {
     updateDetails: 'Actualizar datos',
     openDashboard: 'Abrir panel de Stripe',
     tryAgain: 'Reintentar',
+    bannerConnectTitle: 'Conecta Stripe para cobrar en línea.',
+    bannerConnectBody: 'Tus clientes no pueden pagar sus enlaces de pago hasta que lo hagas. Solo toma unos minutos y el dinero va directo a tu banco.',
+    bannerPendingTitle: 'Termina de conectar Stripe.',
+    bannerPendingBody: 'Tu configuración de Stripe no está completa, así que los clientes aún no pueden pagar sus enlaces de pago.',
+    bannerRestrictedTitle: 'Stripe necesita más datos.',
+    bannerRestrictedBody: 'Los pagos en línea están en pausa hasta que actualices tus datos en Stripe.',
   },
   passwordReminder: {
     title: 'Es hora de actualizar tu contraseña',

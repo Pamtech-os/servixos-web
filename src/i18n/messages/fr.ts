@@ -2416,6 +2416,12 @@ export const FR_MESSAGES: Messages = {
     updateDetails: 'Mettre à jour les informations',
     openDashboard: 'Ouvrir le tableau de bord Stripe',
     tryAgain: 'Réessayer',
+    bannerConnectTitle: 'Connectez Stripe pour être payé en ligne.',
+    bannerConnectBody: 'Vos clients ne peuvent pas régler leurs liens de paiement tant que ce n’est pas fait. Cela prend quelques minutes, et l’argent arrive directement sur votre compte bancaire.',
+    bannerPendingTitle: 'Terminez la connexion à Stripe.',
+    bannerPendingBody: 'Votre configuration Stripe n’est pas terminée : vos clients ne peuvent pas encore régler leurs liens de paiement.',
+    bannerRestrictedTitle: 'Stripe a besoin de plus d’informations.',
+    bannerRestrictedBody: 'Les paiements en ligne sont suspendus jusqu’à la mise à jour de vos informations dans Stripe.',
   },
   passwordReminder: {
     title: 'Il est temps de changer votre mot de passe',

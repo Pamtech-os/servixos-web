@@ -2411,6 +2411,12 @@ export const AR_MESSAGES: Messages = {
     updateDetails: 'تحديث التفاصيل',
     openDashboard: 'فتح لوحة تحكم Stripe',
     tryAgain: 'حاول مرة أخرى',
+    bannerConnectTitle: 'اربط Stripe لتتلقى المدفوعات عبر الإنترنت.',
+    bannerConnectBody: 'لا يستطيع عملاؤك الدفع عبر روابط الدفع حتى تقوم بذلك. يستغرق الأمر بضع دقائق، وتصل الأموال مباشرة إلى حسابك البنكي.',
+    bannerPendingTitle: 'أكمل ربط Stripe.',
+    bannerPendingBody: 'إعداد Stripe لم يكتمل بعد، لذا لا يستطيع العملاء الدفع عبر روابط الدفع حتى الآن.',
+    bannerRestrictedTitle: 'يحتاج Stripe إلى مزيد من التفاصيل.',
+    bannerRestrictedBody: 'المدفوعات عبر الإنترنت متوقفة حتى تحدّث بياناتك في Stripe.',
   },
   passwordReminder: {
     title: 'حان وقت تحديث كلمة المرور',
