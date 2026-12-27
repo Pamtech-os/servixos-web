@@ -11,6 +11,7 @@ import PasswordReminderDialog from '@/components/password/PasswordReminderDialog
 import PasswordUpdateGate from '@/components/password/PasswordUpdateGate';
 import LearnMoreDrawer from '@/components/learning/LearnMoreDrawer';
 import NotificationPopups from '@/components/notifications/NotificationPopups';
+import ConnectStripeBanner from '@/components/ConnectStripeBanner';
 import NewBusinessBanner from '@/components/NewBusinessBanner';
 import TwoFactorBanner from '@/components/two-factor/TwoFactorBanner';
 import ActiveCallBanner from '@/components/calls/ActiveCallBanner';
@@ -265,6 +266,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
         {isAIAdvisorRoute ? (
           <div className='flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden pt-14 md:h-dvh md:pt-0'>
             <AppHeader />
+            <ConnectStripeBanner />
             <NewBusinessBanner />
             <TwoFactorBanner />
             <ActiveCallBanner />
@@ -289,6 +291,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
         ) : (
           <div className='pt-14 md:pt-0'>
             <AppHeader />
+            <ConnectStripeBanner />
             <NewBusinessBanner />
             <TwoFactorBanner />
             <ActiveCallBanner />
