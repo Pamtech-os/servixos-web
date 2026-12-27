@@ -54,10 +54,18 @@ export interface WebsiteBookingField {
   required: boolean;
 }
 
+/** One choice in the booking form's service dropdown; disabled ones are hidden from visitors. */
+export interface WebsiteBookingServiceOption {
+  name: string;
+  enabled: boolean;
+}
+
 export interface WebsiteBookingForm {
   title: string;
   description?: string;
   fields: WebsiteBookingField[];
+  /** Unset until the owner first saves a list; the site then offers the setup services. */
+  serviceOptions?: WebsiteBookingServiceOption[];
 }
 
 export interface WebsiteAiContent {
@@ -80,6 +88,8 @@ export interface WebsiteConfig {
   logoUrl?: string;
   aiContent?: WebsiteAiContent;
   bookingForm?: WebsiteBookingForm;
+  /** Services from business setup: the dropdown's starting list. Older API versions omit it. */
+  setupServices?: string[];
   /** Approved AI-setup details; absent for businesses not created through AI setup. */
   profile?: SiteProfile;
   /** The owner's uploads; drives the photo upload and remove controls. */

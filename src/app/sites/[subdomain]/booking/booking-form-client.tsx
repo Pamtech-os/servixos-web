@@ -229,7 +229,7 @@ export default function BookingFormClient({ data, subdomain, isPreview = false }
                       className='rounded-xl border-gray-200 bg-white text-gray-900 shadow-lg'
                       style={{ '--site-brand': colorPrimary } as React.CSSProperties}
                     >
-                      {business.services.map((opt) => (
+                      {(business.bookingServices ?? business.services).map((opt) => (
                         <SelectItem
                           key={opt}
                           value={opt}
