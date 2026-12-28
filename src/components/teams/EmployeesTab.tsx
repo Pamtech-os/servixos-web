@@ -356,27 +356,29 @@ const EmployeesTab = () => {
                 transition={{ delay: index * 0.04 }}
               >
                 <Card className='transition-shadow hover:shadow-md'>
-                  <CardContent className='flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between'>
-                    <div className='flex items-center gap-3'>
-                      <div className='gradient-bg flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold text-primary-foreground'>
+                  <CardContent className='flex min-w-0 flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between'>
+                    <div className='flex min-w-0 items-center gap-3'>
+                      <div className='gradient-bg flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-primary-foreground'>
                         {getInitials(employee.fullName)}
                       </div>
-                      <div className='min-w-0'>
-                        <p className='font-medium'>{employee.fullName}</p>
-                        <div className='flex flex-wrap items-center gap-2 text-xs text-muted-foreground'>
-                          <span className='flex items-center gap-1'>
-                            <Mail size={12} />{' '}
-                            <span className='truncate'>{employee.email}</span>
+                      <div className='min-w-0 flex-1'>
+                        <p className='truncate font-medium'>{employee.fullName}</p>
+                        <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground'>
+                          <span className='flex min-w-0 max-w-full items-center gap-1'>
+                            <Mail size={12} className='shrink-0' />
+                            <span className='truncate' title={employee.email}>
+                              {employee.email}
+                            </span>
                           </span>
                           {employee.phone && (
-                            <span className='flex items-center gap-1'>
+                            <span className='flex shrink-0 items-center gap-1'>
                               <Phone size={12} /> {employee.phone}
                             </span>
                           )}
                         </div>
                       </div>
                     </div>
-                    <div className='flex items-center gap-2'>
+                    <div className='flex shrink-0 items-center gap-2'>
                       <Badge variant='outline' className='gap-1'>
                         <ShieldCheck size={12} /> {roleNameById[employee.roleId] ?? t('employees.unknownRole')}
                       </Badge>

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   contracts,
   jobs,
+  type SignContractInput,
   type UpdateContractInput,
 } from '@/lib/api-client';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
@@ -42,6 +43,20 @@ export function useUpdateContract() {
       void queryClient.invalidateQueries({
         queryKey: [JOB_WORKFLOW_KEY, businessId, contract.jobId],
       });
+    },
+  });
+}
+
+/** Adds the business's signature, full name and date to a draft contract. */
+export function useSignContractAsBusiness() {
+  const { businessId } = useBusinessAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: SignContractInput }) =>
+      contracts.signAsBusiness(businessId, id, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['contracts', businessId] });
     },
   });
 }

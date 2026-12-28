@@ -27,6 +27,8 @@ const STAGE_WAITING: Record<JobWorkflowStage, Waiting> = {
   ready_to_start: 'business',
   notify_start: 'business',
   in_progress: null,
+  needs_close_out: 'business',
+  awaiting_balance: 'client',
   completed: null,
   cancelled: null,
   price_required: 'business',

@@ -311,6 +311,11 @@ const Requests = () => {
     const live = liveDetailQuery.data;
     if (!live || prefilledFor.current === live._id) return;
     prefilledFor.current = live._id;
+    // The list copy may predate the acceptance: take the saved dates from the live copy.
+    if (live.status !== 'pending' && live.startDate) {
+      setAdjustedDate(new Date(live.startDate));
+      setAdjustedEndDate(live.endDate ? new Date(live.endDate) : undefined);
+    }
     if (live.status === 'pending' && !live.quotedPrice && live.listedPrice) {
       setPricingValue((current) => current || live.listedPrice || 0);
     }
@@ -323,12 +328,16 @@ const Requests = () => {
   const { data: linkedRequest, isError: linkedError } = useServiceRequest(linkedId);
 
   const openDetail = (req: ServiceRequest) => {
-    const rawDate = new Date(req.requestedDate);
+    // An actioned request shows the dates saved on acceptance; a pending one starts from
+    // what the client asked for, never in the past.
+    const saved = req.status !== 'pending' && Boolean(req.startDate);
+    const rawDate = new Date((saved ? req.startDate : req.requestedDate) ?? req.requestedDate);
     const reqDate = isValid(rawDate) ? rawDate : today;
     reqDate.setHours(0, 0, 0, 0);
-    const startDate = reqDate < today ? today : reqDate;
+    const startDate = !saved && reqDate < today ? today : reqDate;
 
-    const rawEnd = req.requestedEndDate ? new Date(req.requestedEndDate) : undefined;
+    const endSource = saved ? req.endDate : req.requestedEndDate;
+    const rawEnd = endSource ? new Date(endSource) : undefined;
     const reqEndDate = rawEnd && isValid(rawEnd) ? rawEnd : undefined;
     if (reqEndDate) reqEndDate.setHours(0, 0, 0, 0);
     const endDate = reqEndDate ? (reqEndDate < startDate ? startDate : reqEndDate) : undefined;

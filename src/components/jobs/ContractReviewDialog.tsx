@@ -1,11 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { ExternalLink, FileText, Loader2, Lock, RefreshCw, Send } from 'lucide-react';
+import {
+  ExternalLink,
+  FileText,
+  Loader2,
+  Lock,
+  PenLine,
+  RefreshCw,
+  Send,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ConfirmModal from '@/components/ConfirmModal';
+import SignContractDialog from '@/components/contracts/SignContractDialog';
 import {
   Dialog,
   DialogContent,
@@ -152,7 +161,17 @@ export default function ContractReviewDialog({
   const getPdf = useGetContractPdf();
   const redraft = useRedraftContract();
   const [confirmRedraft, setConfirmRedraft] = useState(false);
+  // 'send' signs and then sends; 'change' only replaces the signature.
+  const [signing, setSigning] = useState<'send' | 'change' | null>(null);
   const canSend = contract?.status === 'draft';
+  const businessSignature = contract?.businessSignature;
+
+  // The business signs before the client receives the contract.
+  const handleSend = () => {
+    if (!contract) return;
+    if (!businessSignature) setSigning('send');
+    else onSend();
+  };
   const locked = !!contract && contractLocksPrice(contract.status);
   const canRedraft = locked && isOwner && !!(jobId ?? contract?.jobId);
 
@@ -271,6 +290,28 @@ export default function ContractReviewDialog({
                 {t('contractReview.getPdf')}
               </Button>
             )}
+            {canSend && businessSignature && (
+              <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm'>
+                <span className='min-w-0'>
+                  {t('signature.signedBy', {
+                    name: businessSignature.fullName,
+                    date: businessSignature.date,
+                  })}
+                </span>
+                <Button
+                  size='sm'
+                  variant='outline'
+                  className='gap-1.5'
+                  onClick={() => setSigning('change')}
+                  disabled={isSending}
+                >
+                  <PenLine size={14} /> {t('signature.change')}
+                </Button>
+              </div>
+            )}
+            {canSend && !businessSignature && (
+              <p className='text-xs text-muted-foreground'>{t('signature.neededBeforeSend')}</p>
+            )}
             {!canSend && !locked && (
               <p className='text-xs text-muted-foreground'>
                 {t('contractReview.cannotResend', { status: statusLabel(contract.status) })}
@@ -302,7 +343,7 @@ export default function ContractReviewDialog({
             </Button>
           ) : (
             !locked && (
-              <Button onClick={onSend} className='gap-2' disabled={isSending || !canSend}>
+              <Button onClick={handleSend} className='gap-2' disabled={isSending || !canSend}>
                 {isSending ? <Loader2 size={14} className='animate-spin' /> : <Send size={14} />}
                 {isSending
                   ? t('contractReview.sending')
@@ -312,6 +353,20 @@ export default function ContractReviewDialog({
           )}
         </DialogFooter>
       </DialogContent>
+
+      {contract && (
+        <SignContractDialog
+          open={!!signing}
+          onOpenChange={(next) => !next && setSigning(null)}
+          contractId={contract._id}
+          confirmLabel={signing === 'change' ? t('signature.save') : undefined}
+          onSigned={() => {
+            const thenSend = signing === 'send';
+            setSigning(null);
+            if (thenSend) onSend();
+          }}
+        />
+      )}
 
       <ConfirmModal
         open={confirmRedraft}
