@@ -23,6 +23,7 @@ export const FR_MESSAGES: Messages = {
     back: 'Aller au tableau de bord',
   },
   nav: {
+    contracts: 'Contrats',
     referEarn: 'Parrainer et gagner',
     dashboard: 'Tableau de bord',
     operations: 'Opérations',
@@ -537,6 +538,15 @@ export const FR_MESSAGES: Messages = {
     close: 'Fermer',
     sending: 'Envoi…',
     cannotResend: 'Ce contrat est « {status} », il ne peut donc pas être renvoyé.',
+  },
+  contractsPage: {
+    title: 'Contrats',
+    subtitle: 'Consultez, signez et envoyez les contrats de vos missions.',
+    all: 'Tous',
+    loadFailed: 'Impossible de charger ces contrats.',
+    empty: 'Aucun contrat pour le moment.',
+    unknownClient: 'Client',
+    open: 'Ouvrir',
   },
   signature: {
     businessTitle: 'Signer le contrat',
@@ -2034,6 +2044,10 @@ export const FR_MESSAGES: Messages = {
     accessDenied: 'Accès refusé',
   },
   website: {
+    savedLiveEta: 'Votre site en ligne affiche déjà cette modification. Les visiteurs la voient dès qu’ils ouvrent ou actualisent une page, en général en quelques secondes.',
+    savedDraftEta: 'Enregistré dans votre brouillon. La modification sera en ligne dès que vous publierez votre site.',
+    savedOpenSite: 'Ouvrir votre site',
+    savedDismiss: 'Fermer',
     serviceOptions: 'Services proposés aux clients',
     serviceOptionsCount: '{enabled} sur {total} affichés',
     serviceOptionsHint: 'Désactivez un service pour le masquer de votre site sans le supprimer. Les changements sont en ligne dès que vous enregistrez le formulaire.',
@@ -2065,7 +2079,6 @@ export const FR_MESSAGES: Messages = {
     liveAt: 'En ligne sur {url}',
     publishFailed: 'Échec de la publication',
     formSaved: 'Formulaire de réservation enregistré !',
-    formSavedBody: 'Les modifications apparaîtront sur votre site.',
     logoUpdated: 'Logo mis à jour !',
     uploadFailed: "Échec de l'envoi",
     designSaved: 'Design enregistré !',

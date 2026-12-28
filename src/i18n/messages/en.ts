@@ -27,6 +27,7 @@ export const EN_MESSAGES = {
     back: 'Go to the Dashboard',
   },
   nav: {
+    contracts: 'Contracts',
     referEarn: 'Refer & earn',
     dashboard: 'Dashboard',
     operations: 'Operations',
@@ -535,6 +536,15 @@ export const EN_MESSAGES = {
     close: 'Close',
     sending: 'Sending…',
     cannotResend: 'This contract is {status}, so it can’t be sent again.',
+  },
+  contractsPage: {
+    title: 'Contracts',
+    subtitle: 'Review, sign and send the contracts for your jobs.',
+    all: 'All',
+    loadFailed: 'These contracts could not be loaded.',
+    empty: 'No contracts here yet.',
+    unknownClient: 'Client',
+    open: 'Open',
   },
   signature: {
     businessTitle: 'Sign the contract',
@@ -2012,6 +2022,10 @@ export const EN_MESSAGES = {
     accessDenied: 'Access denied',
   },
   website: {
+    savedLiveEta: 'Your live website shows this change now. Visitors see it the next time they open or refresh a page, usually within a few seconds.',
+    savedDraftEta: 'Saved to your draft. It goes live as soon as you publish your website.',
+    savedOpenSite: 'Open your website',
+    savedDismiss: 'Dismiss',
     serviceOptions: 'Services customers can choose',
     serviceOptionsCount: '{enabled} of {total} shown',
     serviceOptionsHint: 'Switch a service off to hide it from your website without deleting it. Changes go live when you save the form.',
@@ -2043,7 +2057,6 @@ export const EN_MESSAGES = {
     liveAt: 'Live at {url}',
     publishFailed: 'Publish failed',
     formSaved: 'Booking form saved!',
-    formSavedBody: 'Changes will be reflected on your website.',
     logoUpdated: 'Logo updated!',
     uploadFailed: 'Upload failed',
     designSaved: 'Design saved!',

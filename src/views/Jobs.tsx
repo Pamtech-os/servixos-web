@@ -141,7 +141,8 @@ const Jobs = () => {
   const { data: suggestionsData } = useAiSuggestions();
   const { setAiSuggestionsOpen, setReviewSuggestionId } = useUiActions();
   const sendJobContract = useSendJobContract();
-  const { isOwner, canGenerateContracts, canDeleteJobs } = useAccess();
+  const { isOwner, canGenerateContracts, canDeleteJobs, canViewContracts, canCreateContracts } =
+    useAccess();
   const showFeatureUpgrade = useFeatureUpgrade();
 
   // Deep link /jobs?id=<id> (from a notification or an AI card) opens that job once.
@@ -722,7 +723,7 @@ const Jobs = () => {
                   </Button>
                 )}
 
-                {!liveContract && contractsEnabled && viewWorkflow && (
+                {!liveContract && contractsEnabled && viewWorkflow && canCreateContracts && (
                   <Button
                     onClick={handleGenerateContract}
                     className='gap-2'
@@ -737,7 +738,7 @@ const Jobs = () => {
                   </Button>
                 )}
 
-                {contractIsDraft && (
+                {contractIsDraft && canViewContracts && (
                   <Button
                     variant='outline'
                     className='gap-2'
@@ -747,7 +748,7 @@ const Jobs = () => {
                   </Button>
                 )}
 
-                {(contractSent || contractSigned) && (
+                {(contractSent || contractSigned) && canViewContracts && (
                   <Button
                     variant='outline'
                     className='gap-2'

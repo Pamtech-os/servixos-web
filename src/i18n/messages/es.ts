@@ -23,6 +23,7 @@ export const ES_MESSAGES: Messages = {
     back: 'Ir al Panel',
   },
   nav: {
+    contracts: 'Contratos',
     referEarn: 'Recomienda y gana',
     dashboard: 'Panel',
     operations: 'Operaciones',
@@ -536,6 +537,15 @@ export const ES_MESSAGES: Messages = {
     close: 'Cerrar',
     sending: 'Enviando…',
     cannotResend: 'Este contrato está «{status}», así que no se puede volver a enviar.',
+  },
+  contractsPage: {
+    title: 'Contratos',
+    subtitle: 'Revisa, firma y envía los contratos de tus trabajos.',
+    all: 'Todos',
+    loadFailed: 'No se pudieron cargar estos contratos.',
+    empty: 'Todavía no hay contratos.',
+    unknownClient: 'Cliente',
+    open: 'Abrir',
   },
   signature: {
     businessTitle: 'Firmar el contrato',
@@ -2023,6 +2033,10 @@ export const ES_MESSAGES: Messages = {
     accessDenied: 'Acceso denegado',
   },
   website: {
+    savedLiveEta: 'Tu sitio web ya muestra este cambio. Los visitantes lo ven la próxima vez que abran o actualicen una página, normalmente en pocos segundos.',
+    savedDraftEta: 'Guardado en tu borrador. Se publicará en cuanto publiques tu sitio web.',
+    savedOpenSite: 'Abrir tu sitio web',
+    savedDismiss: 'Cerrar',
     serviceOptions: 'Servicios que pueden elegir los clientes',
     serviceOptionsCount: '{enabled} de {total} visibles',
     serviceOptionsHint: 'Desactiva un servicio para ocultarlo de tu sitio sin borrarlo. Los cambios se publican al guardar el formulario.',
@@ -2054,7 +2068,6 @@ export const ES_MESSAGES: Messages = {
     liveAt: 'Disponible en {url}',
     publishFailed: 'Error al publicar',
     formSaved: '¡Formulario de reserva guardado!',
-    formSavedBody: 'Los cambios se verán en tu sitio web.',
     logoUpdated: '¡Logotipo actualizado!',
     uploadFailed: 'Error al subir',
     designSaved: '¡Diseño guardado!',
