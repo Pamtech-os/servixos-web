@@ -39,9 +39,16 @@ interface Props {
   subdomain: string;
   /** Preview mode keeps test bookings out of the owner's inbox. */
   isPreview?: boolean;
+  /** Service picked from a "Book Now" link; prefilled but still changeable. */
+  initialService?: string;
 }
 
-export default function BookingFormClient({ data, subdomain, isPreview = false }: Props) {
+export default function BookingFormClient({
+  data,
+  subdomain,
+  isPreview = false,
+  initialService = '',
+}: Props) {
   const { business, website } = data;
   const { colorPrimary } = website;
 
@@ -51,8 +58,8 @@ export default function BookingFormClient({ data, subdomain, isPreview = false }
   const formDescription =
     form?.description ?? "Fill out the form below and we'll get back to you within 24 hours.";
 
-  const [values, setValues] = useState<Record<string, string>>(
-    Object.fromEntries(fields.map((f) => [f.key, '']))
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(fields.map((f) => [f.key, f.key === 'service' ? initialService : '']))
   );
   const [submitting, setSubmitting] = useState(false);
   // The address the confirmation link went to; set once the booking is stored.

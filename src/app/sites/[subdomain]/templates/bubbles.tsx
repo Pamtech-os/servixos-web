@@ -1,7 +1,7 @@
 import type { WebsitePublicData } from '../types';
 import { Reveal } from '../reveal';
 import { BubbleField, SpringIn, SplitWords } from './effects';
-import { Icon, SiteGallery, SiteImg, contactItems } from './parts';
+import { Icon, SiteGallery, SiteImg, contactItems, serviceBookingHref } from './parts';
 import { buildSiteModel, siteStats } from './site-model';
 
 function Wave({ fill, flip = false }: { fill: string; flip?: boolean }) {
@@ -165,7 +165,7 @@ export default function BubblesTemplate({ data }: { data: WebsitePublicData }) {
                       )}
                     </div>
                     {service.description && <p className='mb-6 text-sm leading-relaxed text-gray-500'>{service.description}</p>}
-                    <a href='booking' className='jelly mt-auto inline-flex w-fit items-center gap-1.5 rounded-full px-5 py-2 text-sm font-bold' style={{ color: p, background: `${p}12` }}>
+                    <a href={serviceBookingHref(service.name)} className='jelly mt-auto inline-flex w-fit items-center gap-1.5 rounded-full px-5 py-2 text-sm font-bold' style={{ color: p, background: `${p}12` }}>
                       Book this <Icon name='chevron' className='h-3.5 w-3.5' />
                     </a>
                   </div>

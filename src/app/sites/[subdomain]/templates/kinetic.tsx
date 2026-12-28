@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import type { WebsitePublicData } from '../types';
 import { Reveal } from '../reveal';
 import { Magnetic, Parallax, ScrollProgress, SplitWords } from './effects';
-import { Icon, SiteGallery, SiteImg, contactItems } from './parts';
+import { Icon, SiteGallery, SiteImg, contactItems, serviceBookingHref } from './parts';
 import { buildSiteModel, siteStats } from './site-model';
 
 const INK = '#0b0b0f';
@@ -154,7 +154,7 @@ export default function KineticTemplate({ data }: { data: WebsitePublicData }) {
             <div className='border-t-2' style={{ borderColor: INK }}>
               {m.services.map((service, i) => (
                 <Reveal key={service.name} delay={Math.min(i, 4) * 0.06}>
-                  <a href='booking' className='k-row group flex items-center gap-5 border-b-2 px-2 py-7 transition-colors duration-500 sm:gap-10 sm:px-6' style={{ borderColor: INK }}>
+                  <a href={serviceBookingHref(service.name)} className='k-row group flex items-center gap-5 border-b-2 px-2 py-7 transition-colors duration-500 sm:gap-10 sm:px-6' style={{ borderColor: INK }}>
                     <span className='k-num w-14 shrink-0 text-3xl font-black sm:w-20 sm:text-5xl'>{String(i + 1).padStart(2, '0')}</span>
                     <span className='min-w-0 flex-1'>
                       <span className='block text-2xl font-black uppercase tracking-tight sm:text-4xl'>{service.name}</span>

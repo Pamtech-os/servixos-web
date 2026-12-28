@@ -2,7 +2,7 @@ import type { WebsitePublicData } from '../types';
 import { Reveal, RevealGroup, RevealItem } from '../reveal';
 import { servicePrice, startingPrice } from '@/lib/website/site-content';
 import { indexByServiceName, nameKey, resolveSiteImages } from '@/lib/website/site-images';
-import { SiteGallery, SiteImg } from './parts';
+import { SiteGallery, SiteImg, serviceBookingHref } from './parts';
 
 /** The original landing page; every site published before templates existed renders with it. */
 export default function ClassicTemplate({ data }: { data: WebsitePublicData }) {
@@ -322,7 +322,7 @@ export default function ClassicTemplate({ data }: { data: WebsitePublicData }) {
                         <p className='mb-5 text-sm leading-relaxed text-gray-500'>{service.description}</p>
                       )}
 
-                      <a href='booking' className='mt-auto flex items-center gap-1 text-xs font-bold uppercase tracking-wide' style={{ color: colorPrimary }}>
+                      <a href={serviceBookingHref(service.name)} className='mt-auto flex items-center gap-1 text-xs font-bold uppercase tracking-wide' style={{ color: colorPrimary }}>
                         Book Now
                         <svg className='svc-arrow h-3.5 w-3.5' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2.5}>
                           <path strokeLinecap='round' strokeLinejoin='round' d='M9 5l7 7-7 7' />
