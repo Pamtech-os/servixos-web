@@ -2033,6 +2033,7 @@ export const ES_MESSAGES: Messages = {
     accessDenied: 'Acceso denegado',
   },
   website: {
+    saveBeforePreview: 'Guarda o cancela primero la sección que estás editando, para que la vista previa muestre tus últimos cambios.',
     savedLiveEta: 'Tu sitio web ya muestra este cambio. Los visitantes lo ven la próxima vez que abran o actualicen una página, normalmente en pocos segundos.',
     savedDraftEta: 'Guardado en tu borrador. Se publicará en cuanto publiques tu sitio web.',
     savedOpenSite: 'Abrir tu sitio web',

@@ -2025,6 +2025,7 @@ export const PT_MESSAGES: Messages = {
     accessDenied: 'Acesso negado',
   },
   website: {
+    saveBeforePreview: 'Salve ou cancele primeiro a seção que você está editando, para que a prévia mostre suas últimas alterações.',
     savedLiveEta: 'Seu site já mostra esta alteração. Os visitantes a veem na próxima vez que abrirem ou atualizarem uma página, normalmente em poucos segundos.',
     savedDraftEta: 'Salvo no seu rascunho. Entra no ar assim que você publicar seu site.',
     savedOpenSite: 'Abrir seu site',

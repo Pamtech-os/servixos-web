@@ -2022,6 +2022,7 @@ export const EN_MESSAGES = {
     accessDenied: 'Access denied',
   },
   website: {
+    saveBeforePreview: 'Save or cancel the section you are editing first, so the preview shows your latest changes.',
     savedLiveEta: 'Your live website shows this change now. Visitors see it the next time they open or refresh a page, usually within a few seconds.',
     savedDraftEta: 'Saved to your draft. It goes live as soon as you publish your website.',
     savedOpenSite: 'Open your website',

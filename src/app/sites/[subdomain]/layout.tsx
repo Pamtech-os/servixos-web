@@ -4,6 +4,10 @@ import { getWebsiteData } from './get-website-data';
 import NavLinks from './nav-links';
 import { resolveTemplate, type SiteTemplate } from '@/lib/website/site-templates';
 
+// Rendered fresh on every visit: an owner's save must show on the next load, preview or live.
+export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+
 interface NavTheme {
   header: string;
   bar: string;
