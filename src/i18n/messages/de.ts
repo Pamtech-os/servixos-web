@@ -17,6 +17,14 @@ export const DE_MESSAGES: Messages = {
     updated: 'Sprache aktualisiert',
     failed: 'Die Sprache konnte nicht geändert werden. Bitte versuche es erneut.',
   },
+  appAccess: {
+    unavailableTitle: 'Die App ist vorübergehend nicht verfügbar',
+    unavailableBody:
+      'Wir arbeiten daran. Dein Konto und deine Daten sind sicher, und du kannst weitermachen, sobald sie wieder da ist.',
+    retry: 'Erneut versuchen',
+    moduleTitle: 'Diese Funktion ist vorerst ausgeschaltet',
+    moduleBody: 'Sie ist vorübergehend nicht verfügbar. Deine Daten sind sicher, und sie ist bald wieder da.',
+  },
   accessDenied: {
     title: 'Sie haben keinen Zugriff auf diese Seite',
     body: 'Ihre Rolle umfasst diesen Bereich des Unternehmens nicht. Fragen Sie den Inhaber, wenn Sie ihn brauchen.',

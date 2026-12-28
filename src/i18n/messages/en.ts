@@ -21,6 +21,14 @@ export const EN_MESSAGES = {
     updated: 'Language updated',
     failed: 'Could not change the language. Please try again.',
   },
+  appAccess: {
+    unavailableTitle: 'The app is temporarily unavailable',
+    unavailableBody:
+      "We're working on it. Your account and data are safe, and you can carry on as soon as it's back.",
+    retry: 'Try again',
+    moduleTitle: 'This feature is turned off for now',
+    moduleBody: 'It is temporarily unavailable. Your data is safe and it will be back soon.',
+  },
   accessDenied: {
     title: 'You don\'t have access to this page',
     body: 'Your role doesn\'t include this part of the business. Ask the owner if you need it.',

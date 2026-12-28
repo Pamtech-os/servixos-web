@@ -17,6 +17,14 @@ export const ES_MESSAGES: Messages = {
     updated: 'Idioma actualizado',
     failed: 'No se pudo cambiar el idioma. Inténtalo de nuevo.',
   },
+  appAccess: {
+    unavailableTitle: 'La aplicación no está disponible temporalmente',
+    unavailableBody:
+      'Estamos trabajando en ello. Tu cuenta y tus datos están a salvo, y podrás continuar en cuanto vuelva.',
+    retry: 'Reintentar',
+    moduleTitle: 'Esta función está desactivada por ahora',
+    moduleBody: 'No está disponible temporalmente. Tus datos están a salvo y volverá pronto.',
+  },
   accessDenied: {
     title: 'No tienes acceso a esta página',
     body: 'Tu rol no incluye esta parte del negocio. Pídeselo al propietario si lo necesitas.',
