@@ -17,6 +17,14 @@ export const FR_MESSAGES: Messages = {
     updated: 'Langue mise à jour',
     failed: 'Impossible de changer la langue. Veuillez réessayer.',
   },
+  appAccess: {
+    unavailableTitle: "L'application est temporairement indisponible",
+    unavailableBody:
+      'Nous y travaillons. Votre compte et vos données sont en sécurité, et vous pourrez reprendre dès son retour.',
+    retry: 'Réessayer',
+    moduleTitle: 'Cette fonctionnalité est désactivée pour le moment',
+    moduleBody: 'Elle est temporairement indisponible. Vos données sont en sécurité et elle reviendra bientôt.',
+  },
   accessDenied: {
     title: 'Vous n\'avez pas accès à cette page',
     body: 'Votre rôle n\'inclut pas cette partie de l\'entreprise. Demandez au propriétaire si vous en avez besoin.',

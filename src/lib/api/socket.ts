@@ -15,6 +15,8 @@ export interface SocketAuthPayload {
   clientToken: string;
   timestamp: string;
   signature: string;
+  /** The API's module switches are per channel; a socket that leaves it out gets the strictest answer. */
+  channel: 'web';
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -57,6 +59,7 @@ export async function getSocketAuthPayload(businessId: string): Promise<SocketAu
     clientToken,
     timestamp,
     signature,
+    channel: 'web',
   };
 }
 
@@ -71,6 +74,6 @@ export async function getSocketAuthHeaders(businessId: string): Promise<Record<s
  */
 export function socketAuth(businessId: string) {
   return (cb: (data: object) => void) => {
-    getSocketAuthPayload(businessId).then(cb, () => cb({ businessId }));
+    getSocketAuthPayload(businessId).then(cb, () => cb({ businessId, channel: 'web' }));
   };
 }

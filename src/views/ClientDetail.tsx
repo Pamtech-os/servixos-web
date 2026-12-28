@@ -103,13 +103,22 @@ const ClientDetail = () => {
   const router = useRouter();
 
   const { data: client, isLoading: clientLoading, refetch: refetchClient } = useClient(id);
-  const { canEditClients, canViewJobs, canViewInvoices, canViewContracts } = useAccess();
+  const {
+    canEditClients,
+    canViewJobs,
+    canViewInvoices,
+    canViewContracts,
+    canUseFiles,
+    canUseMessaging,
+  } = useAccess();
   // Only the tabs the role includes; the rest would be refused by the API.
   const allowedTabs = CLIENT_TABS.filter(
     (tab) =>
       (tab !== 'jobs' || canViewJobs) &&
       (tab !== 'invoices' || canViewInvoices) &&
-      (tab !== 'contracts' || canViewContracts)
+      (tab !== 'contracts' || canViewContracts) &&
+      (tab !== 'files' || canUseFiles) &&
+      (tab !== 'messages' || canUseMessaging)
   );
   const [chosenTab, setChosenTab] = useState<string | null>(() =>
     tabParam && CLIENT_TABS.includes(tabParam) ? tabParam : null
@@ -373,11 +382,13 @@ const ClientDetail = () => {
             {canViewInvoices && (
               <TabsTrigger value='invoices'>{t('clientDetail.invoices')}</TabsTrigger>
             )}
-            <TabsTrigger value='files'>{t('clientDetail.files')}</TabsTrigger>
+            {canUseFiles && <TabsTrigger value='files'>{t('clientDetail.files')}</TabsTrigger>}
             {canViewContracts && (
               <TabsTrigger value='contracts'>{t('clientDetail.contracts')}</TabsTrigger>
             )}
-            <TabsTrigger value='messages'>{t('clientDetail.messages')}</TabsTrigger>
+            {canUseMessaging && (
+              <TabsTrigger value='messages'>{t('clientDetail.messages')}</TabsTrigger>
+            )}
           </TabsList>
 
           {/* Jobs */}
@@ -476,91 +487,93 @@ const ClientDetail = () => {
           </TabsContent>
 
           {/* Files */}
-          <TabsContent value='files'>
-            <Card>
-              <CardHeader className='flex flex-row items-center justify-between'>
-                <CardTitle className='text-base'>{t('clientDetail.files')}</CardTitle>
-                <label>
-                  <input
-                    type='file'
-                    className='sr-only'
-                    accept='.pdf,.doc,.docx,.png,.jpg,.jpeg'
-                    onChange={handleFileUpload}
-                    disabled={uploadFile.isPending}
-                  />
-                  <Button
-                    size='sm'
-                    variant='outline'
-                    className='gap-1.5'
-                    asChild
-                    disabled={uploadFile.isPending}
-                  >
-                    <span>
-                      {uploadFile.isPending ? (
-                        <Loader2 size={14} className='animate-spin' />
-                      ) : (
-                        <Upload size={14} />
-                      )}{' '}
-                      {t('clientDetail.uploadFile')}
-                    </span>
-                  </Button>
-                </label>
-              </CardHeader>
-              <CardContent>
-                {filesLoading ? (
-                  <div className='space-y-3'>
-                    {[...Array(2)].map((_, i) => (
-                      <Skeleton key={i} className='h-14 w-full' />
-                    ))}
-                  </div>
-                ) : clientFiles.length === 0 ? (
-                  <p className='py-4 text-center text-sm text-muted-foreground'>
-                    {t('clientDetail.noFiles')}
-                  </p>
-                ) : (
-                  <div className='space-y-3'>
-                    {clientFiles.map((file) => (
-                      <div
-                        key={file._id}
-                        className='flex flex-col gap-2 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between'
-                      >
-                        <div>
-                          <p className='font-medium'>{file.filename}</p>
-                          <p className='text-sm text-muted-foreground'>
-                            {formatFileSize(file.filesizeBytes)} · {formatDate(file.createdAt)}
-                          </p>
+          {canUseFiles && (
+            <TabsContent value='files'>
+              <Card>
+                <CardHeader className='flex flex-row items-center justify-between'>
+                  <CardTitle className='text-base'>{t('clientDetail.files')}</CardTitle>
+                  <label>
+                    <input
+                      type='file'
+                      className='sr-only'
+                      accept='.pdf,.doc,.docx,.png,.jpg,.jpeg'
+                      onChange={handleFileUpload}
+                      disabled={uploadFile.isPending}
+                    />
+                    <Button
+                      size='sm'
+                      variant='outline'
+                      className='gap-1.5'
+                      asChild
+                      disabled={uploadFile.isPending}
+                    >
+                      <span>
+                        {uploadFile.isPending ? (
+                          <Loader2 size={14} className='animate-spin' />
+                        ) : (
+                          <Upload size={14} />
+                        )}{' '}
+                        {t('clientDetail.uploadFile')}
+                      </span>
+                    </Button>
+                  </label>
+                </CardHeader>
+                <CardContent>
+                  {filesLoading ? (
+                    <div className='space-y-3'>
+                      {[...Array(2)].map((_, i) => (
+                        <Skeleton key={i} className='h-14 w-full' />
+                      ))}
+                    </div>
+                  ) : clientFiles.length === 0 ? (
+                    <p className='py-4 text-center text-sm text-muted-foreground'>
+                      {t('clientDetail.noFiles')}
+                    </p>
+                  ) : (
+                    <div className='space-y-3'>
+                      {clientFiles.map((file) => (
+                        <div
+                          key={file._id}
+                          className='flex flex-col gap-2 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between'
+                        >
+                          <div>
+                            <p className='font-medium'>{file.filename}</p>
+                            <p className='text-sm text-muted-foreground'>
+                              {formatFileSize(file.filesizeBytes)} · {formatDate(file.createdAt)}
+                            </p>
+                          </div>
+                          <div className='flex items-center gap-2'>
+                            <Badge variant='outline' className='uppercase'>
+                              {file.format}
+                            </Badge>
+                            <a
+                              href={file.url}
+                              target='_blank'
+                              rel='noreferrer'
+                              className='rounded-lg p-2 text-primary transition-colors hover:bg-primary/10'
+                            >
+                              <Download size={16} />
+                            </a>
+                            <button
+                              className='rounded-lg p-2 text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50'
+                              onClick={() => handleDeleteFile(file._id)}
+                              disabled={deleteFile.isPending}
+                            >
+                              {deleteFile.isPending && deleteFile.variables === file._id ? (
+                                <Loader2 size={16} className='animate-spin' />
+                              ) : (
+                                <Trash2 size={16} />
+                              )}
+                            </button>
+                          </div>
                         </div>
-                        <div className='flex items-center gap-2'>
-                          <Badge variant='outline' className='uppercase'>
-                            {file.format}
-                          </Badge>
-                          <a
-                            href={file.url}
-                            target='_blank'
-                            rel='noreferrer'
-                            className='rounded-lg p-2 text-primary transition-colors hover:bg-primary/10'
-                          >
-                            <Download size={16} />
-                          </a>
-                          <button
-                            className='rounded-lg p-2 text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50'
-                            onClick={() => handleDeleteFile(file._id)}
-                            disabled={deleteFile.isPending}
-                          >
-                            {deleteFile.isPending && deleteFile.variables === file._id ? (
-                              <Loader2 size={16} className='animate-spin' />
-                            ) : (
-                              <Trash2 size={16} />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
 
           {/* Contracts */}
           <TabsContent value='contracts'>
@@ -634,15 +647,17 @@ const ClientDetail = () => {
           </TabsContent>
 
           {/* Messages */}
-          <TabsContent value='messages' className='mt-1'>
-            <Card>
-              <CardContent className='p-0'>
-                <div className='h-[400px] px-4 pb-4 pt-2 sm:h-[440px] sm:px-6 sm:pb-6 sm:pt-3'>
-                  <ClientMessagesPanel clientId={id} clientName={client?.name ?? t('clientDetail.client')} />
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+          {canUseMessaging && (
+            <TabsContent value='messages' className='mt-1'>
+              <Card>
+                <CardContent className='p-0'>
+                  <div className='h-[400px] px-4 pb-4 pt-2 sm:h-[440px] sm:px-6 sm:pb-6 sm:pt-3'>
+                    <ClientMessagesPanel clientId={id} clientName={client?.name ?? t('clientDetail.client')} />
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
         </Tabs>
       </motion.div>
 

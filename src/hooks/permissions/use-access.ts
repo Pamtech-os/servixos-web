@@ -4,10 +4,13 @@ import { hasPermission } from '@/common/auth/permissions';
 import { usePermissions } from '@/hooks/permissions/use-permissions';
 import { useSubscription } from '@/contexts/SubscriptionContext';
 import { isPlanAtLeast } from '@/lib/api-client';
+import { useAppAccess } from '@/hooks/queries/use-app-access';
 
 export function useAccess() {
   const { isOwner, permissions, isResolving: isResolvingPermissions } = usePermissions();
   const { sub, isLoading: isResolvingSubscription } = useSubscription();
+  // Modules an admin switched off are hidden from everyone, owner included.
+  const { isModuleOn: on } = useAppAccess();
 
   const can = (perm: string) => isOwner || hasPermission(permissions, perm);
   const isResolving = isResolvingPermissions || isResolvingSubscription;
@@ -20,35 +23,42 @@ export function useAccess() {
     isResolving,
 
     // ── Sidebar pages ─────────────────────────────────────────────────────────
-    canViewClients: can('clients.view'),
-    canViewJobs: can('jobs.view'),
-    canViewInvoices: can('invoices.view'),
-    canViewPayments: can('payments.view'),
-    canViewRequests: can('requests.view'),
-    canViewContracts: can('contracts.view'),
-    canViewAnalytics: can('analytics.view'),
+    canViewClients: on('clients') && can('clients.view'),
+    canViewJobs: on('jobs') && can('jobs.view'),
+    canViewInvoices: on('invoices') && can('invoices.view'),
+    canViewPayments: on('payments') && can('payments.view'),
+    canViewRequests: on('requests') && can('requests.view'),
+    canViewContracts: on('contracts') && can('contracts.view'),
+    canViewAnalytics: on('analytics') && can('analytics.view'),
     canViewSettings: can('settings.view'),
     canEditSettings: can('settings.edit'),
     // Owner-only pages
-    canViewRoles: isOwner,
-    canViewMyWebsite: isOwner,
-    canViewReviews: isOwner,
-    canViewAiInsights: isOwner,
-    canViewAiAdvisor: isOwner && isPlanAtLeast(sub?.plan, 'growth'),
-    canViewActivityLogs: isOwner,
+    canViewRoles: on('team') && isOwner,
+    canViewMyWebsite: on('website') && isOwner,
+    canViewReviews: on('reviews') && isOwner,
+    canViewAiInsights: on('ai_insights') && isOwner,
+    canViewAiAdvisor: on('ai_advisor') && isOwner && isPlanAtLeast(sub?.plan, 'growth'),
+    canViewActivityLogs: on('activity') && isOwner,
+    canViewReferrals: on('referrals') && isOwner,
+
+    // ── Modules an admin can switch off (no permission of their own) ──────────
+    canUseFiles: on('files'),
+    canUseMessaging: on('messaging'),
+    canUseCalls: on('calls'),
 
     // ── Plan-gated features (Growth and up) ───────────────────────────────────
     canUsePricingAssistant: hasFeature('ai.pricing-assistant'),
     canGenerateContracts: hasFeature('ai.contract-generator'),
 
     // ── Teams tabs ────────────────────────────────────────────────────────────
-    canViewEmployees: can('employees.view'),
-    canViewSchedules: can('schedules.view'),
+    canViewEmployees: on('team') && can('employees.view'),
+    // Schedules and clocking in belong to the jobs module.
+    canViewSchedules: on('jobs') && can('schedules.view'),
     // Time tracking reads /staff and clock history, both gated on employees.view.
-    canViewTimeTracking: can('employees.view'),
-    canViewTasks: can('tasks.view'),
-    // Communications is always accessible — no permission required
-    canViewCommunications: true,
+    canViewTimeTracking: on('jobs') && on('team') && can('employees.view'),
+    canViewTasks: on('tasks') && can('tasks.view'),
+    // No permission needed; hidden only while messaging is switched off.
+    canViewCommunications: on('messaging'),
 
     // ── Write operations (for conditionally hiding action buttons) ────────────
     canCreateContracts: can('contracts.create'),

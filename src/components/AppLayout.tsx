@@ -31,7 +31,10 @@ import { cn } from '@/lib/utils';
 import { apiEvents } from '@/lib/api-events';
 import { onboarding } from '@/lib/api-client';
 import { pathForOnboardingStep } from '@/lib/onboarding-route';
-import { requiredAccessFor } from '@/lib/route-access';
+import { moduleForRoute, requiredAccessFor } from '@/lib/route-access';
+import { useAppAccess } from '@/hooks/queries/use-app-access';
+import AppUnavailable from '@/components/app-access/AppUnavailable';
+import ModuleUnavailable from '@/components/app-access/ModuleUnavailable';
 import AccessDenied from '@/components/AccessDenied';
 
 function AppLayoutSkeleton() {
@@ -91,6 +94,9 @@ const AppLayout = ({ children }: PropsWithChildren) => {
   const requiredAccess = requiredAccessFor(pathname ?? '');
   const isPageAllowed =
     !requiredAccess || (!access.isResolving && access[requiredAccess] === true);
+  const appAccess = useAppAccess();
+  const routeModule = moduleForRoute(pathname ?? '');
+  const isModuleOff = !!routeModule && !appAccess.isModuleOn(routeModule);
   const isSecurityRoute = pathname === '/security';
   const [isRouteLoading, setIsRouteLoading] = useState(false);
 
@@ -153,7 +159,8 @@ const AppLayout = ({ children }: PropsWithChildren) => {
   // (e.g. a bookmarked or typed URL) straight to the upgrade flow.
   useEffect(() => {
     if (!isHydrated || access.isResolving) return;
-    if (isAIAdvisorRoute && !access.canViewAiAdvisor) {
+    // A switched-off module shows its own notice; the upgrade page would not help.
+    if (isAIAdvisorRoute && !access.canViewAiAdvisor && !isModuleOff) {
       // Staff can't upgrade, so the Subscription tab is a dead end for them.
       router.replace(access.isOwner ? '/settings?tab=subscription' : '/dashboard');
     }
@@ -163,6 +170,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
     access.canViewAiAdvisor,
     access.isOwner,
     isAIAdvisorRoute,
+    isModuleOff,
     router,
   ]);
 
@@ -205,6 +213,11 @@ const AppLayout = ({ children }: PropsWithChildren) => {
     return () => window.clearTimeout(timeout);
   }, [isRouteLoading]);
 
+  // An admin shut the web app down: nothing else is reachable, and nobody is signed out.
+  if (!appAccess.available) {
+    return <AppUnavailable notice={appAccess.notice} />;
+  }
+
   if (
     !isHydrated ||
     !auth.isLoggedIn ||
@@ -242,7 +255,7 @@ const AppLayout = ({ children }: PropsWithChildren) => {
     return <ClockInGate />;
   }
 
-  if (isAIAdvisorRoute && (access.isResolving || !access.canViewAiAdvisor)) {
+  if (isAIAdvisorRoute && !isModuleOff && (access.isResolving || !access.canViewAiAdvisor)) {
     return <AppLayoutSkeleton />;
   }
 
@@ -309,7 +322,9 @@ const AppLayout = ({ children }: PropsWithChildren) => {
                   isAiSuggestionsOpen && 'xl:pe-[420px] 2xl:pe-[440px]'
                 )}
               >
-                {isPageAllowed ? (
+                {isModuleOff ? (
+                  <ModuleUnavailable />
+                ) : isPageAllowed ? (
                   children
                 ) : access.isResolving ? (
                   <Skeleton className='h-64 w-full' />
