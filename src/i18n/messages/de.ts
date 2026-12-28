@@ -2047,6 +2047,7 @@ export const DE_MESSAGES: Messages = {
     accessDenied: 'Zugriff verweigert',
   },
   website: {
+    saveBeforePreview: 'Speichere oder verwirf zuerst den Abschnitt, den du bearbeitest, damit die Vorschau deine neuesten Änderungen zeigt.',
     savedLiveEta: 'Deine Website zeigt diese Änderung bereits. Besucher sehen sie, sobald sie eine Seite öffnen oder neu laden, meist innerhalb weniger Sekunden.',
     savedDraftEta: 'Im Entwurf gespeichert. Die Änderung geht online, sobald du deine Website veröffentlichst.',
     savedOpenSite: 'Website öffnen',

@@ -47,7 +47,7 @@ export default function WebsiteSavedNotice({
         </p>
         {isPublished && websiteUrl && (
           <a
-            href={websiteUrl}
+            href={`https://${websiteUrl}`}
             target='_blank'
             rel='noreferrer'
             className='inline-flex items-center gap-1 text-sm font-medium underline underline-offset-2'

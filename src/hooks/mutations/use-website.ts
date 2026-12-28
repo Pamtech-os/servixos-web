@@ -15,6 +15,9 @@ import {
 import { useBusinessAuth } from '@/hooks/use-business-auth';
 import { WEBSITE_CONFIG_KEY } from '@/hooks/queries/use-website';
 
+/** Tags every save of the site, so Preview can wait until none is still in flight. */
+export const WEBSITE_SAVE_KEY = 'website-save';
+
 export function useCreatePreviewLinkMutation() {
   const { businessId } = useBusinessAuth();
   return useMutation({
@@ -27,6 +30,7 @@ export function useSaveBookingFormMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: [WEBSITE_SAVE_KEY, businessId],
     mutationFn: (input: WebsiteBookingForm) => website.saveBookingForm(businessId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [WEBSITE_CONFIG_KEY, businessId] });
@@ -39,6 +43,7 @@ export function useSaveDesignMutation() {
   const queryClient = useQueryClient();
 
   return useMutation<SaveDesignResult, Error, SaveDesignInput>({
+    mutationKey: [WEBSITE_SAVE_KEY, businessId],
     mutationFn: (input) => website.saveDesign(businessId, input),
     onSuccess: (data) => {
       queryClient.setQueryData<WebsiteConfig>([WEBSITE_CONFIG_KEY, businessId], (prev) =>
@@ -61,6 +66,7 @@ export function useSaveContentMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: [WEBSITE_SAVE_KEY, businessId],
     mutationFn: (input: SaveContentInput) => website.saveContent(businessId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [WEBSITE_CONFIG_KEY, businessId] });
@@ -86,6 +92,7 @@ export function useUploadLogoMutation() {
   const queryClient = useQueryClient();
 
   return useMutation<UploadLogoResult, Error, File>({
+    mutationKey: [WEBSITE_SAVE_KEY, businessId],
     meta: { processing: 'uploading' },
     mutationFn: (file: File) => website.uploadLogo(businessId, file),
     onSuccess: () => {
@@ -102,6 +109,7 @@ function usePhotoMutation<TInput>(request: (businessId: string, input: TInput) =
   const queryClient = useQueryClient();
 
   return useMutation<WebsitePhotosData, Error, TInput>({
+    mutationKey: [WEBSITE_SAVE_KEY, businessId],
     mutationFn: (input) => request(businessId, input),
     onSuccess: ({ photos, images }) => {
       queryClient.setQueryData<WebsiteConfig>([WEBSITE_CONFIG_KEY, businessId], (prev) =>

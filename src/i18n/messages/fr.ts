@@ -2044,6 +2044,7 @@ export const FR_MESSAGES: Messages = {
     accessDenied: 'Accès refusé',
   },
   website: {
+    saveBeforePreview: 'Enregistrez ou annulez d’abord la section en cours de modification, pour que l’aperçu montre vos dernières modifications.',
     savedLiveEta: 'Votre site en ligne affiche déjà cette modification. Les visiteurs la voient dès qu’ils ouvrent ou actualisent une page, en général en quelques secondes.',
     savedDraftEta: 'Enregistré dans votre brouillon. La modification sera en ligne dès que vous publierez votre site.',
     savedOpenSite: 'Ouvrir votre site',
