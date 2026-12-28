@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { currentLanguage } from '@/i18n/I18nProvider';
 
 // The Web Speech recognition API is not in TypeScript's DOM lib; these cover what we use.
 interface RecognitionAlternative {
@@ -21,6 +22,7 @@ interface Recognition {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
+  maxAlternatives: number;
   onresult: ((e: RecognitionEvent) => void) | null;
   onerror: ((e: RecognitionErrorEvent) => void) | null;
   onend: (() => void) | null;
@@ -40,6 +42,35 @@ const getRecognitionCtor = (): RecognitionCtor | undefined => {
 };
 
 const noopSubscribe = () => () => {};
+
+// Android Chrome repeats earlier words in every result of a continuous session, so there each
+// phrase is its own session and recording restarts until the user stops.
+const isAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
+/**
+ * The language to listen in: the app's language, in the browser's own region when the two agree
+ * ("en-NG" for a Nigerian browser in English), so accents and local words are recognised.
+ */
+const recognitionLanguage = (): string => {
+  const app = currentLanguage();
+  const browser = typeof navigator === 'undefined' ? '' : navigator.language || '';
+  return browser.split('-')[0] === app ? browser : app;
+};
+
+/** Everything a session heard: finished phrases, then the one still being spoken. O(n). */
+const readResults = (results: ArrayLike<RecognitionResult>) => {
+  let final = '';
+  let interim = '';
+  for (let i = 0; i < results.length; i++) {
+    const text = results[i][0].transcript.trim();
+    if (!text) continue;
+    if (results[i].isFinal) final += `${text} `;
+    else interim += `${text} `;
+  }
+  return { final: final.trim(), interim: interim.trim() };
+};
+
+const join = (...parts: string[]) => parts.filter(Boolean).join(' ');
 
 const ERROR_MESSAGES: Record<string, string> = {
   'not-allowed': 'Microphone access is blocked. Allow it in your browser settings to talk.',
@@ -64,71 +95,109 @@ export function useSpeechRecognition({ onFinish }: UseSpeechRecognitionOptions) 
   const [error, setError] = useState('');
 
   const recognitionRef = useRef<Recognition | null>(null);
-  const finalRef = useRef('');
+  // Text from sessions that already ended; a recording can span several (see onend).
+  const committedRef = useRef('');
+  // What the running session has finished and is still hearing.
+  const sessionRef = useRef({ final: '', interim: '' });
+  // False once the user stops or cancels, so an end from the browser restarts instead.
+  const wantedRef = useRef(false);
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
 
-  const start = useCallback(() => {
+  const finish = useCallback(() => {
+    recognitionRef.current = null;
+    setIsListening(false);
+    setInterimTranscript('');
+    // A phrase cut off by stop() still counts: keep its last interim words.
+    const { final, interim } = sessionRef.current;
+    const transcript = join(committedRef.current, final || interim).trim();
+    committedRef.current = '';
+    sessionRef.current = { final: '', interim: '' };
+    if (transcript) onFinishRef.current(transcript);
+  }, []);
+
+  const startSession = useCallback(() => {
     const Ctor = getRecognitionCtor();
-    if (!Ctor || recognitionRef.current) return;
+    if (!Ctor) return false;
 
     const recognition = new Ctor();
-    recognition.lang = navigator.language || 'en-US';
-    recognition.continuous = true;
+    recognition.lang = recognitionLanguage();
+    recognition.continuous = !isAndroid();
     recognition.interimResults = true;
-    finalRef.current = '';
+    recognition.maxAlternatives = 1;
+    sessionRef.current = { final: '', interim: '' };
 
+    // Rebuilt from every result each time, so no phrase is lost or counted twice.
     recognition.onresult = (e) => {
-      let interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const result = e.results[i];
-        if (result.isFinal) finalRef.current += `${result[0].transcript} `;
-        else interim += result[0].transcript;
-      }
-      setInterimTranscript(`${finalRef.current}${interim}`.trim());
+      sessionRef.current = readResults(e.results);
+      const { final, interim } = sessionRef.current;
+      setInterimTranscript(join(committedRef.current, final, interim));
     };
     recognition.onerror = (e) => {
-      // 'aborted' comes from our own cancel; 'no-speech' just ends an empty recording.
-      if (e.error !== 'aborted' && e.error !== 'no-speech') {
-        setError(ERROR_MESSAGES[e.error] ?? 'Voice input stopped unexpectedly. Please try again.');
-      }
+      // 'aborted' comes from our own cancel; 'no-speech' just ends a quiet stretch.
+      if (e.error === 'aborted' || e.error === 'no-speech') return;
+      wantedRef.current = false;
+      setError(ERROR_MESSAGES[e.error] ?? 'Voice input stopped unexpectedly. Please try again.');
     };
-    // Fires for stop(), abort(), errors and the browser's own silence timeout.
+    // Fires for stop(), abort(), errors and the browser's own pause timeout. While the user is
+    // still talking, the heard text is kept and listening carries on in a new session.
     recognition.onend = () => {
-      recognitionRef.current = null;
-      setIsListening(false);
-      setInterimTranscript('');
-      const transcript = finalRef.current.trim();
-      finalRef.current = '';
-      if (transcript) onFinishRef.current(transcript);
+      if (recognitionRef.current !== recognition) return;
+      if (wantedRef.current) {
+        const { final, interim } = sessionRef.current;
+        committedRef.current = join(committedRef.current, final || interim);
+        sessionRef.current = { final: '', interim: '' };
+        if (startSession()) return;
+      }
+      finish();
     };
 
-    setError('');
     recognitionRef.current = recognition;
-    setIsListening(true);
     try {
       recognition.start();
+      return true;
     } catch {
       recognitionRef.current = null;
+      return false;
+    }
+  }, [finish]);
+
+  const start = useCallback(() => {
+    if (!getRecognitionCtor() || recognitionRef.current) return;
+    committedRef.current = '';
+    wantedRef.current = true;
+    setError('');
+    setIsListening(true);
+    if (!startSession()) {
+      wantedRef.current = false;
       setIsListening(false);
       setError('Could not start voice input. Please try again.');
     }
-  }, []);
+  }, [startSession]);
 
-  const stop = useCallback(() => recognitionRef.current?.stop(), []);
+  const stop = useCallback(() => {
+    wantedRef.current = false;
+    recognitionRef.current?.stop();
+  }, []);
 
   /** Ends recording without delivering the transcript. */
   const cancel = useCallback(() => {
-    finalRef.current = '';
+    wantedRef.current = false;
+    committedRef.current = '';
+    sessionRef.current = { final: '', interim: '' };
     recognitionRef.current?.abort();
   }, []);
 
-  useEffect(() => () => {
-    const recognition = recognitionRef.current;
-    if (!recognition) return;
-    recognition.onend = null;
-    recognition.abort();
-  }, []);
+  useEffect(
+    () => () => {
+      wantedRef.current = false;
+      const recognition = recognitionRef.current;
+      if (!recognition) return;
+      recognition.onend = null;
+      recognition.abort();
+    },
+    []
+  );
 
   return {
     isSupported,
