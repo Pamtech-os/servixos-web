@@ -7,9 +7,9 @@ import {
   PREVIEW_PARAM,
   PREVIEW_TOKEN_MAX_LENGTH,
 } from '@/lib/website/site-preview';
+import { RESERVED_SUBDOMAINS, ROOT_DOMAIN } from '@/lib/website/site-host';
 
-const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? 'servixos.com';
-const RESERVED = new Set(['www', 'app', 'app-dev']);
+const RESERVED = new Set(RESERVED_SUBDOMAINS);
 
 /** Rewrites (or passes through) a site request, keeping any `?preview=` token for later requests. */
 function siteResponse(req: NextRequest, rewriteTo?: URL): NextResponse {
