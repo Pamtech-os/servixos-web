@@ -99,12 +99,33 @@ export interface Contract {
   signedAt?: string;
   signingUrl?: string;
   clientAppDeliveredAt?: string;
+  /** In contract lists only: the client's name. */
+  clientName?: string | null;
+  /** Added by the business before sending; required to send. */
+  businessSignature?: ContractSignature;
+  /** Added by the client when they sign. */
+  clientSignature?: ContractSignature;
   /** The money terms the server writes into the Payment Terms section. */
   terms?: ContractTerms;
   timezone: string;
   deletedAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ContractSignature {
+  /** PNG or JPEG data URL. */
+  image: string;
+  fullName: string;
+  /** YYYY-MM-DD, as the signer entered it. */
+  date: string;
+  signedAt: string;
+}
+
+export interface SignContractInput {
+  signatureData: string;
+  fullName: string;
+  date: string;
 }
 
 export interface ContractTerms {
@@ -169,6 +190,8 @@ export type JobWorkflowStage =
   | 'ready_to_start'
   | 'notify_start'
   | 'in_progress'
+  | 'needs_close_out'
+  | 'awaiting_balance'
   | 'completed'
   | 'cancelled'
   | 'price_required';
@@ -310,6 +333,10 @@ export const contracts = {
 
   delete: (businessId: string, id: string): Promise<null> =>
     protectedRequest<null>('DELETE', `/contracts/${id}`, businessId),
+
+  /** Adds the business's signature to a draft; every send route refuses an unsigned one. */
+  signAsBusiness: (businessId: string, id: string, input: SignContractInput): Promise<Contract> =>
+    protectedRequest<Contract>('POST', `/contracts/${id}/business-signature`, businessId, input),
 
   getPdf: async (businessId: string, id: string): Promise<{ url: string }> => {
     const envelope = await protectedGet<{ url: string }>(`/contracts/${id}/pdf`, businessId);

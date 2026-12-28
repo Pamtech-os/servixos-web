@@ -4,13 +4,13 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { jobs, type JobsQuery } from '@/lib/api-client';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
 
-export function useJobs(query: JobsQuery = {}) {
+export function useJobs(query: JobsQuery = {}, options: { enabled?: boolean } = {}) {
   const { businessId, isReady } = useBusinessAuth();
 
   return useQuery({
     queryKey: ['jobs', businessId, query],
     queryFn: () => jobs.list(businessId, query),
-    enabled: isReady,
+    enabled: isReady && (options.enabled ?? true),
     placeholderData: keepPreviousData,
   });
 }

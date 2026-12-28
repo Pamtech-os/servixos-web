@@ -5,7 +5,7 @@ import { useT } from '@/i18n/I18nProvider';
 import { EN_MESSAGES } from '@/i18n/messages/en';
 import { useStatusLabel } from '@/i18n/status';
 import type { TranslationKey } from '@/i18n/translate';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Inbox,
@@ -304,6 +304,23 @@ const Requests = () => {
   const liveDetailQuery = useServiceRequest(detailOpen ? selectedRequest?._id ?? '' : '');
   const detailRequest = liveDetailQuery.data ?? selectedRequest;
 
+  // The owner's setup price for the service pre-fills an empty quote, once per opened request.
+  const prefilledFor = useRef('');
+  const listedPrice = liveDetailQuery.data?.listedPrice ?? null;
+  useEffect(() => {
+    const live = liveDetailQuery.data;
+    if (!live || prefilledFor.current === live._id) return;
+    prefilledFor.current = live._id;
+    // The list copy may predate the acceptance: take the saved dates from the live copy.
+    if (live.status !== 'pending' && live.startDate) {
+      setAdjustedDate(new Date(live.startDate));
+      setAdjustedEndDate(live.endDate ? new Date(live.endDate) : undefined);
+    }
+    if (live.status === 'pending' && !live.quotedPrice && live.listedPrice) {
+      setPricingValue((current) => current || live.listedPrice || 0);
+    }
+  }, [liveDetailQuery.data]);
+
   // Deep link /requests?id=<id> (from the priorities card) opens that request once. Read from the
   // router: on a client navigation window.location still holds the previous page's URL.
   const linkedIdParam = useSearchParams().get('id') ?? '';
@@ -311,12 +328,16 @@ const Requests = () => {
   const { data: linkedRequest, isError: linkedError } = useServiceRequest(linkedId);
 
   const openDetail = (req: ServiceRequest) => {
-    const rawDate = new Date(req.requestedDate);
+    // An actioned request shows the dates saved on acceptance; a pending one starts from
+    // what the client asked for, never in the past.
+    const saved = req.status !== 'pending' && Boolean(req.startDate);
+    const rawDate = new Date((saved ? req.startDate : req.requestedDate) ?? req.requestedDate);
     const reqDate = isValid(rawDate) ? rawDate : today;
     reqDate.setHours(0, 0, 0, 0);
-    const startDate = reqDate < today ? today : reqDate;
+    const startDate = !saved && reqDate < today ? today : reqDate;
 
-    const rawEnd = req.requestedEndDate ? new Date(req.requestedEndDate) : undefined;
+    const endSource = saved ? req.endDate : req.requestedEndDate;
+    const rawEnd = endSource ? new Date(endSource) : undefined;
     const reqEndDate = rawEnd && isValid(rawEnd) ? rawEnd : undefined;
     if (reqEndDate) reqEndDate.setHours(0, 0, 0, 0);
     const endDate = reqEndDate ? (reqEndDate < startDate ? startDate : reqEndDate) : undefined;
@@ -325,6 +346,7 @@ const Requests = () => {
     setAdjustedDate(startDate);
     setAdjustedEndDate(endDate);
     setPricingValue(req.quotedPrice ?? 0);
+    prefilledFor.current = '';
     setDetailOpen(true);
   };
 
@@ -707,6 +729,13 @@ const Requests = () => {
                     className='h-8 text-sm'
                   />
                 </div>
+                {detailRequest.status === 'pending' &&
+                  listedPrice !== null &&
+                  pricingValue === listedPrice && (
+                    <p className='text-[10px] text-muted-foreground'>
+                      {t('requests.listedPriceHint')}
+                    </p>
+                  )}
                 {detailRequest.status === 'pending' && !pricingValue && (
                   <p className='text-[10px] text-destructive'>
                     {t('requests.priceRequired')}

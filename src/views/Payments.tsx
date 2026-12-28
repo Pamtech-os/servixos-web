@@ -123,6 +123,17 @@ const Payments = () => {
     setFormInvoiceId('');
   };
 
+  // After the first payment only the rest in full can be recorded, so the amount is fixed.
+  const selectedInvoice = openInvoices.find((inv) => inv._id === formInvoiceId);
+  const fullBalanceOnly = (selectedInvoice?.amountPaid ?? 0) > 0;
+  const handleInvoiceChange = (invoiceId: string) => {
+    setFormInvoiceId(invoiceId);
+    const invoice = openInvoices.find((inv) => inv._id === invoiceId);
+    if (invoice && invoice.amountPaid > 0) {
+      setFormAmount(Math.round((invoice.totalAmount - invoice.amountPaid) * 100) / 100);
+    }
+  };
+
   const handleRecord = () => {
     if (!formClientId || !formInvoiceId || !formDate || !formAmount) {
       toast.error(t('payments.missingFields'), {
@@ -471,7 +482,7 @@ const Payments = () => {
               <Label>{t('payments.invoice')}</Label>
               <Select
                 value={formInvoiceId}
-                onValueChange={setFormInvoiceId}
+                onValueChange={handleInvoiceChange}
                 disabled={!formClientId || openInvoicesLoading || openInvoices.length === 0}
               >
                 <SelectTrigger>
@@ -510,7 +521,11 @@ const Payments = () => {
                   value={formAmount}
                   onChange={setFormAmount}
                   placeholder='0.00'
+                  disabled={fullBalanceOnly}
                 />
+                {fullBalanceOnly && (
+                  <p className='text-xs text-muted-foreground'>{t('payments.fullBalanceOnly')}</p>
+                )}
               </div>
             </div>
 

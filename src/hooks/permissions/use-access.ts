@@ -25,6 +25,7 @@ export function useAccess() {
     canViewInvoices: can('invoices.view'),
     canViewPayments: can('payments.view'),
     canViewRequests: can('requests.view'),
+    canViewContracts: can('contracts.view'),
     canViewAnalytics: can('analytics.view'),
     canViewSettings: can('settings.view'),
     canEditSettings: can('settings.edit'),
@@ -50,6 +51,9 @@ export function useAccess() {
     canViewCommunications: true,
 
     // ── Write operations (for conditionally hiding action buttons) ────────────
+    canCreateContracts: can('contracts.create'),
+    canEditContracts: can('contracts.edit'),
+    canDeleteContracts: can('contracts.delete'),
     canEditClients: can('clients.edit'),
     canDeleteClients: can('clients.delete'),
     canEditRequests: can('requests.edit'),

@@ -52,6 +52,7 @@ export type SuggestionPriority = 'high' | 'medium' | 'low';
 export type SuggestionFailureCode =
   | 'client_unavailable'
   | 'pdf_failed'
+  | 'business_signature_required'
   | 'email_rejected'
   | 'timed_out'
   | 'unexpected';

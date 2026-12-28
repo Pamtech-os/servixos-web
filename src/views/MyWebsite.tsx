@@ -46,6 +46,7 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/sonner';
 import ConfirmModal from '@/components/ConfirmModal';
 import WebsitePhotosEditor from '@/components/website/WebsitePhotosEditor';
+import WebsiteSavedNotice, { type SavedNotice } from '@/components/website/WebsiteSavedNotice';
 import BookingServiceOptionsEditor, {
   serviceOptionsProblem,
 } from '@/components/website/BookingServiceOptionsEditor';
@@ -58,7 +59,9 @@ import {
   usePublishWebsiteMutation,
   useUploadLogoMutation,
   useCreatePreviewLinkMutation,
+  WEBSITE_SAVE_KEY,
 } from '@/hooks/mutations/use-website';
+import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import type {
   WebsiteBookingFieldKey,
@@ -90,6 +93,8 @@ interface SectionContents {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? 'servixos.com';
+/** Longest Preview waits for a save in flight; past it the preview opens anyway. */
+const PREVIEW_SAVE_WAIT_MS = 15_000;
 
 const FIELD_META: Record<WebsiteBookingFieldKey, { type: BookingField['type']; icon: LucideIcon }> = {
   clientName: { type: 'text', icon: User },
@@ -194,7 +199,10 @@ const MyWebsite = () => {
   const publishWebsite = usePublishWebsiteMutation();
   const uploadLogo = useUploadLogoMutation();
   const createPreviewLink = useCreatePreviewLinkMutation();
+  const queryClient = useQueryClient();
 
+  const [savedNotice, setSavedNotice] = useState<SavedNotice | null>(null);
+  const announceSaved = (title: string) => setSavedNotice({ title, at: Date.now() });
   const websiteUrl = websiteData?.subdomain
     ? `${websiteData.subdomain}.${ROOT_DOMAIN}`
     : auth.user?.subdomain
@@ -280,9 +288,31 @@ const MyWebsite = () => {
           break;
       }
       setEditingSection(null);
-      toast.success(t('website.sectionSaved'));
+      announceSaved(t('website.sectionSaved'));
     } catch (err) {
       toast.error(t('website.saveFailed'), { description: getApiErrorMessage(err) });
+    }
+  };
+
+  // Leaving a section without saving puts its saved text back, so the page never shows edits
+  // the live site and the preview don't have.
+  const toggleSection = (sectionId: keyof SectionContents) => {
+    if (editingSection) {
+      const left = editingSection;
+      const saved = buildSectionContents(websiteData?.aiContent);
+      setSectionContents((prev) => ({ ...prev, [left]: saved[left] }));
+    }
+    setEditingSection(editingSection === sectionId ? null : sectionId);
+  };
+
+  const savingCount = useIsMutating({ mutationKey: [WEBSITE_SAVE_KEY] });
+  const waitForSaves = async () => {
+    const deadline = Date.now() + PREVIEW_SAVE_WAIT_MS;
+    while (
+      queryClient.isMutating({ mutationKey: [WEBSITE_SAVE_KEY] }) > 0 &&
+      Date.now() < deadline
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
     }
   };
 
@@ -290,6 +320,11 @@ const MyWebsite = () => {
   const handlePreview = async () => {
     if (!websiteUrl) {
       toast.error(t('website.noUrl'));
+      return;
+    }
+    // An open editor holds edits that aren't saved yet, so the preview couldn't show them.
+    if (editingSection) {
+      toast.info(t('website.saveBeforePreview'));
       return;
     }
     // Open the tab inside the click; one opened after the await would be pop-up blocked.
@@ -300,6 +335,8 @@ const MyWebsite = () => {
     }
     tab.opener = null;
     try {
+      // A save still on its way would land after the preview loads: wait for it first.
+      await waitForSaves();
       const { url } = await createPreviewLink.mutateAsync();
       tab.location.href = url;
     } catch (err) {
@@ -349,9 +386,7 @@ const MyWebsite = () => {
           enabled: option.enabled,
         })),
       });
-      toast.success(t('website.formSaved'), {
-        description: t('website.formSavedBody'),
-      });
+      announceSaved(t('website.formSaved'));
     } catch (err) {
       toast.error(t('website.saveFailed'), { description: getApiErrorMessage(err) });
     }
@@ -363,7 +398,7 @@ const MyWebsite = () => {
     try {
       const result = await uploadLogo.mutateAsync(file);
       setLogoUrl(result.logoUrl);
-      toast.success(t('website.logoUpdated'));
+      announceSaved(t('website.logoUpdated'));
     } catch (err) {
       toast.error(t('website.uploadFailed'), { description: getApiErrorMessage(err) });
     }
@@ -382,7 +417,7 @@ const MyWebsite = () => {
       setSecondaryColor(result.colorSecondary);
       setFontFamily(result.font);
       setTemplate(resolveTemplate(result.template ?? template));
-      toast.success(t('website.designSaved'));
+      announceSaved(t('website.designSaved'));
     } catch (err) {
       toast.error(t('website.saveFailed'), { description: getApiErrorMessage(err) });
     }
@@ -410,6 +445,14 @@ const MyWebsite = () => {
 
   return (
     <div className='space-y-6'>
+      {savedNotice && (
+        <WebsiteSavedNotice
+          notice={savedNotice}
+          isPublished={isPublished}
+          websiteUrl={websiteUrl}
+          onDismiss={() => setSavedNotice(null)}
+        />
+      )}
       <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
         <div>
           <h1 className='font-display text-2xl font-bold md:text-3xl'>{t('website.title')}</h1>
@@ -438,7 +481,7 @@ const MyWebsite = () => {
             variant='outline'
             size='sm'
             className='gap-1.5'
-            disabled={!websiteUrl || createPreviewLink.isPending}
+            disabled={!websiteUrl || createPreviewLink.isPending || savingCount > 0}
             onClick={handlePreview}
           >
             {createPreviewLink.isPending ? <Loader2 size={14} className='animate-spin' /> : <Eye size={14} />}{' '}
@@ -519,9 +562,7 @@ const MyWebsite = () => {
                     variant='ghost'
                     size='sm'
                     className='h-7 gap-1 text-xs'
-                    onClick={() =>
-                      setEditingSection(editingSection === section.id ? null : section.id)
-                    }
+                    onClick={() => toggleSection(section.id)}
                   >
                     <Edit3 size={12} /> {editingSection === section.id ? t('website.cancel') : t('website.edit')}
                   </Button>

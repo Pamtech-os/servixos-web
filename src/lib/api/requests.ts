@@ -41,6 +41,8 @@ export interface ServiceRequest {
   aiPriceEstimate?: AiPriceEstimate;
   hasAiPriceEstimate: boolean;
   aiPriceEstimatedAt?: string;
+  /** The owner's setup price for this service; only on the single-request read. */
+  listedPrice?: number | null;
   createdAt: string;
   updatedAt: string;
 }
