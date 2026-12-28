@@ -124,3 +124,7 @@ export function SiteGallery({
     </section>
   );
 }
+
+/** Booking page link that preselects this service in the form's Service Required field. */
+export const serviceBookingHref = (serviceName: string) =>
+  `booking?service=${encodeURIComponent(serviceName)}`;

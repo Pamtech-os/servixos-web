@@ -1,7 +1,7 @@
 import type { WebsitePublicData } from '../types';
 import { Reveal, RevealGroup, RevealItem } from '../reveal';
 import { Magnetic, Spotlight, SplitWords, TiltCard } from './effects';
-import { Icon, SiteGallery, SiteImg, contactItems } from './parts';
+import { Icon, SiteGallery, SiteImg, contactItems, serviceBookingHref } from './parts';
 import { buildSiteModel, siteStats } from './site-model';
 
 const BG = '#06060c';
@@ -209,7 +209,7 @@ export default function AuroraTemplate({ data }: { data: WebsitePublicData }) {
                         )}
                       </div>
                       {service.description && <p className='mb-6 text-sm leading-relaxed text-white/55'>{service.description}</p>}
-                      <a href='booking' className='group mt-auto inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest' style={{ color: p }}>
+                      <a href={serviceBookingHref(service.name)} className='group mt-auto inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest' style={{ color: p }}>
                         Book now <Icon name='chevron' className='h-3.5 w-3.5 transition-transform group-hover:translate-x-1' />
                       </a>
                     </div>
