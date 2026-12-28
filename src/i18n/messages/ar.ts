@@ -23,6 +23,7 @@ export const AR_MESSAGES: Messages = {
     back: 'الانتقال إلى لوحة التحكم',
   },
   nav: {
+    contracts: 'العقود',
     referEarn: 'أحِل واربح',
     dashboard: 'لوحة التحكم',
     operations: 'العمليات',
@@ -524,6 +525,15 @@ export const AR_MESSAGES: Messages = {
     close: 'إغلاق',
     sending: 'جارٍ الإرسال…',
     cannotResend: 'حالة هذا العقد «{status}»، لذا لا يمكن إرساله مرة أخرى.',
+  },
+  contractsPage: {
+    title: 'العقود',
+    subtitle: 'راجع عقود أعمالك ووقّعها وأرسلها.',
+    all: 'الكل',
+    loadFailed: 'تعذّر تحميل هذه العقود.',
+    empty: 'لا توجد عقود بعد.',
+    unknownClient: 'العميل',
+    open: 'فتح',
   },
   signature: {
     businessTitle: 'وقّع العقد',
@@ -1977,6 +1987,10 @@ export const AR_MESSAGES: Messages = {
     accessDenied: 'تم رفض الوصول',
   },
   website: {
+    savedLiveEta: 'موقعك المنشور يعرض هذا التغيير الآن. يراه الزوار عند فتح صفحة أو تحديثها، عادةً خلال ثوانٍ قليلة.',
+    savedDraftEta: 'حُفظ في المسودة. سيظهر على موقعك فور نشره.',
+    savedOpenSite: 'افتح موقعك',
+    savedDismiss: 'إغلاق',
     serviceOptions: 'الخدمات التي يمكن للعملاء اختيارها',
     serviceOptionsCount: '{enabled} من {total} معروضة',
     serviceOptionsHint: 'أوقف خدمة لإخفائها من موقعك دون حذفها. تُنشر التغييرات عند حفظ النموذج.',
@@ -2008,7 +2022,6 @@ export const AR_MESSAGES: Messages = {
     liveAt: 'متاح على {url}',
     publishFailed: 'فشل النشر',
     formSaved: 'تم حفظ نموذج الحجز!',
-    formSavedBody: 'ستظهر التغييرات على موقعك.',
     logoUpdated: 'تم تحديث الشعار!',
     uploadFailed: 'فشل الرفع',
     designSaved: 'تم حفظ التصميم!',

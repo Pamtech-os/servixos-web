@@ -11,6 +11,7 @@ const ROUTE_ACCESS: ReadonlyArray<readonly [string, AccessKey]> = [
   ['/clients', 'canViewClients'],
   ['/requests', 'canViewRequests'],
   ['/jobs', 'canViewJobs'],
+  ['/contracts', 'canViewContracts'],
   ['/invoices', 'canViewInvoices'],
   ['/payments', 'canViewPayments'],
   ['/analytics', 'canViewAnalytics'],

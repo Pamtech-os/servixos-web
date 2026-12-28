@@ -3,9 +3,13 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { contracts, type ContractsQuery } from '@/lib/api-client';
 import { useBusinessAuth } from '@/hooks/use-business-auth';
+import { useCan } from '@/hooks/permissions/use-can';
 
 export function useContracts(query: ContractsQuery = {}) {
-  const { businessId, isReady } = useBusinessAuth();
+  const { businessId, isReady: authReady } = useBusinessAuth();
+  // Contracts are refused without contracts.view, so the query isn't sent.
+  const canView = useCan('contracts.view');
+  const isReady = authReady && canView;
 
   return useQuery({
     queryKey: ['contracts', businessId, query],
@@ -16,7 +20,10 @@ export function useContracts(query: ContractsQuery = {}) {
 }
 
 export function useContract(id: string) {
-  const { businessId, isReady } = useBusinessAuth();
+  const { businessId, isReady: authReady } = useBusinessAuth();
+  // Contracts are refused without contracts.view, so the query isn't sent.
+  const canView = useCan('contracts.view');
+  const isReady = authReady && canView;
 
   return useQuery({
     queryKey: ['contracts', businessId, id],
@@ -26,7 +33,10 @@ export function useContract(id: string) {
 }
 
 export function useContractByJob(jobId: string | undefined, clientId: string | undefined) {
-  const { businessId, isReady } = useBusinessAuth();
+  const { businessId, isReady: authReady } = useBusinessAuth();
+  // Contracts are refused without contracts.view, so the query isn't sent.
+  const canView = useCan('contracts.view');
+  const isReady = authReady && canView;
 
   return useQuery({
     queryKey: ['contracts', businessId, 'byJob', jobId],

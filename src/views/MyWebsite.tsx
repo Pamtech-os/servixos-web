@@ -46,6 +46,7 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/sonner';
 import ConfirmModal from '@/components/ConfirmModal';
 import WebsitePhotosEditor from '@/components/website/WebsitePhotosEditor';
+import WebsiteSavedNotice, { type SavedNotice } from '@/components/website/WebsiteSavedNotice';
 import BookingServiceOptionsEditor, {
   serviceOptionsProblem,
 } from '@/components/website/BookingServiceOptionsEditor';
@@ -195,6 +196,8 @@ const MyWebsite = () => {
   const uploadLogo = useUploadLogoMutation();
   const createPreviewLink = useCreatePreviewLinkMutation();
 
+  const [savedNotice, setSavedNotice] = useState<SavedNotice | null>(null);
+  const announceSaved = (title: string) => setSavedNotice({ title, at: Date.now() });
   const websiteUrl = websiteData?.subdomain
     ? `${websiteData.subdomain}.${ROOT_DOMAIN}`
     : auth.user?.subdomain
@@ -280,7 +283,7 @@ const MyWebsite = () => {
           break;
       }
       setEditingSection(null);
-      toast.success(t('website.sectionSaved'));
+      announceSaved(t('website.sectionSaved'));
     } catch (err) {
       toast.error(t('website.saveFailed'), { description: getApiErrorMessage(err) });
     }
@@ -349,9 +352,7 @@ const MyWebsite = () => {
           enabled: option.enabled,
         })),
       });
-      toast.success(t('website.formSaved'), {
-        description: t('website.formSavedBody'),
-      });
+      announceSaved(t('website.formSaved'));
     } catch (err) {
       toast.error(t('website.saveFailed'), { description: getApiErrorMessage(err) });
     }
@@ -363,7 +364,7 @@ const MyWebsite = () => {
     try {
       const result = await uploadLogo.mutateAsync(file);
       setLogoUrl(result.logoUrl);
-      toast.success(t('website.logoUpdated'));
+      announceSaved(t('website.logoUpdated'));
     } catch (err) {
       toast.error(t('website.uploadFailed'), { description: getApiErrorMessage(err) });
     }
@@ -382,7 +383,7 @@ const MyWebsite = () => {
       setSecondaryColor(result.colorSecondary);
       setFontFamily(result.font);
       setTemplate(resolveTemplate(result.template ?? template));
-      toast.success(t('website.designSaved'));
+      announceSaved(t('website.designSaved'));
     } catch (err) {
       toast.error(t('website.saveFailed'), { description: getApiErrorMessage(err) });
     }
@@ -410,6 +411,14 @@ const MyWebsite = () => {
 
   return (
     <div className='space-y-6'>
+      {savedNotice && (
+        <WebsiteSavedNotice
+          notice={savedNotice}
+          isPublished={isPublished}
+          websiteUrl={websiteUrl}
+          onDismiss={() => setSavedNotice(null)}
+        />
+      )}
       <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
         <div>
           <h1 className='font-display text-2xl font-bold md:text-3xl'>{t('website.title')}</h1>

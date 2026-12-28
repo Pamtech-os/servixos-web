@@ -16,6 +16,7 @@ import {
   Trash2,
   Upload,
   UserRoundPen,
+  Eye,
 } from 'lucide-react';
 import CorrectClientEmailDialog from '@/components/clients/CorrectClientEmailDialog';
 import { useAccess } from '@/hooks/permissions/use-access';
@@ -28,6 +29,8 @@ import { useClient } from '@/hooks/queries/use-clients';
 import { useJobs } from '@/hooks/queries/use-jobs';
 import { useClientFiles } from '@/hooks/queries/use-client-files';
 import { useContracts } from '@/hooks/queries/use-contracts';
+import { useSendJobContract } from '@/hooks/mutations/use-contracts';
+import ContractReviewDialog from '@/components/jobs/ContractReviewDialog';
 import { useInvoices } from '@/hooks/queries/use-invoices';
 import { useExportClient } from '@/hooks/mutations/use-clients';
 import { useUploadClientFile, useDeleteClientFile } from '@/hooks/mutations/use-files';
@@ -96,12 +99,26 @@ const ClientDetail = () => {
   // Deep links such as /clients/<id>?tab=messages (from a new-message notification). Read from the
   // router: on a client navigation window.location still holds the previous page's URL.
   const tabParam = useSearchParams().get('tab');
-  const [initialTab] = useState(() => (tabParam && CLIENT_TABS.includes(tabParam) ? tabParam : 'jobs'));
   const id = typeof params?.id === 'string' ? params.id : '';
   const router = useRouter();
 
   const { data: client, isLoading: clientLoading, refetch: refetchClient } = useClient(id);
-  const { canEditClients } = useAccess();
+  const { canEditClients, canViewJobs, canViewInvoices, canViewContracts } = useAccess();
+  // Only the tabs the role includes; the rest would be refused by the API.
+  const allowedTabs = CLIENT_TABS.filter(
+    (tab) =>
+      (tab !== 'jobs' || canViewJobs) &&
+      (tab !== 'invoices' || canViewInvoices) &&
+      (tab !== 'contracts' || canViewContracts)
+  );
+  const [chosenTab, setChosenTab] = useState<string | null>(() =>
+    tabParam && CLIENT_TABS.includes(tabParam) ? tabParam : null
+  );
+  const activeTab =
+    chosenTab && allowedTabs.includes(chosenTab) ? chosenTab : (allowedTabs[0] ?? 'files');
+  const [openContractId, setOpenContractId] = useState<string | null>(null);
+  const [openContractJobId, setOpenContractJobId] = useState<string | null>(null);
+  const sendJobContract = useSendJobContract();
   const [correctEmailOpen, setCorrectEmailOpen] = useState(false);
   // Bumped on each open so the dialog starts fresh.
   const [correctEmailKey, setCorrectEmailKey] = useState(0);
@@ -118,7 +135,10 @@ const ClientDetail = () => {
     openCorrectEmail();
     window.history.replaceState(null, '', window.location.pathname);
   }, [client, canEditClients]);
-  const { data: jobsData, isLoading: jobsLoading } = useJobs({ clientId: id, limit: 50 });
+  const { data: jobsData, isLoading: jobsLoading } = useJobs(
+    { clientId: id, limit: 50 },
+    { enabled: canViewJobs }
+  );
   const { data: clientFiles = [], isLoading: filesLoading } = useClientFiles(id);
   const { data: contractsData, isLoading: contractsLoading } = useContracts({ clientId: id });
   const contractList = contractsData?.data ?? [];
@@ -131,7 +151,7 @@ const ClientDetail = () => {
   // 50 is the API's page cap; the stat card shows the full total from meta.
   const { data: invoicesData, isLoading: invoicesLoading } = useInvoices(
     { clientId: id, limit: 50 },
-    { enabled: !!id }
+    { enabled: !!id && canViewInvoices }
   );
   const invoiceList = invoicesData?.data ?? [];
 
@@ -187,26 +207,44 @@ const ClientDetail = () => {
     );
   }
 
-  const quickStats = [
+  const handleSendContract = () => {
+    if (!openContractJobId) return;
+    sendJobContract.mutate(openContractJobId, {
+      onSuccess: () => {
+        setOpenContractId(null);
+        toast.success(t('jobs.contractOnItsWay'), {
+          description: t('jobs.contractOnItsWayDescription'),
+        });
+      },
+      onError: (err) =>
+        toast.error(t('jobs.sendContractFailed'), { description: getApiErrorMessage(err) }),
+    });
+  };
+
+  const allStats = [
     {
+      key: 'jobs',
       title: t('clientDetail.jobs'),
       value: jobsLoading ? '...' : String(jobsData?.meta.total ?? jobList.length),
       icon: Briefcase,
       iconGradient: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
     },
     {
+      key: 'invoices',
       title: t('clientDetail.invoices'),
       value: invoicesLoading ? '...' : String(invoicesData?.meta.total ?? invoiceList.length),
       icon: FileText,
       iconGradient: 'linear-gradient(135deg, rgb(16 185 129), rgb(5 150 105))',
     },
     {
+      key: 'contracts',
       title: t('clientDetail.contracts'),
       value: contractsLoading ? '...' : String(contractsData?.meta.total ?? contractList.length),
       icon: ScrollText,
       iconGradient: 'linear-gradient(135deg, rgb(245 158 11), rgb(217 119 6))',
     },
   ];
+  const quickStats = allStats.filter((stat) => allowedTabs.includes(stat.key));
 
   return (
     <div className='space-y-6'>
@@ -329,12 +367,16 @@ const ClientDetail = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
       >
-        <Tabs defaultValue={initialTab}>
+        <Tabs value={activeTab} onValueChange={setChosenTab}>
           <TabsList className='w-full flex-wrap justify-start'>
-            <TabsTrigger value='jobs'>{t('clientDetail.jobs')}</TabsTrigger>
-            <TabsTrigger value='invoices'>{t('clientDetail.invoices')}</TabsTrigger>
+            {canViewJobs && <TabsTrigger value='jobs'>{t('clientDetail.jobs')}</TabsTrigger>}
+            {canViewInvoices && (
+              <TabsTrigger value='invoices'>{t('clientDetail.invoices')}</TabsTrigger>
+            )}
             <TabsTrigger value='files'>{t('clientDetail.files')}</TabsTrigger>
-            <TabsTrigger value='contracts'>{t('clientDetail.contracts')}</TabsTrigger>
+            {canViewContracts && (
+              <TabsTrigger value='contracts'>{t('clientDetail.contracts')}</TabsTrigger>
+            )}
             <TabsTrigger value='messages'>{t('clientDetail.messages')}</TabsTrigger>
           </TabsList>
 
@@ -561,6 +603,17 @@ const ClientDetail = () => {
                           >
                             {statusLabel(contract.status)}
                           </span>
+                          <button
+                            type='button'
+                            onClick={() => {
+                              setOpenContractId(contract._id);
+                              setOpenContractJobId(contract.jobId);
+                            }}
+                            aria-label={t('contractsPage.open')}
+                            className='rounded-lg p-1.5 text-primary transition-colors hover:bg-primary/10'
+                          >
+                            <Eye size={15} />
+                          </button>
                           {contract.pdfUrl && (
                             <a
                               href={contract.pdfUrl}
@@ -602,6 +655,15 @@ const ClientDetail = () => {
           onStale={() => void refetchClient()}
         />
       )}
+      <ContractReviewDialog
+        open={!!openContractId}
+        onOpenChange={(next) => !next && setOpenContractId(null)}
+        contractId={openContractId}
+        isSending={sendJobContract.isPending}
+        onSend={handleSendContract}
+        jobId={openContractJobId}
+        onRedrafted={setOpenContractId}
+      />
     </div>
   );
 };

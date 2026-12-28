@@ -29,6 +29,7 @@ import {
   Brain,
   Cog,
   Gift,
+  ScrollText,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useClock } from '@/contexts/ClockContext';
@@ -84,6 +85,12 @@ const navEntries: NavEntry[] = [
         href: '/jobs',
         icon: Briefcase,
         accessKey: 'canViewJobs',
+      },
+      {
+        labelKey: 'nav.contracts',
+        href: '/contracts',
+        icon: ScrollText,
+        accessKey: 'canViewContracts',
       },
       {
         labelKey: 'nav.invoices',

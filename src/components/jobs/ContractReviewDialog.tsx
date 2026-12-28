@@ -154,7 +154,7 @@ export default function ContractReviewDialog({
 }: ContractReviewDialogProps) {
   const t = useT();
   const statusLabel = useStatusLabel();
-  const { isOwner } = useAccess();
+  const { canEditContracts, canCreateContracts } = useAccess();
   const showFeatureUpgrade = useFeatureUpgrade();
   const contractQuery = useContract(open ? (contractId ?? '') : '');
   const contract = contractQuery.data ?? null;
@@ -163,7 +163,7 @@ export default function ContractReviewDialog({
   const [confirmRedraft, setConfirmRedraft] = useState(false);
   // 'send' signs and then sends; 'change' only replaces the signature.
   const [signing, setSigning] = useState<'send' | 'change' | null>(null);
-  const canSend = contract?.status === 'draft';
+  const canSend = contract?.status === 'draft' && canEditContracts;
   const businessSignature = contract?.businessSignature;
 
   // The business signs before the client receives the contract.
@@ -173,7 +173,7 @@ export default function ContractReviewDialog({
     else onSend();
   };
   const locked = !!contract && contractLocksPrice(contract.status);
-  const canRedraft = locked && isOwner && !!(jobId ?? contract?.jobId);
+  const canRedraft = locked && canCreateContracts && !!(jobId ?? contract?.jobId);
 
   const handleRedraft = () => {
     if (!contract) return;
@@ -253,7 +253,7 @@ export default function ContractReviewDialog({
             <DepositEditor
               key={`${contract._id}:${contract.terms?.depositPercent ?? ''}`}
               contract={contract}
-              canEdit={isOwner && isContractEditable(contract.status)}
+              canEdit={canEditContracts && isContractEditable(contract.status)}
             />
             {contract.html ? (
               // The contract html is styled for a white page (it's what the PDF renders), so it
@@ -312,7 +312,7 @@ export default function ContractReviewDialog({
             {canSend && !businessSignature && (
               <p className='text-xs text-muted-foreground'>{t('signature.neededBeforeSend')}</p>
             )}
-            {!canSend && !locked && (
+            {contract.status !== 'draft' && !locked && (
               <p className='text-xs text-muted-foreground'>
                 {t('contractReview.cannotResend', { status: statusLabel(contract.status) })}
               </p>
@@ -342,7 +342,7 @@ export default function ContractReviewDialog({
               {t('contract.cancelAndRedraft')}
             </Button>
           ) : (
-            !locked && (
+            !locked && canEditContracts && (
               <Button onClick={handleSend} className='gap-2' disabled={isSending || !canSend}>
                 {isSending ? <Loader2 size={14} className='animate-spin' /> : <Send size={14} />}
                 {isSending

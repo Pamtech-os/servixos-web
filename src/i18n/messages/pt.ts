@@ -23,6 +23,7 @@ export const PT_MESSAGES: Messages = {
     back: 'Ir para o Painel',
   },
   nav: {
+    contracts: 'Contratos',
     referEarn: 'Indique e ganhe',
     dashboard: 'Painel',
     operations: 'Operações',
@@ -533,6 +534,15 @@ export const PT_MESSAGES: Messages = {
     close: 'Fechar',
     sending: 'Enviando…',
     cannotResend: 'Este contrato está "{status}", então não pode ser enviado novamente.',
+  },
+  contractsPage: {
+    title: 'Contratos',
+    subtitle: 'Revise, assine e envie os contratos dos seus trabalhos.',
+    all: 'Todos',
+    loadFailed: 'Não foi possível carregar estes contratos.',
+    empty: 'Ainda não há contratos.',
+    unknownClient: 'Cliente',
+    open: 'Abrir',
   },
   signature: {
     businessTitle: 'Assinar o contrato',
@@ -2015,6 +2025,10 @@ export const PT_MESSAGES: Messages = {
     accessDenied: 'Acesso negado',
   },
   website: {
+    savedLiveEta: 'Seu site já mostra esta alteração. Os visitantes a veem na próxima vez que abrirem ou atualizarem uma página, normalmente em poucos segundos.',
+    savedDraftEta: 'Salvo no seu rascunho. Entra no ar assim que você publicar seu site.',
+    savedOpenSite: 'Abrir seu site',
+    savedDismiss: 'Fechar',
     serviceOptions: 'Serviços que os clientes podem escolher',
     serviceOptionsCount: '{enabled} de {total} visíveis',
     serviceOptionsHint: 'Desative um serviço para o ocultar do seu site sem o eliminar. As alterações ficam publicadas quando guardar o formulário.',
@@ -2046,7 +2060,6 @@ export const PT_MESSAGES: Messages = {
     liveAt: 'No ar em {url}',
     publishFailed: 'Falha ao publicar',
     formSaved: 'Formulário de agendamento salvo!',
-    formSavedBody: 'As alterações aparecerão no seu site.',
     logoUpdated: 'Logo atualizado!',
     uploadFailed: 'Falha no envio',
     designSaved: 'Design salvo!',

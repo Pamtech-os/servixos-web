@@ -23,6 +23,7 @@ export const DE_MESSAGES: Messages = {
     back: 'Zum Dashboard',
   },
   nav: {
+    contracts: 'Verträge',
     referEarn: 'Empfehlen & sparen',
     dashboard: 'Dashboard',
     operations: 'Betrieb',
@@ -541,6 +542,15 @@ export const DE_MESSAGES: Messages = {
     close: 'Schließen',
     sending: 'Wird gesendet…',
     cannotResend: 'Dieser Vertrag ist „{status}“ und kann daher nicht erneut gesendet werden.',
+  },
+  contractsPage: {
+    title: 'Verträge',
+    subtitle: 'Prüfen, unterschreiben und senden Sie die Verträge Ihrer Aufträge.',
+    all: 'Alle',
+    loadFailed: 'Diese Verträge konnten nicht geladen werden.',
+    empty: 'Noch keine Verträge.',
+    unknownClient: 'Kunde',
+    open: 'Öffnen',
   },
   signature: {
     businessTitle: 'Vertrag unterschreiben',
@@ -2037,6 +2047,10 @@ export const DE_MESSAGES: Messages = {
     accessDenied: 'Zugriff verweigert',
   },
   website: {
+    savedLiveEta: 'Deine Website zeigt diese Änderung bereits. Besucher sehen sie, sobald sie eine Seite öffnen oder neu laden, meist innerhalb weniger Sekunden.',
+    savedDraftEta: 'Im Entwurf gespeichert. Die Änderung geht online, sobald du deine Website veröffentlichst.',
+    savedOpenSite: 'Website öffnen',
+    savedDismiss: 'Schließen',
     serviceOptions: 'Leistungen, die Kunden wählen können',
     serviceOptionsCount: '{enabled} von {total} sichtbar',
     serviceOptionsHint: 'Schalten Sie eine Leistung aus, um sie auf Ihrer Website auszublenden, ohne sie zu löschen. Änderungen sind live, sobald Sie das Formular speichern.',
@@ -2068,7 +2082,6 @@ export const DE_MESSAGES: Messages = {
     liveAt: 'Live unter {url}',
     publishFailed: 'Veröffentlichung fehlgeschlagen',
     formSaved: 'Buchungsformular gespeichert!',
-    formSavedBody: 'Die Änderungen erscheinen auf deiner Website.',
     logoUpdated: 'Logo aktualisiert!',
     uploadFailed: 'Upload fehlgeschlagen',
     designSaved: 'Design gespeichert!',

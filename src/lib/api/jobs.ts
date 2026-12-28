@@ -99,6 +99,8 @@ export interface Contract {
   signedAt?: string;
   signingUrl?: string;
   clientAppDeliveredAt?: string;
+  /** In contract lists only: the client's name. */
+  clientName?: string | null;
   /** Added by the business before sending; required to send. */
   businessSignature?: ContractSignature;
   /** Added by the client when they sign. */
