@@ -782,6 +782,9 @@ export const DE_MESSAGES: Messages = {
     recording: 'Wird erfasst...',
   },
   auth: {
+    suspendedTitle: 'Konto gesperrt',
+    suspendedBody: 'Ihr Konto wurde gesperrt, daher können Sie sich derzeit nicht anmelden. Wenden Sie sich an den ServixOS-Support, um den Zugang wiederherzustellen.',
+    suspendedContact: 'E-Mail an {email}',
     emailRequired: 'E-Mail ist erforderlich',
     emailInvalid: 'Ungültiges E-Mail-Format',
     passwordRequired: 'Passwort ist erforderlich',
@@ -1974,6 +1977,10 @@ export const DE_MESSAGES: Messages = {
     showing: '{from}–{to} von {total}',
   },
   support: {
+    conversation: 'Antworten',
+    noReplies: 'Noch keine Antworten. Unser Team antwortet hier.',
+    supportTeam: 'ServixOS-Support',
+    you: 'Sie',
     stOpen: 'Offen',
     stInProgress: 'In Bearbeitung',
     stResolved: 'Gelöst',

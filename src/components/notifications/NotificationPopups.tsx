@@ -212,7 +212,9 @@ const GenericPopup = ({ notification, onView, onClose }: PopupProps) => {
   const { setPaused } = useAutoClose(notification.id, GENERIC_TIMEOUT_MS, onClose);
   const target = getNotificationTarget(notification);
   const isCall = notification.type === 'conference_call_started';
-  const isTicketResolved = notification.type === 'support_ticket_resolved';
+  const isTicketResolved =
+    notification.type === 'support_ticket_resolved' ||
+    notification.type === 'support_ticket_replied';
   const isPayment = notification.type === 'online_payment_received';
   const isCreditsLow = notification.type === 'ai_credits_low';
   const isCreditsOut = notification.type === 'ai_credits_exhausted';

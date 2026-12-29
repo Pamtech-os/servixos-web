@@ -775,6 +775,9 @@ export const EN_MESSAGES = {
     recording: 'Recording...',
   },
   auth: {
+    suspendedTitle: 'Account suspended',
+    suspendedBody: "Your account has been suspended, so you can't sign in right now. Contact ServixOS support to restore access.",
+    suspendedContact: 'Email {email}',
     emailRequired: 'Email is required',
     emailInvalid: 'Invalid email format',
     passwordRequired: 'Password is required',
@@ -1952,6 +1955,10 @@ export const EN_MESSAGES = {
     showing: 'Showing {from}–{to} of {total}',
   },
   support: {
+    conversation: 'Replies',
+    noReplies: 'No replies yet. Our team will answer here.',
+    supportTeam: 'ServixOS Support',
+    you: 'You',
     stOpen: 'Open',
     stInProgress: 'In Progress',
     stResolved: 'Resolved',

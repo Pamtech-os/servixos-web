@@ -763,6 +763,9 @@ export const AR_MESSAGES: Messages = {
     recording: 'جارٍ التسجيل...',
   },
   auth: {
+    suspendedTitle: 'الحساب معلّق',
+    suspendedBody: 'تم تعليق حسابك، لذا لا يمكنك تسجيل الدخول الآن. تواصل مع دعم ServixOS لاستعادة الوصول.',
+    suspendedContact: 'راسل {email}',
     emailRequired: 'البريد الإلكتروني مطلوب',
     emailInvalid: 'صيغة البريد الإلكتروني غير صالحة',
     passwordRequired: 'كلمة المرور مطلوبة',
@@ -1916,6 +1919,10 @@ export const AR_MESSAGES: Messages = {
     showing: 'عرض {from}–{to} من {total}',
   },
   support: {
+    conversation: 'الردود',
+    noReplies: 'لا توجد ردود بعد. سيرد فريقنا هنا.',
+    supportTeam: 'دعم ServixOS',
+    you: 'أنت',
     stOpen: 'مفتوحة',
     stInProgress: 'قيد المعالجة',
     stResolved: 'تم الحل',

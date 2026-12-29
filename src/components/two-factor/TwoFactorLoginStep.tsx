@@ -24,9 +24,16 @@ interface TwoFactorLoginStepProps {
   onVerified: (session: SessionData) => void | Promise<void>;
   /** Back to the password screen; `reason` is shown there when the challenge expired. Keep stable. */
   onCancel: (reason?: string) => void;
+  /** Returns true when it handled the error itself (e.g. a suspended account). */
+  onError?: (err: unknown) => boolean;
 }
 
-const TwoFactorLoginStep = ({ challenge, onVerified, onCancel }: TwoFactorLoginStepProps) => {
+const TwoFactorLoginStep = ({
+  challenge,
+  onVerified,
+  onCancel,
+  onError,
+}: TwoFactorLoginStepProps) => {
   const t = useT();
   const [mode, setMode] = useState<TwoFactorCodeMode>('totp');
   const [code, setCode] = useState('');
@@ -64,6 +71,7 @@ const TwoFactorLoginStep = ({ challenge, onVerified, onCancel }: TwoFactorLoginS
       });
       await onVerified(session);
     } catch (err) {
+      if (onError?.(err)) return;
       const message = getApiErrorMessage(err);
       const status = err instanceof HttpError ? err.status : null;
 

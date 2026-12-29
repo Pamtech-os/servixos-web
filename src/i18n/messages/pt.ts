@@ -773,6 +773,9 @@ export const PT_MESSAGES: Messages = {
     recording: 'Registrando...',
   },
   auth: {
+    suspendedTitle: 'Conta suspensa',
+    suspendedBody: 'Sua conta foi suspensa, então você não pode entrar agora. Fale com o suporte da ServixOS para restaurar o acesso.',
+    suspendedContact: 'Escrever para {email}',
     emailRequired: 'O e-mail é obrigatório',
     emailInvalid: 'Formato de e-mail inválido',
     passwordRequired: 'A senha é obrigatória',
@@ -1955,6 +1958,10 @@ export const PT_MESSAGES: Messages = {
     showing: 'Mostrando {from}–{to} de {total}',
   },
   support: {
+    conversation: 'Respostas',
+    noReplies: 'Ainda sem respostas. Nossa equipe responderá aqui.',
+    supportTeam: 'Suporte ServixOS',
+    you: 'Você',
     stOpen: 'Aberto',
     stInProgress: 'Em andamento',
     stResolved: 'Resolvido',

@@ -100,6 +100,7 @@ export function getApiErrorMessage(
 }
 
 export type ApiErrorCode =
+  | 'ACCOUNT_SUSPENDED'
   | 'AI_CREDITS_EXHAUSTED'
   | 'APP_UNAVAILABLE'
   | 'BOOKINGS_UNAVAILABLE'

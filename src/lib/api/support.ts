@@ -7,6 +7,14 @@ export type TicketPriority = 'low' | 'medium' | 'high' | 'urgent';
 export type TicketCategory = 'Technical' | 'Account' | 'Billing' | 'General';
 export type TicketStatus = 'open' | 'in_progress' | 'resolved' | 'closed';
 
+/** One message on a ticket: from ServixOS support (`admin`) or from the business (`user`). */
+export interface TicketReply {
+  authorName: string;
+  authorType: 'admin' | 'user';
+  content: string;
+  createdAt: string;
+}
+
 export interface SupportTicket {
   _id: string;
   ticketNumber: string;
@@ -17,6 +25,8 @@ export interface SupportTicket {
   category: TicketCategory;
   createdAt: string;
   updatedAt?: string;
+  /** Oldest first. */
+  replies?: TicketReply[];
 }
 
 export interface CreateSupportTicketInput {

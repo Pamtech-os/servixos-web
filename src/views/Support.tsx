@@ -49,6 +49,7 @@ import type {
   TicketPriority,
   TicketCategory,
   CreateSupportTicketInput,
+  TicketReply,
 } from '@/lib/api-client';
 
 const ITEMS_PER_PAGE = 15;
@@ -95,6 +96,44 @@ const priorityLabel = (priority: string, t: T) =>
   priority in PRIORITY_LABELS ? t(PRIORITY_LABELS[priority as TicketPriority]) : priority;
 const categoryLabel = (category: string, t: T) =>
   CATEGORY_LABELS[category] ? t(CATEGORY_LABELS[category]) : category;
+
+function TicketReplies({ replies }: { replies: TicketReply[] }) {
+  const t = useT();
+  return (
+    <div>
+      <p className='text-xs font-medium uppercase tracking-wide text-muted-foreground'>
+        {t('support.conversation')}
+      </p>
+      {replies.length === 0 ? (
+        <p className='mt-1 text-sm text-muted-foreground'>{t('support.noReplies')}</p>
+      ) : (
+        <ul className='mt-2 max-h-72 space-y-3 overflow-y-auto pe-1'>
+          {replies.map((reply, index) => {
+            const fromSupport = reply.authorType === 'admin';
+            return (
+              <li
+                key={`${reply.createdAt}-${index}`}
+                className={`rounded-lg border p-3 ${fromSupport ? 'border-primary/30 bg-primary/5' : 'bg-muted/40'}`}
+              >
+                <div className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5'>
+                  <p className='text-sm font-medium'>
+                    {fromSupport
+                      ? `${reply.authorName} · ${t('support.supportTeam')}`
+                      : reply.authorName || t('support.you')}
+                  </p>
+                  <time dateTime={reply.createdAt} className='text-xs text-muted-foreground'>
+                    {format(new Date(reply.createdAt), 'PPp')}
+                  </time>
+                </div>
+                <p className='mt-1 whitespace-pre-wrap break-words text-sm'>{reply.content}</p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 function TicketDetailDialog({
   ticketId,
@@ -157,6 +196,7 @@ function TicketDetailDialog({
                 <p className='mt-0.5 whitespace-pre-wrap text-sm'>{ticket.description}</p>
               </div>
             )}
+            <TicketReplies replies={ticket.replies ?? []} />
           </div>
         ) : null}
       </DialogContent>
