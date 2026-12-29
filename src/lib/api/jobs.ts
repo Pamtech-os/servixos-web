@@ -157,6 +157,8 @@ export const contractLocksPrice = (status: ContractStatus): boolean =>
 
 export interface ContractsQuery {
   clientId?: string;
+  /** A job's own contracts, newest first (a redraft leaves the cancelled one behind). */
+  jobId?: string;
   status?: ContractStatus;
   page?: number;
   limit?: number;
@@ -310,6 +312,7 @@ export const contracts = {
   ): Promise<{ data: Contract[]; meta: PaginationMeta }> => {
     const params = new URLSearchParams();
     if (query.clientId) params.set('clientId', query.clientId);
+    if (query.jobId) params.set('jobId', query.jobId);
     if (query.status) params.set('status', query.status);
     if (query.page != null) params.set('page', String(query.page));
     if (query.limit != null) params.set('limit', String(query.limit));
