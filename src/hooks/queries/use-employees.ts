@@ -33,11 +33,17 @@ export function useEmployee(id: string) {
 }
 
 export const CLOCK_ME_KEY = 'clock-me';
-const CLOCK_ME_POLL_MS = 15_000;
+export const EMPLOYEE_CLOCK_STATUS_KEY = 'employee-clock-status';
+/**
+ * Clock changes arrive live (`clock_updated` on the app socket), so this is only a safety net
+ * for a missed event. Queries poll only while the tab is visible.
+ */
+const CLOCK_FALLBACK_POLL_MS = 5 * 60_000;
 
 /**
  * The signed-in employee and their clock (GET /clock/me), or null for an owner or a staff
- * account with no employee record. Polled while linked so a clock-out elsewhere shows here.
+ * account with no employee record. A clock-out on another device shows here through the
+ * live update, with a slow fallback poll.
  */
 export function useClockMe(options?: { enabled?: boolean }) {
   const { businessId, isReady } = useBusinessAuth();
@@ -54,7 +60,7 @@ export function useClockMe(options?: { enabled?: boolean }) {
     },
     enabled: isReady && (options?.enabled ?? true),
     staleTime: 0,
-    refetchInterval: (query) => (query.state.data ? CLOCK_ME_POLL_MS : false),
+    refetchInterval: (query) => (query.state.data ? CLOCK_FALLBACK_POLL_MS : false),
   });
 }
 
@@ -85,10 +91,10 @@ export function useEmployeeClockStatus(employeeId: string) {
   const { businessId, isReady } = useBusinessAuth();
 
   return useQuery({
-    queryKey: ['employee-clock-status', businessId, employeeId],
+    queryKey: [EMPLOYEE_CLOCK_STATUS_KEY, businessId, employeeId],
     queryFn: () => clock.status(businessId, employeeId),
     enabled: isReady && !!employeeId,
     staleTime: 0,
-    refetchInterval: 15_000,
+    refetchInterval: CLOCK_FALLBACK_POLL_MS,
   });
 }

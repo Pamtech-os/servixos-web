@@ -6,8 +6,12 @@ import { appAccess, type AppAvailability, type AppModuleKey } from '@/lib/api/ap
 
 export const APP_ACCESS_KEY = 'app-access';
 
-/** Admin switches reach the API within 15 seconds; checking every minute keeps the app close. */
-const REFRESH_MS = 60_000;
+/**
+ * A switch that closes something shows at once: the API refuses the next request and
+ * AppAccessEvents refetches. This slow poll (and the check on returning to the tab) only
+ * picks up a switch turned back on, so it does not need to run often.
+ */
+const REFRESH_MS = 5 * 60_000;
 
 /**
  * Whether an admin has shut the web app down and which modules are switched off. Until the
@@ -18,7 +22,7 @@ export function useAppAccess() {
   const { data } = useQuery<AppAvailability>({
     queryKey: [APP_ACCESS_KEY],
     queryFn: appAccess.get,
-    staleTime: 30_000,
+    staleTime: 60_000,
     refetchInterval: REFRESH_MS,
     refetchOnWindowFocus: true,
   });

@@ -1680,6 +1680,9 @@ export const PT_MESSAGES: Messages = {
     ends: 'Termina em {date}',
     renews: 'Renova em {date}',
     trialEnds: 'O teste termina em {date}',
+    upgradeAfterTrial: 'Atualização disponível no fim do teste',
+    trialUpgradeNotice: 'Pode atualizar o plano quando o seu teste terminar, em {date}. Quer um plano superior mais cedo? Inicie já o seu plano pago e depois atualize.',
+    trialUpgradeNoticeNoDate: 'Pode atualizar o plano quando o seu teste terminar. Quer um plano superior mais cedo? Inicie já o seu plano pago e depois atualize.',
     cancelSub: 'Cancelar assinatura',
     processingUpgrade: 'Processando seu upgrade para {plan}…',
     processingBody:
@@ -1909,6 +1912,13 @@ export const PT_MESSAGES: Messages = {
     analyzing: 'Analisando os dados do seu negócio...',
     placeholder: 'Pergunte sobre seu negócio...',
     send: 'Enviar',
+    newChat: 'Nova conversa',
+    newChatTitle: 'Começar uma nova conversa?',
+    newChatBody: 'A sua conversa guardada com o consultor será apagada. Não é possível desfazer.',
+    newChatConfirm: 'Apagar e recomeçar',
+    keepChat: 'Manter conversa',
+    newChatFailed: 'Não foi possível começar uma nova conversa',
+    loadEarlier: 'Mensagens anteriores',
   },
   activity: {
     unknownBrowser: 'Navegador desconhecido',

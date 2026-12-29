@@ -2,8 +2,13 @@
 
 import { useT } from '@/i18n/I18nProvider';
 import type { TranslationKey } from '@/i18n/translate';
-import { format } from 'date-fns';
-import { useState, useRef, useEffect, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -15,6 +20,8 @@ import {
   Sparkles,
   Loader2,
   GraduationCap,
+  History,
+  SquarePen,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,7 +32,21 @@ import {
   getSubscriptionRequiredInfo,
   isAiCreditsExhausted,
 } from '@/common/network/http-client';
-import { useAskAdvisor } from '@/hooks/mutations/use-ai-advisor';
+import {
+  useAdvisorHistory,
+  useAskAdvisor,
+  useClearAdvisorHistory,
+} from '@/hooks/mutations/use-ai-advisor';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { useUpgradePlan } from '@/common/state/upgrade-plan-context';
 import { useUiActions } from '@/common/state/ui-context';
 import LearningModeSwitch from '@/components/learning/LearningModeSwitch';
@@ -35,10 +56,9 @@ import { CurrencyIcon, type IconComponent } from '@/components/CurrencyIcon';
 interface Message {
   id: string;
   role: 'user' | 'assistant';
-  title?: string;
+  title?: string | null;
   content: string;
   concepts?: ConceptRef[];
-  timestamp: string;
 }
 
 const quickTopics: {
@@ -79,59 +99,74 @@ const quickTopics: {
   },
 ];
 
-function timestamp() {
-  return format(new Date(), 'p');
-}
-
 function capitalize(value: string) {
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
 }
 
 const AIAdvisor = () => {
   const t = useT();
-  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
+  // The question on screen while its answer is on the way; saved with the answer by the API.
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+  const [confirmNewChat, setConfirmNewChat] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Distance from the bottom before older messages load, so the view stays where it was.
+  const keepOffsetRef = useRef<number | null>(null);
   const router = useRouter();
+  const history = useAdvisorHistory();
   const { mutateAsync: askAdvisor, isPending } = useAskAdvisor();
+  const clearHistory = useClearAdvisorHistory();
   const { showUpgradeModal } = useUpgradePlan();
   const { openLearn } = useUiActions();
 
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  // Pages arrive newest first, each oldest first inside: reverse the pages to read in order.
+  const messages = useMemo<Message[]>(() => {
+    const saved = [...(history.data?.pages ?? [])].reverse().flatMap((page) => page.messages);
+    return pendingQuestion
+      ? [...saved, { id: 'pending-question', role: 'user', content: pendingQuestion }]
+      : saved;
+  }, [history.data, pendingQuestion]);
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (keepOffsetRef.current !== null) {
+      el.scrollTop = el.scrollHeight - keepOffsetRef.current;
+      keepOffsetRef.current = null;
+      return;
     }
+    el.scrollTop = el.scrollHeight;
   }, [messages, isPending]);
+
+  const loadOlder = () => {
+    const el = scrollRef.current;
+    if (el) keepOffsetRef.current = el.scrollHeight - el.scrollTop;
+    void history.fetchNextPage();
+  };
+
+  const handleNewChat = async () => {
+    try {
+      await clearHistory.mutateAsync();
+      setConfirmNewChat(false);
+    } catch (err) {
+      toast.error(t('advisor.newChatFailed'), { description: getApiErrorMessage(err) });
+    }
+  };
 
   const handleSend = async (question: string, topic?: AdvisorTopic) => {
     const trimmed = question.trim();
     if (!trimmed || isPending) return;
 
-    const userMessageId = `msg-${Date.now()}-user`;
-    setMessages((prev) => [
-      ...prev,
-      { id: userMessageId, role: 'user', content: trimmed, timestamp: timestamp() },
-    ]);
+    setPendingQuestion(trimmed);
     setInput('');
 
     try {
-      const result = await askAdvisor({ question: trimmed, topic });
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `msg-${Date.now()}-assistant`,
-          role: 'assistant',
-          title: result.title,
-          content: result.answer,
-          concepts: result.concepts ?? [],
-          timestamp: timestamp(),
-        },
-      ]);
+      await askAdvisor({ question: trimmed, topic });
     } catch (err) {
+      // Nothing was saved: give the question back so it can be sent again.
+      setInput(trimmed);
       if (isAiCreditsExhausted(err)) {
-        // The app-wide dialog explains it; give the question back so it can be sent again later.
-        setMessages((prev) => prev.filter((m) => m.id !== userMessageId));
-        setInput(trimmed);
+        // The app-wide dialog explains it.
         return;
       }
       const subscriptionInfo = getSubscriptionRequiredInfo(err);
@@ -146,6 +181,8 @@ const AIAdvisor = () => {
         return;
       }
       toast.error(t('advisor.failed'), { description: getApiErrorMessage(err) });
+    } finally {
+      setPendingQuestion(null);
     }
   };
 
@@ -156,7 +193,8 @@ const AIAdvisor = () => {
     }
   };
 
-  const showWelcome = messages.length === 0 && !isPending;
+  const isLoadingHistory = history.isLoading;
+  const showWelcome = messages.length === 0 && !isPending && !isLoadingHistory;
 
   return (
     <div className='flex h-full min-h-0 flex-col overflow-hidden'>
@@ -171,12 +209,51 @@ const AIAdvisor = () => {
             {t('advisor.subtitle')}
           </p>
         </div>
-        <LearningModeSwitch className='shrink-0' />
+        <div className='flex shrink-0 items-center gap-2'>
+          {messages.length > 0 && (
+            <Button
+              variant='outline'
+              size='sm'
+              className='gap-1.5'
+              onClick={() => setConfirmNewChat(true)}
+              disabled={isPending || clearHistory.isPending}
+            >
+              <SquarePen size={14} />
+              {t('advisor.newChat')}
+            </Button>
+          )}
+          <LearningModeSwitch className='shrink-0' />
+        </div>
       </div>
 
       {/* Chat area */}
       <Card className='flex min-h-0 flex-1 flex-col overflow-hidden border-border'>
         <div ref={scrollRef} className='min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 md:p-6'>
+          {isLoadingHistory && (
+            <div className='flex h-full items-center justify-center'>
+              <Loader2 className='h-5 w-5 animate-spin text-muted-foreground' />
+            </div>
+          )}
+
+          {history.hasNextPage && (
+            <div className='mb-4 flex justify-center'>
+              <Button
+                variant='ghost'
+                size='sm'
+                className='gap-1.5 text-xs text-muted-foreground'
+                onClick={loadOlder}
+                disabled={history.isFetchingNextPage}
+              >
+                {history.isFetchingNextPage ? (
+                  <Loader2 size={12} className='animate-spin' />
+                ) : (
+                  <History size={12} />
+                )}
+                {t('advisor.loadEarlier')}
+              </Button>
+            </div>
+          )}
+
           {showWelcome && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -221,7 +298,7 @@ const AIAdvisor = () => {
             {messages.map((msg) => (
               <motion.div
                 key={msg.id}
-                initial={{ opacity: 0, y: 12 }}
+                initial={isLoadingHistory ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ type: 'spring', damping: 20 }}
                 className={`mb-4 flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
@@ -346,6 +423,36 @@ const AIAdvisor = () => {
           </div>
         </div>
       </Card>
+
+      <AlertDialog
+        open={confirmNewChat}
+        onOpenChange={(open) => {
+          if (!open && !clearHistory.isPending) setConfirmNewChat(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('advisor.newChatTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('advisor.newChatBody')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={clearHistory.isPending}>
+              {t('advisor.keepChat')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={clearHistory.isPending}
+              onClick={(e) => {
+                // Stays open until the chat is deleted; handleNewChat closes it.
+                e.preventDefault();
+                void handleNewChat();
+              }}
+            >
+              {clearHistory.isPending && <Loader2 className='animate-spin' />}
+              {t('advisor.newChatConfirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

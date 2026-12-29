@@ -1696,6 +1696,9 @@ export const DE_MESSAGES: Messages = {
     ends: 'Endet am {date}',
     renews: 'Verlängert sich am {date}',
     trialEnds: 'Testphase endet am {date}',
+    upgradeAfterTrial: 'Upgrade nach Ende der Testphase',
+    trialUpgradeNotice: 'Ein Upgrade ist möglich, sobald deine Testphase am {date} endet. Du willst früher einen höheren Tarif? Starte jetzt deinen kostenpflichtigen Tarif und führe dann das Upgrade durch.',
+    trialUpgradeNoticeNoDate: 'Ein Upgrade ist möglich, sobald deine Testphase endet. Du willst früher einen höheren Tarif? Starte jetzt deinen kostenpflichtigen Tarif und führe dann das Upgrade durch.',
     cancelSub: 'Abo kündigen',
     processingUpgrade: 'Dein Upgrade auf {plan} wird verarbeitet…',
     processingBody:
@@ -1928,6 +1931,13 @@ export const DE_MESSAGES: Messages = {
     analyzing: 'Deine Geschäftsdaten werden analysiert...',
     placeholder: 'Frag etwas zu deinem Unternehmen...',
     send: 'Senden',
+    newChat: 'Neuer Chat',
+    newChatTitle: 'Neuen Chat beginnen?',
+    newChatBody: 'Dein gespeicherter Chat mit dem Berater wird gelöscht. Das kann nicht rückgängig gemacht werden.',
+    newChatConfirm: 'Löschen und neu beginnen',
+    keepChat: 'Chat behalten',
+    newChatFailed: 'Neuer Chat konnte nicht begonnen werden',
+    loadEarlier: 'Frühere Nachrichten',
   },
   activity: {
     unknownBrowser: 'Unbekannter Browser',

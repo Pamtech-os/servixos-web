@@ -1694,6 +1694,9 @@ export const FR_MESSAGES: Messages = {
     ends: 'Se termine le {date}',
     renews: 'Renouvellement le {date}',
     trialEnds: "Fin de l'essai le {date}",
+    upgradeAfterTrial: 'Mise à niveau possible à la fin de l\'essai',
+    trialUpgradeNotice: 'Vous pourrez passer à un forfait supérieur à la fin de votre essai, le {date}. Besoin d\'un forfait supérieur plus tôt ? Démarrez votre forfait payant maintenant, puis passez au niveau supérieur.',
+    trialUpgradeNoticeNoDate: 'Vous pourrez passer à un forfait supérieur à la fin de votre essai. Besoin d\'un forfait supérieur plus tôt ? Démarrez votre forfait payant maintenant, puis passez au niveau supérieur.',
     cancelSub: "Résilier l'abonnement",
     processingUpgrade: 'Traitement de votre passage à {plan}…',
     processingBody:
@@ -1926,6 +1929,13 @@ export const FR_MESSAGES: Messages = {
     analyzing: 'Analyse des données de votre entreprise...',
     placeholder: 'Posez une question sur votre entreprise...',
     send: 'Envoyer',
+    newChat: 'Nouvelle conversation',
+    newChatTitle: 'Commencer une nouvelle conversation ?',
+    newChatBody: 'Votre conversation enregistrée avec le conseiller sera supprimée. Cette action est irréversible.',
+    newChatConfirm: 'Supprimer et recommencer',
+    keepChat: 'Garder la conversation',
+    newChatFailed: 'Impossible de commencer une nouvelle conversation',
+    loadEarlier: 'Messages précédents',
   },
   activity: {
     unknownBrowser: 'Navigateur inconnu',
