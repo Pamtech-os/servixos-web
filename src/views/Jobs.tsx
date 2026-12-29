@@ -713,7 +713,8 @@ const Jobs = () => {
                   </div>
                 )}
 
-                {!priceLocked && viewJob.status === 'pending' && (
+                {/* Once a contract is drafted its terms carry the price: it is no longer edited here. */}
+                {!liveContract && viewJob.status === 'pending' && (
                   <Button
                     variant='outline'
                     className='gap-2'

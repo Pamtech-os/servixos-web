@@ -106,7 +106,11 @@ export function useApplySuggestion() {
         void queryClient.invalidateQueries({ queryKey });
       }
       const jobId = data.next?.jobId ?? cached?.references?.jobId;
-      if (jobId) void queryClient.invalidateQueries({ queryKey: [JOB_WORKFLOW_KEY, businessId, jobId] });
+      if (jobId) {
+        void queryClient.invalidateQueries({ queryKey: [JOB_WORKFLOW_KEY, businessId, jobId] });
+        // A pipeline card can draft or send the job's contract: the job modal reads it.
+        void queryClient.invalidateQueries({ queryKey: ['contracts', businessId] });
+      }
     },
     onError: (err, { id }) => {
       // The app stopped waiting, but the server keeps going: the card is `executing` there, so
