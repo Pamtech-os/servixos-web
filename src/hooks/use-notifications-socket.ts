@@ -96,8 +96,11 @@ export function useNotificationsSocket(
           void queryClient.invalidateQueries({ queryKey: [AI_PRIORITIES_KEY, businessId] });
         } else if (notification.type === 'contract_signed') {
           void queryClient.invalidateQueries({ queryKey: ['contracts', businessId] });
-        } else if (notification.type === 'support_ticket_resolved') {
-          // The list and an open ticket dialog should show the new status.
+        } else if (
+          notification.type === 'support_ticket_resolved' ||
+          notification.type === 'support_ticket_replied'
+        ) {
+          // The list and an open ticket dialog should show the new status or reply.
           void queryClient.invalidateQueries({ queryKey: ['support-tickets', businessId] });
         } else if (
           notification.type === 'online_payment_received' ||

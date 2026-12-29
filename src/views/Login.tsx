@@ -6,12 +6,16 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, LogIn, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, LogIn, ShieldAlert, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/sonner';
-import { getApiErrorMessage } from '@/common/network/http-client';
+import {
+  getApiErrorCode,
+  getApiErrorDetails,
+  getApiErrorMessage,
+} from '@/common/network/http-client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLogin } from '@/hooks/mutations/use-auth';
 import TwoFactorLoginStep from '@/components/two-factor/TwoFactorLoginStep';
@@ -35,6 +39,8 @@ const Login = () => {
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   // In memory only, never persisted: the challenge token is a short-lived credential.
   const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
+  // Set when the right password reaches a suspended account; holds the support address.
+  const [suspendedSupportEmail, setSuspendedSupportEmail] = useState<string | null>(null);
   const router = useRouter();
   const { auth, isHydrated, setSession } = useAuth();
   const loginMutation = useLogin();
@@ -123,6 +129,7 @@ const Login = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
+    setSuspendedSupportEmail(null);
 
     try {
       const result = await loginMutation.mutateAsync({ email, password });
@@ -133,8 +140,21 @@ const Login = () => {
       await completeSignIn(result);
     } catch (err) {
       setIsRedirecting(false);
+      if (showIfSuspended(err)) return;
       toast.error(getApiErrorMessage(err));
     }
+  };
+
+  /** A suspended account gets a lasting notice with the support address, not a toast. */
+  const showIfSuspended = (err: unknown): boolean => {
+    if (getApiErrorCode(err) !== 'ACCOUNT_SUSPENDED') return false;
+    const details = getApiErrorDetails<{ supportEmail?: unknown }>(err);
+    setSuspendedSupportEmail(
+      typeof details?.supportEmail === 'string' ? details.supportEmail : 'contact@servixos.com'
+    );
+    setChallenge(null);
+    setPassword('');
+    return true;
   };
 
   const handleTwoFactorCancel = useCallback((reason?: string) => {
@@ -228,11 +248,31 @@ const Login = () => {
             </p>
           </motion.div>
 
+          {suspendedSupportEmail && !challenge && (
+            <div
+              role='alert'
+              className='mb-4 flex gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm'
+            >
+              <ShieldAlert className='mt-0.5 h-5 w-5 shrink-0 text-destructive' aria-hidden />
+              <div className='space-y-1'>
+                <p className='font-medium text-destructive'>{t('auth.suspendedTitle')}</p>
+                <p className='text-muted-foreground'>{t('auth.suspendedBody')}</p>
+                <a
+                  href={`mailto:${suspendedSupportEmail}`}
+                  className='inline-block font-medium text-primary underline-offset-4 hover:underline'
+                >
+                  {t('auth.suspendedContact', { email: suspendedSupportEmail })}
+                </a>
+              </div>
+            </div>
+          )}
+
           {challenge ? (
             <TwoFactorLoginStep
               challenge={challenge}
               onVerified={completeSignIn}
               onCancel={handleTwoFactorCancel}
+              onError={showIfSuspended}
             />
           ) : (
             <form onSubmit={handleSubmit} className='space-y-4 sm:space-y-5'>
@@ -247,7 +287,9 @@ const Login = () => {
                   className={fieldErrors.email ? 'border-destructive' : ''}
                   disabled={loading}
                 />
-                {fieldErrors.email && <p className='text-xs text-destructive'>{fieldErrors.email}</p>}
+                {fieldErrors.email && (
+                  <p className='text-xs text-destructive'>{fieldErrors.email}</p>
+                )}
               </div>
 
               <div className='space-y-2'>

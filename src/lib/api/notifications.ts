@@ -9,6 +9,7 @@ export type NotificationType =
   | 'contract_signed'
   | 'conference_call_started'
   | 'support_ticket_resolved'
+  | 'support_ticket_replied'
   | 'online_payment_received'
   | 'online_payment_disputed'
   | 'ai_credits_low'
@@ -38,9 +39,9 @@ export interface NotificationView {
     jobId: string | null;
     /** Set on `conference_call_started`; null for other types. Older payloads omit it. */
     callId?: string | null;
-    /** Set on `support_ticket_resolved`; null for other types. Older payloads omit it. */
+    /** Set on `support_ticket_resolved` and `support_ticket_replied`; null for other types. Older payloads omit it. */
     ticketId?: string | null;
-    /** e.g. "T-1001". Set on `support_ticket_resolved`; null for other types. */
+    /** e.g. "T-1001". Set on `support_ticket_resolved` and `support_ticket_replied`; null for other types. */
     ticketNumber?: string | null;
     /** Set on `online_payment_received` / `online_payment_disputed`. Older payloads omit it. */
     invoiceId?: string | null;
