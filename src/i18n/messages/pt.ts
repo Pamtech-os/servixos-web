@@ -2,6 +2,7 @@ import type { Messages } from './en';
 
 export const PT_MESSAGES: Messages = {
   common: {
+    fileOpenFailed: 'Não foi possível abrir o arquivo. Tente novamente.',
     ok: 'OK',
     save: 'Salvar alterações',
     cancel: 'Cancelar',

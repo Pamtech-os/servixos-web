@@ -6,6 +6,7 @@ import type { PluralCategory, PluralForms } from '../translate';
  */
 export const EN_MESSAGES = {
   common: {
+    fileOpenFailed: 'Could not open the file. Please try again.',
     ok: 'OK',
     save: 'Save Changes',
     cancel: 'Cancel',

@@ -2,6 +2,7 @@ import type { Messages } from './en';
 
 export const AR_MESSAGES: Messages = {
   common: {
+    fileOpenFailed: 'تعذّر فتح الملف. يُرجى المحاولة مرة أخرى.',
     ok: 'حسنًا',
     save: 'حفظ التغييرات',
     cancel: 'إلغاء',
