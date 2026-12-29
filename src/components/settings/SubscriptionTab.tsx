@@ -5,6 +5,7 @@ import { currentLanguage, useT, useTp } from '@/i18n/I18nProvider';
 import type { TranslationKey } from '@/i18n/translate';
 import { rich } from '@/i18n/rich';
 import { formatBusinessDate } from '@/i18n/business-date';
+import StartSubscriptionNow from '@/components/ai-credits/StartSubscriptionNow';
 import { PlanUsageCard } from '@/components/plan-limits/PlanUsage';
 import { motion } from 'framer-motion';
 import {
@@ -128,6 +129,8 @@ interface PlanCardProps {
   /** Set when this card's plan is the target of a scheduled downgrade, e.g. "15 Jan 2027". */
   scheduledStart: string | null;
   downgradeBlockedReason: TranslationKey | null;
+  /** Set while upgrades are closed (during the trial); the button is disabled and says why. */
+  upgradeBlockedReason: TranslationKey | null;
   canChangePlan: boolean;
   isActing: boolean;
   actingSlug: string | null;
@@ -146,6 +149,7 @@ const PlanCard = ({
   onDowngrade,
   scheduledStart,
   downgradeBlockedReason,
+  upgradeBlockedReason,
   canChangePlan,
   isActing,
   actingSlug,
@@ -263,23 +267,30 @@ const PlanCard = ({
                 )}
               </div>
             ) : (
-              <Button
-                className={`w-full gap-1.5 ${plan.isPopular ? 'gradient-bg text-primary-foreground' : ''}`}
-                variant={plan.isPopular ? 'default' : 'outline'}
-                disabled={isActing || !canChangePlan}
-                onClick={() => onAction(plan, interval)}
-              >
-                {isPending ? (
-                  <Loader2 size={14} className='animate-spin' />
-                ) : (
-                  <Sparkles size={14} />
+              <div className='space-y-1.5'>
+                <Button
+                  className={`w-full gap-1.5 ${plan.isPopular ? 'gradient-bg text-primary-foreground' : ''}`}
+                  variant={plan.isPopular ? 'default' : 'outline'}
+                  disabled={isActing || !canChangePlan || !!upgradeBlockedReason}
+                  onClick={() => onAction(plan, interval)}
+                >
+                  {isPending ? (
+                    <Loader2 size={14} className='animate-spin' />
+                  ) : (
+                    <Sparkles size={14} />
+                  )}
+                  {isProcessing
+                    ? t('billing.processing')
+                    : hasActiveSubscription
+                      ? t('billing.upgrade')
+                      : t('billing.reactivate')}
+                </Button>
+                {upgradeBlockedReason && (
+                  <p className='text-center text-xs text-muted-foreground'>
+                    {t(upgradeBlockedReason)}
+                  </p>
                 )}
-                {isProcessing
-                  ? t('billing.processing')
-                  : hasActiveSubscription
-                    ? t('billing.upgrade')
-                    : t('billing.reactivate')}
-              </Button>
+              </div>
             )}
           </div>
         </CardContent>
@@ -588,6 +599,20 @@ const SubscriptionTab = () => {
             </div>
           </div>
 
+          {isTrialing && isOwner && !isEnding && (
+            <div
+              role='note'
+              className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3'
+            >
+              <p className='text-sm text-foreground'>
+                {sub.trialEndsAt
+                  ? t('billing.trialUpgradeNotice', { date: fmt(sub.trialEndsAt) })
+                  : t('billing.trialUpgradeNoticeNoDate')}
+              </p>
+              <StartSubscriptionNow className='shrink-0' />
+            </div>
+          )}
+
           {pendingPlan && (
             <div
               role='status'
@@ -742,6 +767,7 @@ const SubscriptionTab = () => {
                 plan.slug === sub?.scheduledPlan && scheduledChangeAt ? fmt(scheduledChangeAt) : null
               }
               downgradeBlockedReason={downgradeBlockedReason}
+              upgradeBlockedReason={isTrialing ? 'billing.upgradeAfterTrial' : null}
               canChangePlan={isOwner}
               isActing={isActing}
               actingSlug={actingSlug}

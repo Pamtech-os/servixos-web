@@ -1678,6 +1678,9 @@ export const EN_MESSAGES = {
     ends: 'Ends {date}',
     renews: 'Renews {date}',
     trialEnds: 'Trial ends {date}',
+    upgradeAfterTrial: 'Upgrades open when your trial ends',
+    trialUpgradeNotice: 'You can upgrade once your trial ends on {date}. Want a higher plan sooner? Start your paid plan now, then upgrade.',
+    trialUpgradeNoticeNoDate: 'You can upgrade once your trial ends. Want a higher plan sooner? Start your paid plan now, then upgrade.',
     cancelSub: 'Cancel subscription',
     processingUpgrade: 'Processing your upgrade to {plan}…',
     processingBody:
@@ -1906,6 +1909,13 @@ export const EN_MESSAGES = {
     analyzing: 'Analyzing your business data...',
     placeholder: 'Ask about your business...',
     send: 'Send',
+    newChat: 'New chat',
+    newChatTitle: 'Start a new chat?',
+    newChatBody: 'This deletes your saved conversation with the advisor. It cannot be undone.',
+    newChatConfirm: 'Delete and start over',
+    keepChat: 'Keep chat',
+    newChatFailed: 'Could not start a new chat',
+    loadEarlier: 'Earlier messages',
   },
   activity: {
     unknownBrowser: 'Unknown browser',

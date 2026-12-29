@@ -106,9 +106,8 @@ function RequestChatSheet({
   const statusLabel = useStatusLabel();
   const requestClientName = request?.clientName ?? t('requests.client');
 
-  const conversationQuery = useRequestConversation(requestId, open && !!request, {
-    pollingInterval: 3000,
-  });
+  // Loaded once when the chat opens; new messages arrive over the live connection.
+  const conversationQuery = useRequestConversation(requestId, open && !!request);
   const conversation = conversationQuery.data;
   const clientId = conversation?.clientId ?? '';
 

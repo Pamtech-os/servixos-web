@@ -20,6 +20,9 @@ export function useMe() {
     queryKey: [ME_KEY, businessId, userId],
     queryFn: () => authApi.me(businessId),
     enabled: isReady && !!userId,
+    // A role change still shows on return to the tab, but switching tabs back and forth
+    // does not download it again each time.
+    staleTime: 5 * 60_000,
     refetchOnWindowFocus: true,
   });
 }

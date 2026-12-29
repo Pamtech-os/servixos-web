@@ -21,6 +21,7 @@ import { AI_PRIORITIES_KEY } from '@/hooks/queries/use-ai-priorities';
 import { AI_SUGGESTIONS_KEY, trackedSuggestionsKey } from '@/hooks/queries/use-ai-suggestions';
 import { JOB_WORKFLOW_KEY } from '@/hooks/queries/use-jobs';
 import { AI_CREDITS_KEY } from '@/hooks/queries/use-ai-credits';
+import { CLOCK_ME_KEY, EMPLOYEE_CLOCK_STATUS_KEY } from '@/hooks/queries/use-employees';
 
 const SERVER_DISCONNECT_RETRY_MS = 5_000;
 
@@ -153,6 +154,16 @@ export function useNotificationsSocket(
         );
       });
 
+      // Someone clocked in or out, or took or ended a break: refresh only what shows it.
+      socket.on('clock_updated', ({ employeeId }: { employeeId?: string }) => {
+        void queryClient.invalidateQueries({ queryKey: [CLOCK_ME_KEY, businessId] });
+        if (employeeId) {
+          void queryClient.invalidateQueries({
+            queryKey: [EMPLOYEE_CLOCK_STATUS_KEY, businessId, employeeId],
+          });
+        }
+      });
+
       // Events sent while disconnected are not replayed, so resync on every reconnect.
       let isInitialConnect = true;
       socket.on('connect', () => {
@@ -164,6 +175,8 @@ export function useNotificationsSocket(
         void queryClient.invalidateQueries({ queryKey: listKey });
         void queryClient.invalidateQueries({ queryKey: suggestionsKey });
         void queryClient.invalidateQueries({ queryKey: activeCallKey });
+        void queryClient.invalidateQueries({ queryKey: [CLOCK_ME_KEY, businessId] });
+        void queryClient.invalidateQueries({ queryKey: [EMPLOYEE_CLOCK_STATUS_KEY, businessId] });
       });
 
       // A server-side disconnect (e.g. a rejected handshake) turns off socket.io's own
