@@ -49,7 +49,10 @@ import {
   type TaskPriority,
   type CreateTaskInput,
   type TaskAttachment,
+  tasks as tasksApi,
 } from '@/lib/api-client';
+import { useBusinessAuth } from '@/hooks/use-business-auth';
+import { useT } from '@/i18n/I18nProvider';
 import ConfirmModal from '@/components/ConfirmModal';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import { useAccess } from '@/hooks/permissions/use-access';
@@ -233,6 +236,31 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
   const deleteTaskMutation = useDeleteTask();
   const { canDeleteTasks } = useAccess();
   const [taskToDelete, setTaskToDelete] = useState<{ id: string; title: string } | null>(null);
+  const { businessId } = useBusinessAuth();
+  const t = useT();
+
+  /**
+   * Files other than pictures open through a short-lived signed link: storage
+   * does not serve PDFs from their saved URL. The tab is opened before the
+   * request so the browser does not block it as a pop-up.
+   */
+  const openAttachment = async (event: React.MouseEvent, file: TaskAttachment) => {
+    if (!selectedTaskId || file.mimeType.startsWith('image/')) return;
+    event.preventDefault();
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    try {
+      const { url } = await tasksApi.attachmentLink(businessId, selectedTaskId, file._id);
+      const safe = safeAttachmentUrl(url);
+      if (!safe) throw new Error('unsafe link');
+      if (tab) tab.location.href = safe;
+      else window.open(safe, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      tab?.close();
+      toast.error(getApiErrorMessage(error, t('common.fileOpenFailed')));
+    }
+  };
+
   const addAttachmentMutation = useAddTaskAttachment();
   const removeAttachmentMutation = useRemoveTaskAttachment();
   const savedAttachments = selectedTask?.attachments ?? [];
@@ -1019,6 +1047,7 @@ const TasksTab = ({ initialTaskId = null }: { initialTaskId?: string | null }) =
                                   href={href}
                                   target='_blank'
                                   rel='noopener noreferrer'
+                                  onClick={(event) => void openAttachment(event, file)}
                                   title={`Open ${file.filename}`}
                                   className='flex min-w-0 flex-1 items-center gap-1 text-xs hover:underline'
                                 >
