@@ -242,7 +242,7 @@ const MyWebsite = () => {
     // Until the owner saves a list, the site offers the services from business setup.
     setServiceOptions(
       websiteData.bookingForm?.serviceOptions ??
-        (websiteData.setupServices ?? []).map((name) => ({ name, enabled: true }))
+        (websiteData.setupServices ?? []).map((name) => ({ name, enabled: true, sourceName: name }))
     );
     setInitialized(true);
   }, [websiteData, initialized]);
@@ -384,6 +384,7 @@ const MyWebsite = () => {
         serviceOptions: serviceOptions.map((option) => ({
           name: option.name.trim(),
           enabled: option.enabled,
+          sourceName: option.sourceName,
         })),
       });
       announceSaved(t('website.formSaved'));
