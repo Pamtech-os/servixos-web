@@ -58,6 +58,8 @@ export interface WebsiteBookingField {
 export interface WebsiteBookingServiceOption {
   name: string;
   enabled: boolean;
+  /** The setup service this option came from; sent back unchanged so a rename keeps its price. */
+  sourceName?: string;
 }
 
 export interface WebsiteBookingForm {
