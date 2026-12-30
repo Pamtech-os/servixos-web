@@ -129,7 +129,7 @@ function ReviewRow({ review, index }: { review: Review; index: number }) {
       </TableCell>
       <TableCell className='max-w-xs'>
         {review.comment ? (
-          <span className='line-clamp-2 text-sm'>{review.comment}</span>
+          <span className='line-clamp-2 text-sm [overflow-wrap:anywhere]'>{review.comment}</span>
         ) : (
           <span className='text-xs text-muted-foreground'>{t('reviews.noComment')}</span>
         )}
@@ -156,7 +156,7 @@ function ReviewCard({ review, index }: { review: Review; index: number }) {
         <div className='space-y-1.5'>
           <StarRating rating={review.rating} />
           {review.comment ? (
-            <p className='text-sm'>{review.comment}</p>
+            <p className='whitespace-pre-line text-sm [overflow-wrap:anywhere]'>{review.comment}</p>
           ) : (
             <p className='text-xs text-muted-foreground'>{t('reviews.noComment')}</p>
           )}
