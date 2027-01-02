@@ -15,3 +15,16 @@ export function useCreateSupportTicket() {
     },
   });
 }
+
+export function useReplySupportTicket(ticketId: string) {
+  const { businessId } = useBusinessAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (content: string) => supportTickets.reply(businessId, ticketId, content),
+    onSuccess: () => {
+      // The ticket read and the list (status, last message) both change.
+      void queryClient.invalidateQueries({ queryKey: ['support-tickets', businessId] });
+    },
+  });
+}

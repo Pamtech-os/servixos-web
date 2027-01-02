@@ -1,7 +1,7 @@
 'use client';
 
 import { useT } from '@/i18n/I18nProvider';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowUp, Check, Loader2, Mic, Square, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -76,12 +76,24 @@ const OnboardingChat = ({
   const readNextReplyRef = useRef(false);
   const lastSeenCountRef = useRef(messages.length);
 
+  // The draft came from the microphone, so the reply to it is read aloud.
+  const draftFromVoiceRef = useRef(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // A transcript lands in the draft rather than being sent, so the speaker can
+  // review and correct it before pressing Send.
   const voice = useSpeechRecognition({
     onFinish: (transcript) => {
-      const message = `${draft.trim()} ${transcript}`.trim().slice(0, MAX_CHAT_MESSAGE_LENGTH);
-      readNextReplyRef.current = true;
-      onSend(message);
-      setDraft('');
+      draftFromVoiceRef.current = true;
+      setDraft((current) =>
+        `${current.trim()} ${transcript}`.trim().slice(0, MAX_CHAT_MESSAGE_LENGTH)
+      );
+      requestAnimationFrame(() => {
+        const input = inputRef.current;
+        if (!input) return;
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      });
     },
   });
 
@@ -115,7 +127,8 @@ const OnboardingChat = ({
   const submit = () => {
     const message = draft.trim();
     if (!message || isStreaming || message.length > MAX_CHAT_MESSAGE_LENGTH) return;
-    readNextReplyRef.current = false;
+    readNextReplyRef.current = draftFromVoiceRef.current;
+    draftFromVoiceRef.current = false;
     onSend(message);
     setDraft('');
   };
@@ -128,6 +141,18 @@ const OnboardingChat = ({
   };
 
   const isEmpty = messages.length === 0 && !isStreaming;
+  const inputValue = voice.isListening ? `${draft} ${voice.interimTranscript}`.trim() : draft;
+
+  // Grows with the text up to its max height (max-h-40), then scrolls, always
+  // keeping the latest words in view while a long transcript comes in.
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = 'auto';
+    input.style.height = `${input.scrollHeight}px`;
+    input.scrollTop = input.scrollHeight;
+  }, [inputValue]);
+
   const overLimit = draft.length > MAX_CHAT_MESSAGE_LENGTH;
 
   return (
@@ -189,8 +214,12 @@ const OnboardingChat = ({
       <div className='border-t border-border p-3'>
         <div className='flex items-end gap-2 rounded-2xl border border-border bg-background p-2 focus-within:border-primary/50'>
           <Textarea
-            value={voice.isListening ? `${draft} ${voice.interimTranscript}`.trim() : draft}
-            onChange={(e) => setDraft(e.target.value)}
+            ref={inputRef}
+            value={inputValue}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (!e.target.value.trim()) draftFromVoiceRef.current = false;
+            }}
             onKeyDown={handleKeyDown}
             readOnly={voice.isListening}
             placeholder={
@@ -201,7 +230,7 @@ const OnboardingChat = ({
                   : t('onboarding.messagePlaceholder')
             }
             rows={1}
-            className='max-h-40 min-h-[40px] flex-1 resize-none border-0 bg-transparent p-2 shadow-none focus-visible:ring-0'
+            className='max-h-40 min-h-[40px] flex-1 resize-none overflow-y-auto border-0 bg-transparent p-2 shadow-none focus-visible:ring-0'
           />
           {voice.isSupported && (
             <Button

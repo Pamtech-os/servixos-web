@@ -2,6 +2,7 @@ import type { Messages } from './en';
 
 export const PT_MESSAGES: Messages = {
   common: {
+    fileOpenFailed: 'Não foi possível abrir o arquivo. Tente novamente.',
     ok: 'OK',
     save: 'Salvar alterações',
     cancel: 'Cancelar',
@@ -16,6 +17,14 @@ export const PT_MESSAGES: Messages = {
     label: 'Idioma do aplicativo',
     updated: 'Idioma atualizado',
     failed: 'Não foi possível mudar o idioma. Tente novamente.',
+  },
+  appAccess: {
+    unavailableTitle: 'O aplicativo está temporariamente indisponível',
+    unavailableBody:
+      'Estamos trabalhando nisso. Sua conta e seus dados estão seguros, e você poderá continuar assim que ele voltar.',
+    retry: 'Tentar novamente',
+    moduleTitle: 'Este recurso está desativado por enquanto',
+    moduleBody: 'Ele está temporariamente indisponível. Seus dados estão seguros e ele voltará em breve.',
   },
   accessDenied: {
     title: 'Você não tem acesso a esta página',
@@ -765,6 +774,9 @@ export const PT_MESSAGES: Messages = {
     recording: 'Registrando...',
   },
   auth: {
+    suspendedTitle: 'Conta suspensa',
+    suspendedBody: 'Sua conta foi suspensa, então você não pode entrar agora. Fale com o suporte da ServixOS para restaurar o acesso.',
+    suspendedContact: 'Escrever para {email}',
     emailRequired: 'O e-mail é obrigatório',
     emailInvalid: 'Formato de e-mail inválido',
     passwordRequired: 'A senha é obrigatória',
@@ -1672,6 +1684,9 @@ export const PT_MESSAGES: Messages = {
     ends: 'Termina em {date}',
     renews: 'Renova em {date}',
     trialEnds: 'O teste termina em {date}',
+    upgradeAfterTrial: 'Atualização disponível no fim do teste',
+    trialUpgradeNotice: 'Pode atualizar o plano quando o seu teste terminar, em {date}. Quer um plano superior mais cedo? Inicie já o seu plano pago e depois atualize.',
+    trialUpgradeNoticeNoDate: 'Pode atualizar o plano quando o seu teste terminar. Quer um plano superior mais cedo? Inicie já o seu plano pago e depois atualize.',
     cancelSub: 'Cancelar assinatura',
     processingUpgrade: 'Processando seu upgrade para {plan}…',
     processingBody:
@@ -1901,6 +1916,13 @@ export const PT_MESSAGES: Messages = {
     analyzing: 'Analisando os dados do seu negócio...',
     placeholder: 'Pergunte sobre seu negócio...',
     send: 'Enviar',
+    newChat: 'Nova conversa',
+    newChatTitle: 'Começar uma nova conversa?',
+    newChatBody: 'A sua conversa guardada com o consultor será apagada. Não é possível desfazer.',
+    newChatConfirm: 'Apagar e recomeçar',
+    keepChat: 'Manter conversa',
+    newChatFailed: 'Não foi possível começar uma nova conversa',
+    loadEarlier: 'Mensagens anteriores',
   },
   activity: {
     unknownBrowser: 'Navegador desconhecido',
@@ -1937,6 +1959,10 @@ export const PT_MESSAGES: Messages = {
     showing: 'Mostrando {from}–{to} de {total}',
   },
   support: {
+    conversation: 'Conversa',
+    noReplies: 'Ainda não há mensagens. A nossa equipa responderá aqui.',
+    supportTeam: 'Suporte ServixOS',
+    you: 'Você',
     stOpen: 'Aberto',
     stInProgress: 'Em andamento',
     stResolved: 'Resolvido',
@@ -1975,6 +2001,13 @@ export const PT_MESSAGES: Messages = {
     status: 'Status',
     createdCol: 'Criado em',
     noTicketsTable: 'Ainda não há chamados. Envie um para começar.',
+    loadEarlier: 'Carregar mensagens anteriores',
+    loadEarlierFailed: 'Não foi possível carregar as mensagens anteriores',
+    replyLabel: 'Responder',
+    replyPlaceholder: 'Escreva uma resposta para o suporte…',
+    sendReply: 'Enviar resposta',
+    replyFailed: 'Não foi possível enviar a sua resposta',
+    closedNoReplies: 'Este ticket está fechado. Abra um novo ticket se ainda precisar de ajuda.',
   },
   call: {
     lost: 'Conexão perdida',
@@ -2408,7 +2441,6 @@ export const PT_MESSAGES: Messages = {
     locked: 'Enviado ao cliente. Para alterá-lo, cancele-o e crie um novo.',
     cancelAndRedraft: 'Cancelar e refazer',
     view: 'Ver contrato',
-    saveDeposit: 'Salvar',
     redraftConfirm:
       'O cliente não poderá mais assinar este contrato. Um novo rascunho é criado para você revisar e enviar.',
     redrafted: 'Novo rascunho pronto para revisar',
@@ -2490,8 +2522,6 @@ export const PT_MESSAGES: Messages = {
     upfrontPercent: 'Entrada mínima antes do início do trabalho',
     noUpfront: 'Nenhuma entrada necessária',
     upfrontSplit: 'Pelo menos {deposit} antecipado, no máximo {balance} após o trabalho',
-    upfrontInvalid: 'Use um número inteiro de {floor} a 100',
-    upfrontFailed: 'Não foi possível alterar a entrada mínima',
     recordPaymentDescription: 'Registre um pagamento de "{title}". O trabalho pode começar quando pelo menos {percent}% do total for pago.',
     errors: {
       discountPercent: 'Um desconto percentual não pode ser maior que 100%',

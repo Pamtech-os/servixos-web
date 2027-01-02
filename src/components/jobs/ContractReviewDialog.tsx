@@ -11,8 +11,6 @@ import {
   Send,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import ConfirmModal from '@/components/ConfirmModal';
 import SignContractDialog from '@/components/contracts/SignContractDialog';
 import {
@@ -30,17 +28,12 @@ import {
   getSubscriptionRequiredInfo,
   isAiCreditsExhausted,
 } from '@/common/network/http-client';
-import {
-  useGetContractPdf,
-  useRedraftContract,
-  useUpdateContract,
-} from '@/hooks/mutations/use-contracts';
-import { useInvoiceSetup } from '@/hooks/queries/use-invoices';
+import { useGetContractPdf, useRedraftContract } from '@/hooks/mutations/use-contracts';
 import { useContract } from '@/hooks/queries/use-contracts';
 import { useAccess } from '@/hooks/permissions/use-access';
 import { useFeatureUpgrade } from '@/hooks/use-feature-upgrade';
 import { useMoney } from '@/hooks/use-money';
-import { contractLocksPrice, isContractEditable, type Contract } from '@/lib/api-client';
+import { contractLocksPrice, type Contract } from '@/lib/api-client';
 
 import { useT } from '@/i18n/I18nProvider';
 import { useStatusLabel } from '@/i18n/status';
@@ -58,70 +51,23 @@ interface ContractReviewDialogProps {
   onRedrafted?: (contractId: string) => void;
 }
 
-const parsePercent = (value: string, floor: number): number | null => {
-  if (!/^\d{1,3}$/.test(value.trim())) return null;
-  const n = Number(value);
-  return n >= floor && n <= 100 ? n : null;
-};
-
 /**
- * The least upfront share of a draft (the client may pay more): owners set the percent, never
- * below the platform floor; the server re-renders the payment terms.
+ * The least upfront share, as the owner set it before the contract was drafted. It is shown
+ * read-only here; the server renders the same terms into the contract's payment section.
  */
-function DepositEditor({ contract, canEdit }: { contract: Contract; canEdit: boolean }) {
+function DepositSummary({ contract }: { contract: Contract }) {
   const t = useT();
   const money = useMoney();
-  const update = useUpdateContract();
-  const { data: setup } = useInvoiceSetup({ enabled: canEdit });
-  const floor = setup?.minUpfrontFloorPercent ?? 0;
-  const saved = contract.terms?.depositPercent;
-  // Re-seeded when the saved value changes (key on the caller), so edits start from it.
-  const [value, setValue] = useState(saved != null ? String(saved) : '');
-  const percent = parsePercent(value, floor);
-  const dirty = percent != null && percent !== saved;
-
-  if (saved == null) return null;
-
-  const save = () => {
-    if (percent == null || !dirty) return;
-    update.mutate(
-      { id: contract._id, input: { depositPercent: percent } },
-      {
-        onError: (err) =>
-          toast.error(t('charges.upfrontFailed'), { description: getApiErrorMessage(err) }),
-      }
-    );
-  };
-
-  const { depositAmount, balanceAmount } = contract.terms ?? {};
+  const { depositPercent, depositAmount, balanceAmount } = contract.terms ?? {};
+  if (depositPercent == null) return null;
 
   return (
-    <div className='space-y-1.5 rounded-lg border p-3'>
-      <Label htmlFor='contract-deposit'>{t('charges.upfrontPercent')}</Label>
-      <div className='flex flex-wrap items-center gap-2'>
-        <div className='relative w-24'>
-          <Input
-            id='contract-deposit'
-            inputMode='numeric'
-            value={value}
-            disabled={!canEdit || update.isPending}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && save()}
-            aria-invalid={value !== '' && percent == null}
-            className='pe-7'
-          />
-          <span className='pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground'>
-            %
-          </span>
-        </div>
-        {canEdit && (
-          <Button size='sm' variant='outline' onClick={save} disabled={!dirty || update.isPending}>
-            {update.isPending && <Loader2 className='animate-spin' />}
-            {t('contract.saveDeposit')}
-          </Button>
-        )}
-        <span className='text-xs text-muted-foreground'>
-          {saved === 0
+    <div className='flex flex-wrap items-baseline justify-between gap-2 rounded-lg border p-3 text-sm'>
+      <span className='text-muted-foreground'>{t('charges.upfrontPercent')}</span>
+      <span className='font-medium'>
+        {depositPercent}%
+        <span className='ms-2 text-xs font-normal text-muted-foreground'>
+          {depositPercent === 0
             ? t('charges.noUpfront')
             : depositAmount != null && balanceAmount != null
               ? t('charges.upfrontSplit', {
@@ -130,10 +76,7 @@ function DepositEditor({ contract, canEdit }: { contract: Contract; canEdit: boo
                 })
               : null}
         </span>
-      </div>
-      {value !== '' && percent == null && (
-        <p className='text-xs text-destructive'>{t('charges.upfrontInvalid', { floor })}</p>
-      )}
+      </span>
     </div>
   );
 }
@@ -250,11 +193,7 @@ export default function ContractReviewDialog({
                 <Lock size={14} className='mt-0.5 shrink-0' /> {t('contract.locked')}
               </p>
             )}
-            <DepositEditor
-              key={`${contract._id}:${contract.terms?.depositPercent ?? ''}`}
-              contract={contract}
-              canEdit={canEditContracts && isContractEditable(contract.status)}
-            />
+            <DepositSummary contract={contract} />
             {contract.html ? (
               // The contract html is styled for a white page (it's what the PDF renders), so it
               // goes in a sandboxed iframe: the app's dark theme can't fade its text and its

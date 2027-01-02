@@ -3,10 +3,10 @@
 import { useSearchParams } from 'next/navigation';
 import { useT } from '@/i18n/I18nProvider';
 import type { TranslationKey } from '@/i18n/translate';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { motion } from 'framer-motion';
-import { LifeBuoy, Plus } from 'lucide-react';
+import { LifeBuoy, Loader2, Plus, Send } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -40,7 +40,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { toast } from '@/components/ui/sonner';
 import { useSupportTickets, useSupportTicket } from '@/hooks/queries/use-support-tickets';
-import { useCreateSupportTicket } from '@/hooks/mutations/use-support-tickets';
+import {
+  useCreateSupportTicket,
+  useReplySupportTicket,
+} from '@/hooks/mutations/use-support-tickets';
+import { useBusinessAuth } from '@/hooks/use-business-auth';
+import { useAccess } from '@/hooks/permissions/use-access';
+import { useAuth } from '@/contexts/AuthContext';
+import { supportTickets } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/common/network/http-client';
 import { format } from 'date-fns';
 import { OPEN_TICKET_EVENT } from '@/lib/open-ticket';
@@ -49,6 +56,7 @@ import type {
   TicketPriority,
   TicketCategory,
   CreateSupportTicketInput,
+  TicketReply,
 } from '@/lib/api-client';
 
 const ITEMS_PER_PAGE = 15;
@@ -96,6 +104,123 @@ const priorityLabel = (priority: string, t: T) =>
 const categoryLabel = (category: string, t: T) =>
   CATEGORY_LABELS[category] ? t(CATEGORY_LABELS[category]) : category;
 
+function TicketReplies({
+  replies,
+  hasEarlier,
+  loadingEarlier,
+  onLoadEarlier,
+}: {
+  replies: TicketReply[];
+  hasEarlier: boolean;
+  loadingEarlier: boolean;
+  onLoadEarlier: () => void;
+}) {
+  const t = useT();
+  const endRef = useRef<HTMLLIElement>(null);
+  const latestId = replies.at(-1)?.id;
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [latestId]);
+
+  return (
+    <div>
+      <p className='text-xs font-medium uppercase tracking-wide text-muted-foreground'>
+        {t('support.conversation')}
+      </p>
+      {replies.length === 0 ? (
+        <p className='mt-1 text-sm text-muted-foreground'>{t('support.noReplies')}</p>
+      ) : (
+        <ul className='mt-2 max-h-72 space-y-3 overflow-y-auto pe-1'>
+          {hasEarlier && (
+            <li>
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                className='w-full text-xs'
+                onClick={onLoadEarlier}
+                disabled={loadingEarlier}
+              >
+                {loadingEarlier && <Loader2 className='animate-spin' />}
+                {t('support.loadEarlier')}
+              </Button>
+            </li>
+          )}
+          {replies.map((reply, index) => {
+            const fromSupport = reply.authorType === 'admin';
+            return (
+              <li
+                key={reply.id ?? `${reply.createdAt}-${index}`}
+                ref={index === replies.length - 1 ? endRef : undefined}
+                className={`rounded-lg border p-3 ${fromSupport ? 'border-primary/30 bg-primary/5' : 'bg-muted/40'}`}
+              >
+                <div className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5'>
+                  <p className='text-sm font-medium'>
+                    {fromSupport
+                      ? `${reply.authorName} · ${t('support.supportTeam')}`
+                      : reply.authorName || t('support.you')}
+                  </p>
+                  <time dateTime={reply.createdAt} className='text-xs text-muted-foreground'>
+                    {format(new Date(reply.createdAt), 'PPp')}
+                  </time>
+                </div>
+                <p className='mt-1 whitespace-pre-wrap break-words text-sm'>{reply.content}</p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The business side of the conversation: the requester or the owner may answer until it is closed. */
+function TicketReplyForm({ ticketId }: { ticketId: string }) {
+  const t = useT();
+  const [content, setContent] = useState('');
+  const reply = useReplySupportTicket(ticketId);
+
+  const send = () => {
+    const text = content.trim();
+    if (!text || reply.isPending) return;
+    reply.mutate(text, {
+      onSuccess: () => setContent(''),
+      onError: (err) => toast.error(getApiErrorMessage(err, t('support.replyFailed'))),
+    });
+  };
+
+  return (
+    <div className='space-y-2'>
+      <Label htmlFor='ticket-reply'>{t('support.replyLabel')}</Label>
+      <Textarea
+        id='ticket-reply'
+        value={content}
+        onChange={(e) => setContent(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            send();
+          }
+        }}
+        placeholder={t('support.replyPlaceholder')}
+        rows={3}
+        className='resize-none'
+      />
+      <div className='flex justify-end'>
+        <Button
+          type='button'
+          size='sm'
+          onClick={send}
+          disabled={!content.trim() || reply.isPending}
+        >
+          {reply.isPending ? <Loader2 className='animate-spin' /> : <Send />}
+          {t('support.sendReply')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function TicketDetailDialog({
   ticketId,
   open,
@@ -107,6 +232,41 @@ function TicketDetailDialog({
 }) {
   const t = useT();
   const { data: ticket, isLoading } = useSupportTicket(ticketId);
+  const { businessId } = useBusinessAuth();
+  const { isOwner } = useAccess();
+  const { auth } = useAuth();
+  // Older pages of the conversation, fetched on demand and kept for this ticket only.
+  const [earlier, setEarlier] = useState<{
+    ticketId: string;
+    items: TicketReply[];
+    hasMore: boolean;
+  } | null>(null);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const older = earlier?.ticketId === ticketId ? earlier : null;
+  const conversation = [...(older?.items ?? []), ...(ticket?.replies ?? [])];
+  const hasEarlier = older ? older.hasMore : !!ticket?.hasMoreReplies;
+  const canReply =
+    !!ticket &&
+    ticket.status !== 'closed' &&
+    (isOwner || (!!auth.user?.id && ticket.requesterId === auth.user.id));
+
+  const loadEarlier = async () => {
+    const oldest = conversation[0];
+    if (!oldest?.id) return;
+    setLoadingEarlier(true);
+    try {
+      const page = await supportTickets.replies(businessId, ticketId, oldest.id);
+      setEarlier({
+        ticketId,
+        items: [...page.items, ...(older?.items ?? [])],
+        hasMore: page.hasMore,
+      });
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, t('support.loadEarlierFailed')));
+    } finally {
+      setLoadingEarlier(false);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -157,6 +317,17 @@ function TicketDetailDialog({
                 <p className='mt-0.5 whitespace-pre-wrap text-sm'>{ticket.description}</p>
               </div>
             )}
+            <TicketReplies
+              replies={conversation}
+              hasEarlier={hasEarlier}
+              loadingEarlier={loadingEarlier}
+              onLoadEarlier={() => void loadEarlier()}
+            />
+            {canReply ? (
+              <TicketReplyForm ticketId={ticket._id} />
+            ) : ticket.status === 'closed' ? (
+              <p className='text-xs text-muted-foreground'>{t('support.closedNoReplies')}</p>
+            ) : null}
           </div>
         ) : null}
       </DialogContent>

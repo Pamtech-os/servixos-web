@@ -172,6 +172,19 @@ export const tasks = {
     return protectedMultipartUpload<Task>(`/tasks/${id}/attachments`, businessId, form);
   },
 
+  /** A short-lived link that opens the file; PDFs are not served from their stored URL. */
+  attachmentLink: async (
+    businessId: string,
+    id: string,
+    attachmentId: string
+  ): Promise<{ url: string; expiresAt: string }> => {
+    const envelope = await protectedGet<{ url: string; expiresAt: string }>(
+      `/tasks/${id}/attachments/${attachmentId}/link`,
+      businessId
+    );
+    return envelope.data;
+  },
+
   removeAttachment: (businessId: string, id: string, attachmentId: string): Promise<Task> =>
     protectedRequest<Task>('DELETE', `/tasks/${id}/attachments/${attachmentId}`, businessId),
 

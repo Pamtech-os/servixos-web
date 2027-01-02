@@ -129,6 +129,18 @@ export const files = {
 // ─── Request message attachments API ─────────────────────────────────────────
 
 export const requestMessages = {
+  /** A short-lived signed link to a message attachment: storage refuses PDFs at their saved URL. */
+  attachmentLink: async (
+    businessId: string,
+    clientId: string,
+    messageId: string
+  ): Promise<{ url: string; expiresAt: string }> => {
+    const envelope = await protectedGet<{ url: string; expiresAt: string }>(
+      `/messages/${encodeURIComponent(clientId)}/attachments/${encodeURIComponent(messageId)}/link`,
+      businessId
+    );
+    return envelope.data;
+  },
   uploadAttachment: (businessId: string, file: File): Promise<UploadedMessageAttachment> => {
     const form = new FormData();
     form.append('file', file);

@@ -190,6 +190,8 @@ const Jobs = () => {
   // downgrade is still followed through, so it must be signed first.
   const contractsEnabled = viewWorkflow?.contractsEnabled !== false;
   const contractCleared = liveContract ? contractSigned : !contractsEnabled && !!viewWorkflow;
+  // The invoice has been sent and the upfront minimum is not paid yet (the server's stage).
+  const awaitingUpfrontPayment = viewWorkflow?.stage === 'awaiting_payment';
 
   const selectedJobsCount = selectedJobIds.length;
   const allVisibleSelected =
@@ -713,7 +715,8 @@ const Jobs = () => {
                   </div>
                 )}
 
-                {!priceLocked && viewJob.status === 'pending' && (
+                {/* Once a contract is drafted its terms carry the price: it is no longer edited here. */}
+                {!liveContract && viewJob.status === 'pending' && (
                   <Button
                     variant='outline'
                     className='gap-2'
@@ -812,7 +815,8 @@ const Jobs = () => {
                   </Button>
                 )}
 
-                {contractCleared &&
+                {/* Only once the invoice is sent and the upfront minimum is awaited. */}
+                {awaitingUpfrontPayment &&
                   viewJob.status === 'pending' &&
                   !depositSettled &&
                   (manualPayments ? (

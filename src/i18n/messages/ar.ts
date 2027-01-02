@@ -2,6 +2,7 @@ import type { Messages } from './en';
 
 export const AR_MESSAGES: Messages = {
   common: {
+    fileOpenFailed: 'تعذّر فتح الملف. يُرجى المحاولة مرة أخرى.',
     ok: 'حسنًا',
     save: 'حفظ التغييرات',
     cancel: 'إلغاء',
@@ -16,6 +17,14 @@ export const AR_MESSAGES: Messages = {
     label: 'لغة التطبيق',
     updated: 'تم تحديث اللغة',
     failed: 'تعذّر تغيير اللغة. يُرجى المحاولة مرة أخرى.',
+  },
+  appAccess: {
+    unavailableTitle: 'التطبيق غير متاح مؤقتًا',
+    unavailableBody:
+      'نحن نعمل على ذلك. حسابك وبياناتك في أمان، ويمكنك المتابعة فور عودته.',
+    retry: 'إعادة المحاولة',
+    moduleTitle: 'هذه الميزة متوقفة حاليًا',
+    moduleBody: 'إنها غير متاحة مؤقتًا. بياناتك في أمان وستعود قريبًا.',
   },
   accessDenied: {
     title: 'ليست لديك صلاحية الوصول إلى هذه الصفحة',
@@ -755,6 +764,9 @@ export const AR_MESSAGES: Messages = {
     recording: 'جارٍ التسجيل...',
   },
   auth: {
+    suspendedTitle: 'الحساب معلّق',
+    suspendedBody: 'تم تعليق حسابك، لذا لا يمكنك تسجيل الدخول الآن. تواصل مع دعم ServixOS لاستعادة الوصول.',
+    suspendedContact: 'راسل {email}',
     emailRequired: 'البريد الإلكتروني مطلوب',
     emailInvalid: 'صيغة البريد الإلكتروني غير صالحة',
     passwordRequired: 'كلمة المرور مطلوبة',
@@ -1641,6 +1653,9 @@ export const AR_MESSAGES: Messages = {
     ends: 'تنتهي في {date}',
     renews: 'تتجدد في {date}',
     trialEnds: 'تنتهي التجربة في {date}',
+    upgradeAfterTrial: 'تتاح الترقية عند انتهاء التجربة',
+    trialUpgradeNotice: 'يمكنك الترقية عند انتهاء فترتك التجريبية في {date}. هل تريد خطة أعلى في وقت أبكر؟ ابدأ خطتك المدفوعة الآن ثم قم بالترقية.',
+    trialUpgradeNoticeNoDate: 'يمكنك الترقية عند انتهاء فترتك التجريبية. هل تريد خطة أعلى في وقت أبكر؟ ابدأ خطتك المدفوعة الآن ثم قم بالترقية.',
     cancelSub: 'إلغاء الاشتراك',
     processingUpgrade: 'جارٍ معالجة ترقيتك إلى {plan}…',
     processingBody: 'نؤكد دفعتك الآن. يستغرق ذلك عادةً بضع ثوانٍ وستتحدث الصفحة تلقائيًا.',
@@ -1862,6 +1877,13 @@ export const AR_MESSAGES: Messages = {
     analyzing: 'جارٍ تحليل بيانات نشاطك...',
     placeholder: 'اسأل عن نشاطك...',
     send: 'إرسال',
+    newChat: 'محادثة جديدة',
+    newChatTitle: 'بدء محادثة جديدة؟',
+    newChatBody: 'سيؤدي هذا إلى حذف محادثتك المحفوظة مع المستشار. لا يمكن التراجع عن ذلك.',
+    newChatConfirm: 'احذف وابدأ من جديد',
+    keepChat: 'الاحتفاظ بالمحادثة',
+    newChatFailed: 'تعذّر بدء محادثة جديدة',
+    loadEarlier: 'الرسائل السابقة',
   },
   activity: {
     unknownBrowser: 'متصفح غير معروف',
@@ -1898,6 +1920,10 @@ export const AR_MESSAGES: Messages = {
     showing: 'عرض {from}–{to} من {total}',
   },
   support: {
+    conversation: 'المحادثة',
+    noReplies: 'لا توجد رسائل بعد. سيرد فريقنا هنا.',
+    supportTeam: 'دعم ServixOS',
+    you: 'أنت',
     stOpen: 'مفتوحة',
     stInProgress: 'قيد المعالجة',
     stResolved: 'تم الحل',
@@ -1936,6 +1962,13 @@ export const AR_MESSAGES: Messages = {
     status: 'الحالة',
     createdCol: 'تاريخ الإنشاء',
     noTicketsTable: 'لا توجد تذاكر بعد. أرسل واحدة للبدء.',
+    loadEarlier: 'تحميل الرسائل السابقة',
+    loadEarlierFailed: 'تعذّر تحميل الرسائل السابقة',
+    replyLabel: 'رد',
+    replyPlaceholder: 'اكتب ردًا إلى الدعم…',
+    sendReply: 'إرسال الرد',
+    replyFailed: 'تعذّر إرسال ردك',
+    closedNoReplies: 'هذه التذكرة مغلقة. افتح تذكرة جديدة إذا كنت لا تزال بحاجة إلى مساعدة.',
   },
   call: {
     lost: 'انقطع الاتصال',
@@ -2426,7 +2459,6 @@ export const AR_MESSAGES: Messages = {
     locked: 'أُرسل إلى العميل. لتغييره، ألغِه وأنشئ مسودة جديدة.',
     cancelAndRedraft: 'إلغاء وإعادة الصياغة',
     view: 'عرض العقد',
-    saveDeposit: 'حفظ',
     redraftConfirm:
       'لن يتمكن العميل من توقيع هذا العقد بعد الآن. تُنشأ مسودة جديدة لتراجعها وترسلها.',
     redrafted: 'المسودة الجديدة جاهزة للمراجعة',
@@ -2508,8 +2540,6 @@ export const AR_MESSAGES: Messages = {
     upfrontPercent: 'الحد الأدنى للدفعة المقدمة قبل بدء العمل',
     noUpfront: 'لا تلزم دفعة مقدمة',
     upfrontSplit: '{deposit} على الأقل مقدمًا، و{balance} كحد أقصى بعد العمل',
-    upfrontInvalid: 'أدخل عددًا صحيحًا من {floor} إلى 100',
-    upfrontFailed: 'تعذّر تغيير الحد الأدنى للدفعة المقدمة',
     recordPaymentDescription: 'سجّل دفعة لـ "{title}". يمكن بدء العمل بعد دفع {percent}% على الأقل من الإجمالي.',
     errors: {
       discountPercent: 'لا يمكن أن يزيد الخصم بالنسبة المئوية عن 100%',

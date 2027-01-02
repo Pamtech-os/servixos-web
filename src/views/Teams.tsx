@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -33,12 +34,11 @@ const Teams = () => {
 
   // Default to the first visible tab; update when the visible set is first known
   const [activeTab, setActiveTab] = useState('');
-  // Deep links such as /teams?tab=tasks&task=<id> (from the priorities card).
-  const [deepLink] = useState(() => {
-    if (typeof window === 'undefined') return { tab: null, task: null };
-    const params = new URLSearchParams(window.location.search);
-    return { tab: params.get('tab'), task: params.get('task') };
-  });
+  // Deep links such as /teams?tab=time-tracking (Back from a clock history) or
+  // /teams?tab=tasks&task=<id>. Read through the router: on a client-side
+  // navigation window.location still holds the previous page's URL while this renders.
+  const searchParams = useSearchParams();
+  const deepLink = { tab: searchParams.get('tab'), task: searchParams.get('task') };
 
   // Permissions refetch on focus, so a revoked tab must hand over to one still visible.
   const visibleKey = visibleTabs.map((t) => t.value).join(',');
@@ -50,6 +50,12 @@ const Teams = () => {
       return stillVisible && wanted ? wanted : visibleTabs[0].value;
     });
   }, [access.isResolving, visibleKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A link to another tab while Teams is already open switches to it.
+  useEffect(() => {
+    if (!deepLink.tab || access.isResolving) return;
+    if (visibleTabs.some((t) => t.value === deepLink.tab)) setActiveTab(deepLink.tab);
+  }, [deepLink.tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the open tab in the URL so Back from a sub-page (or a reload) lands on it again.
   const handleTabChange = (tab: string) => {

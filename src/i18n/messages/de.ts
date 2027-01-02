@@ -2,6 +2,7 @@ import type { Messages } from './en';
 
 export const DE_MESSAGES: Messages = {
   common: {
+    fileOpenFailed: 'Die Datei konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.',
     ok: 'OK',
     save: 'Änderungen speichern',
     cancel: 'Abbrechen',
@@ -16,6 +17,14 @@ export const DE_MESSAGES: Messages = {
     label: 'App-Sprache',
     updated: 'Sprache aktualisiert',
     failed: 'Die Sprache konnte nicht geändert werden. Bitte versuche es erneut.',
+  },
+  appAccess: {
+    unavailableTitle: 'Die App ist vorübergehend nicht verfügbar',
+    unavailableBody:
+      'Wir arbeiten daran. Dein Konto und deine Daten sind sicher, und du kannst weitermachen, sobald sie wieder da ist.',
+    retry: 'Erneut versuchen',
+    moduleTitle: 'Diese Funktion ist vorerst ausgeschaltet',
+    moduleBody: 'Sie ist vorübergehend nicht verfügbar. Deine Daten sind sicher, und sie ist bald wieder da.',
   },
   accessDenied: {
     title: 'Sie haben keinen Zugriff auf diese Seite',
@@ -774,6 +783,9 @@ export const DE_MESSAGES: Messages = {
     recording: 'Wird erfasst...',
   },
   auth: {
+    suspendedTitle: 'Konto gesperrt',
+    suspendedBody: 'Ihr Konto wurde gesperrt, daher können Sie sich derzeit nicht anmelden. Wenden Sie sich an den ServixOS-Support, um den Zugang wiederherzustellen.',
+    suspendedContact: 'E-Mail an {email}',
     emailRequired: 'E-Mail ist erforderlich',
     emailInvalid: 'Ungültiges E-Mail-Format',
     passwordRequired: 'Passwort ist erforderlich',
@@ -1688,6 +1700,9 @@ export const DE_MESSAGES: Messages = {
     ends: 'Endet am {date}',
     renews: 'Verlängert sich am {date}',
     trialEnds: 'Testphase endet am {date}',
+    upgradeAfterTrial: 'Upgrade nach Ende der Testphase',
+    trialUpgradeNotice: 'Ein Upgrade ist möglich, sobald deine Testphase am {date} endet. Du willst früher einen höheren Tarif? Starte jetzt deinen kostenpflichtigen Tarif und führe dann das Upgrade durch.',
+    trialUpgradeNoticeNoDate: 'Ein Upgrade ist möglich, sobald deine Testphase endet. Du willst früher einen höheren Tarif? Starte jetzt deinen kostenpflichtigen Tarif und führe dann das Upgrade durch.',
     cancelSub: 'Abo kündigen',
     processingUpgrade: 'Dein Upgrade auf {plan} wird verarbeitet…',
     processingBody:
@@ -1920,6 +1935,13 @@ export const DE_MESSAGES: Messages = {
     analyzing: 'Deine Geschäftsdaten werden analysiert...',
     placeholder: 'Frag etwas zu deinem Unternehmen...',
     send: 'Senden',
+    newChat: 'Neuer Chat',
+    newChatTitle: 'Neuen Chat beginnen?',
+    newChatBody: 'Dein gespeicherter Chat mit dem Berater wird gelöscht. Das kann nicht rückgängig gemacht werden.',
+    newChatConfirm: 'Löschen und neu beginnen',
+    keepChat: 'Chat behalten',
+    newChatFailed: 'Neuer Chat konnte nicht begonnen werden',
+    loadEarlier: 'Frühere Nachrichten',
   },
   activity: {
     unknownBrowser: 'Unbekannter Browser',
@@ -1956,6 +1978,10 @@ export const DE_MESSAGES: Messages = {
     showing: '{from}–{to} von {total}',
   },
   support: {
+    conversation: 'Unterhaltung',
+    noReplies: 'Noch keine Nachrichten. Unser Team antwortet hier.',
+    supportTeam: 'ServixOS-Support',
+    you: 'Sie',
     stOpen: 'Offen',
     stInProgress: 'In Bearbeitung',
     stResolved: 'Gelöst',
@@ -1994,6 +2020,13 @@ export const DE_MESSAGES: Messages = {
     status: 'Status',
     createdCol: 'Erstellt',
     noTicketsTable: 'Noch keine Tickets. Sende eins, um loszulegen.',
+    loadEarlier: 'Frühere Nachrichten laden',
+    loadEarlierFailed: 'Frühere Nachrichten konnten nicht geladen werden',
+    replyLabel: 'Antworten',
+    replyPlaceholder: 'Antwort an den Support schreiben…',
+    sendReply: 'Antwort senden',
+    replyFailed: 'Deine Antwort konnte nicht gesendet werden',
+    closedNoReplies: 'Dieses Ticket ist geschlossen. Öffne ein neues Ticket, wenn du noch Hilfe brauchst.',
   },
   call: {
     lost: 'Verbindung verloren',
@@ -2427,7 +2460,6 @@ export const DE_MESSAGES: Messages = {
     locked: 'An den Kunden gesendet. Um ihn zu ändern, storniere ihn und erstelle einen neuen.',
     cancelAndRedraft: 'Stornieren und neu entwerfen',
     view: 'Vertrag ansehen',
-    saveDeposit: 'Speichern',
     redraftConfirm:
       'Der Kunde kann diesen Vertrag dann nicht mehr unterschreiben. Ein neuer Entwurf wird erstellt, den du prüfen und senden kannst.',
     redrafted: 'Neuer Entwurf bereit zur Prüfung',
@@ -2511,8 +2543,6 @@ export const DE_MESSAGES: Messages = {
     upfrontPercent: 'Mindestanzahlung vor Arbeitsbeginn',
     noUpfront: 'Keine Anzahlung erforderlich',
     upfrontSplit: 'Mindestens {deposit} vorab, höchstens {balance} nach der Arbeit',
-    upfrontInvalid: 'Gib eine ganze Zahl von {floor} bis 100 ein',
-    upfrontFailed: 'Die Mindestanzahlung konnte nicht geändert werden',
     recordPaymentDescription: 'Erfasse eine Zahlung für „{title}“. Die Arbeit kann beginnen, sobald mindestens {percent} % der Gesamtsumme bezahlt sind.',
     errors: {
       discountPercent: 'Ein prozentualer Rabatt darf nicht mehr als 100 % betragen',

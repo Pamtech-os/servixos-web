@@ -2,6 +2,7 @@ import type { Messages } from './en';
 
 export const ES_MESSAGES: Messages = {
   common: {
+    fileOpenFailed: 'No se pudo abrir el archivo. Inténtalo de nuevo.',
     ok: 'Aceptar',
     save: 'Guardar cambios',
     cancel: 'Cancelar',
@@ -16,6 +17,14 @@ export const ES_MESSAGES: Messages = {
     label: 'Idioma de la aplicación',
     updated: 'Idioma actualizado',
     failed: 'No se pudo cambiar el idioma. Inténtalo de nuevo.',
+  },
+  appAccess: {
+    unavailableTitle: 'La aplicación no está disponible temporalmente',
+    unavailableBody:
+      'Estamos trabajando en ello. Tu cuenta y tus datos están a salvo, y podrás continuar en cuanto vuelva.',
+    retry: 'Reintentar',
+    moduleTitle: 'Esta función está desactivada por ahora',
+    moduleBody: 'No está disponible temporalmente. Tus datos están a salvo y volverá pronto.',
   },
   accessDenied: {
     title: 'No tienes acceso a esta página',
@@ -769,6 +778,9 @@ export const ES_MESSAGES: Messages = {
     recording: 'Registrando...',
   },
   auth: {
+    suspendedTitle: 'Cuenta suspendida',
+    suspendedBody: 'Tu cuenta ha sido suspendida, así que no puedes iniciar sesión por ahora. Contacta con el soporte de ServixOS para recuperar el acceso.',
+    suspendedContact: 'Escribir a {email}',
     emailRequired: 'El correo es obligatorio',
     emailInvalid: 'Formato de correo no válido',
     passwordRequired: 'La contraseña es obligatoria',
@@ -1679,6 +1691,9 @@ export const ES_MESSAGES: Messages = {
     ends: 'Termina el {date}',
     renews: 'Se renueva el {date}',
     trialEnds: 'La prueba termina el {date}',
+    upgradeAfterTrial: 'Podrás mejorar al terminar la prueba',
+    trialUpgradeNotice: 'Podrás mejorar tu plan cuando termine la prueba, el {date}. ¿Quieres un plan superior antes? Inicia ahora tu plan de pago y luego mejóralo.',
+    trialUpgradeNoticeNoDate: 'Podrás mejorar tu plan cuando termine la prueba. ¿Quieres un plan superior antes? Inicia ahora tu plan de pago y luego mejóralo.',
     cancelSub: 'Cancelar suscripción',
     processingUpgrade: 'Procesando tu cambio a {plan}…',
     processingBody:
@@ -1909,6 +1924,13 @@ export const ES_MESSAGES: Messages = {
     analyzing: 'Analizando los datos de tu negocio...',
     placeholder: 'Pregunta sobre tu negocio...',
     send: 'Enviar',
+    newChat: 'Nueva conversación',
+    newChatTitle: '¿Empezar una nueva conversación?',
+    newChatBody: 'Se borrará tu conversación guardada con el asesor. No se puede deshacer.',
+    newChatConfirm: 'Borrar y empezar de nuevo',
+    keepChat: 'Conservar conversación',
+    newChatFailed: 'No se pudo empezar una nueva conversación',
+    loadEarlier: 'Mensajes anteriores',
   },
   activity: {
     unknownBrowser: 'Navegador desconocido',
@@ -1945,6 +1967,10 @@ export const ES_MESSAGES: Messages = {
     showing: 'Mostrando {from}–{to} de {total}',
   },
   support: {
+    conversation: 'Conversación',
+    noReplies: 'Aún no hay mensajes. Nuestro equipo responderá aquí.',
+    supportTeam: 'Soporte de ServixOS',
+    you: 'Tú',
     stOpen: 'Abierto',
     stInProgress: 'En curso',
     stResolved: 'Resuelto',
@@ -1983,6 +2009,13 @@ export const ES_MESSAGES: Messages = {
     status: 'Estado',
     createdCol: 'Creado',
     noTicketsTable: 'Aún no hay tickets. Envía uno para empezar.',
+    loadEarlier: 'Cargar mensajes anteriores',
+    loadEarlierFailed: 'No se pudieron cargar los mensajes anteriores',
+    replyLabel: 'Responder',
+    replyPlaceholder: 'Escribe una respuesta para soporte…',
+    sendReply: 'Enviar respuesta',
+    replyFailed: 'No se pudo enviar tu respuesta',
+    closedNoReplies: 'Este ticket está cerrado. Abre un ticket nuevo si aún necesitas ayuda.',
   },
   call: {
     lost: 'Conexión perdida',
@@ -2416,7 +2449,6 @@ export const ES_MESSAGES: Messages = {
     locked: 'Enviado al cliente. Para cambiarlo, cancélalo y redacta uno nuevo.',
     cancelAndRedraft: 'Cancelar y redactar de nuevo',
     view: 'Ver contrato',
-    saveDeposit: 'Guardar',
     redraftConfirm:
       'El cliente ya no podrá firmar este contrato. Se crea un nuevo borrador para que lo revises y lo envíes.',
     redrafted: 'Nuevo borrador listo para revisar',
@@ -2498,8 +2530,6 @@ export const ES_MESSAGES: Messages = {
     upfrontPercent: 'Pago inicial mínimo antes de empezar',
     noUpfront: 'No se requiere pago inicial',
     upfrontSplit: 'Al menos {deposit} por adelantado, como máximo {balance} después del trabajo',
-    upfrontInvalid: 'Usa un número entero de {floor} a 100',
-    upfrontFailed: 'No se pudo cambiar el pago inicial mínimo',
     recordPaymentDescription: 'Registra un pago de "{title}". El trabajo puede empezar cuando se haya pagado al menos el {percent} % del total.',
     errors: {
       discountPercent: 'Un descuento porcentual no puede superar el 100 %',

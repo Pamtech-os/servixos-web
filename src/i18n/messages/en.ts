@@ -6,6 +6,7 @@ import type { PluralCategory, PluralForms } from '../translate';
  */
 export const EN_MESSAGES = {
   common: {
+    fileOpenFailed: 'Could not open the file. Please try again.',
     ok: 'OK',
     save: 'Save Changes',
     cancel: 'Cancel',
@@ -20,6 +21,14 @@ export const EN_MESSAGES = {
     label: 'App language',
     updated: 'Language updated',
     failed: 'Could not change the language. Please try again.',
+  },
+  appAccess: {
+    unavailableTitle: 'The app is temporarily unavailable',
+    unavailableBody:
+      "We're working on it. Your account and data are safe, and you can carry on as soon as it's back.",
+    retry: 'Try again',
+    moduleTitle: 'This feature is turned off for now',
+    moduleBody: 'It is temporarily unavailable. Your data is safe and it will be back soon.',
   },
   accessDenied: {
     title: 'You don\'t have access to this page',
@@ -767,6 +776,9 @@ export const EN_MESSAGES = {
     recording: 'Recording...',
   },
   auth: {
+    suspendedTitle: 'Account suspended',
+    suspendedBody: "Your account has been suspended, so you can't sign in right now. Contact ServixOS support to restore access.",
+    suspendedContact: 'Email {email}',
     emailRequired: 'Email is required',
     emailInvalid: 'Invalid email format',
     passwordRequired: 'Password is required',
@@ -1670,6 +1682,9 @@ export const EN_MESSAGES = {
     ends: 'Ends {date}',
     renews: 'Renews {date}',
     trialEnds: 'Trial ends {date}',
+    upgradeAfterTrial: 'Upgrades open when your trial ends',
+    trialUpgradeNotice: 'You can upgrade once your trial ends on {date}. Want a higher plan sooner? Start your paid plan now, then upgrade.',
+    trialUpgradeNoticeNoDate: 'You can upgrade once your trial ends. Want a higher plan sooner? Start your paid plan now, then upgrade.',
     cancelSub: 'Cancel subscription',
     processingUpgrade: 'Processing your upgrade to {plan}…',
     processingBody:
@@ -1898,6 +1913,13 @@ export const EN_MESSAGES = {
     analyzing: 'Analyzing your business data...',
     placeholder: 'Ask about your business...',
     send: 'Send',
+    newChat: 'New chat',
+    newChatTitle: 'Start a new chat?',
+    newChatBody: 'This deletes your saved conversation with the advisor. It cannot be undone.',
+    newChatConfirm: 'Delete and start over',
+    keepChat: 'Keep chat',
+    newChatFailed: 'Could not start a new chat',
+    loadEarlier: 'Earlier messages',
   },
   activity: {
     unknownBrowser: 'Unknown browser',
@@ -1934,6 +1956,10 @@ export const EN_MESSAGES = {
     showing: 'Showing {from}–{to} of {total}',
   },
   support: {
+    conversation: 'Conversation',
+    noReplies: 'No messages yet. Our team will answer here.',
+    supportTeam: 'ServixOS Support',
+    you: 'You',
     stOpen: 'Open',
     stInProgress: 'In Progress',
     stResolved: 'Resolved',
@@ -1972,6 +1998,13 @@ export const EN_MESSAGES = {
     status: 'Status',
     createdCol: 'Created',
     noTicketsTable: 'No tickets yet. Submit one to get started.',
+    loadEarlier: 'Load earlier messages',
+    loadEarlierFailed: 'Couldn\'t load earlier messages',
+    replyLabel: 'Reply',
+    replyPlaceholder: 'Write a reply to support…',
+    sendReply: 'Send reply',
+    replyFailed: 'Couldn\'t send your reply',
+    closedNoReplies: 'This ticket is closed. Open a new ticket if you still need help.',
   },
   call: {
     lost: 'Connection lost',
@@ -2403,7 +2436,6 @@ export const EN_MESSAGES = {
     locked: 'Sent to the client. To change it, cancel it and draft a new one.',
     cancelAndRedraft: 'Cancel and redraft',
     view: 'View contract',
-    saveDeposit: 'Save',
     redraftConfirm:
       'The client can no longer sign this contract. A new draft is made for you to review and send.',
     redrafted: 'New draft ready to review',
@@ -2485,8 +2517,6 @@ export const EN_MESSAGES = {
     upfrontPercent: 'Minimum upfront before work starts',
     noUpfront: 'No upfront payment required',
     upfrontSplit: 'At least {deposit} upfront, at most {balance} after the work',
-    upfrontInvalid: 'Use a whole number from {floor} to 100',
-    upfrontFailed: 'Couldn\'t change the upfront minimum',
     recordPaymentDescription: 'Record a payment for "{title}". Work can start once at least {percent}% of the total is paid.',
     errors: {
       discountPercent: 'A percentage discount cannot be more than 100%',

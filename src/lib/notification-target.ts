@@ -20,7 +20,11 @@ export function getNotificationTarget(notification: NotificationView): Notificat
   if (notification.type === 'conference_call_started' && callId) {
     return { label: 'Join call', open: (router) => router.push(`/calls/${callId}`) };
   }
-  if (notification.type === 'support_ticket_resolved' && ticketId) {
+  if (
+    (notification.type === 'support_ticket_resolved' ||
+      notification.type === 'support_ticket_replied') &&
+    ticketId
+  ) {
     return { label: 'View ticket', open: (router) => openSupportTicket(router, ticketId) };
   }
   if (

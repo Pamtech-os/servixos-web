@@ -334,7 +334,7 @@ const AppSidebar = () => {
   const [showClockWarning, setShowClockWarning] = useState(false);
 
   // Pinned outside the collapsible groups so owners always see the referral program.
-  const showReferEarn = !access.isResolving && access.isOwner;
+  const showReferEarn = !access.isResolving && access.canViewReferrals;
   const referEarnLink = (onNavigate?: () => void) =>
     showReferEarn && (
       <button

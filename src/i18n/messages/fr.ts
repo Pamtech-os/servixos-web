@@ -2,6 +2,7 @@ import type { Messages } from './en';
 
 export const FR_MESSAGES: Messages = {
   common: {
+    fileOpenFailed: 'Impossible d’ouvrir le fichier. Veuillez réessayer.',
     ok: 'OK',
     save: 'Enregistrer',
     cancel: 'Annuler',
@@ -16,6 +17,14 @@ export const FR_MESSAGES: Messages = {
     label: "Langue de l'application",
     updated: 'Langue mise à jour',
     failed: 'Impossible de changer la langue. Veuillez réessayer.',
+  },
+  appAccess: {
+    unavailableTitle: "L'application est temporairement indisponible",
+    unavailableBody:
+      'Nous y travaillons. Votre compte et vos données sont en sécurité, et vous pourrez reprendre dès son retour.',
+    retry: 'Réessayer',
+    moduleTitle: 'Cette fonctionnalité est désactivée pour le moment',
+    moduleBody: 'Elle est temporairement indisponible. Vos données sont en sécurité et elle reviendra bientôt.',
   },
   accessDenied: {
     title: 'Vous n\'avez pas accès à cette page',
@@ -770,6 +779,9 @@ export const FR_MESSAGES: Messages = {
     recording: 'Enregistrement...',
   },
   auth: {
+    suspendedTitle: 'Compte suspendu',
+    suspendedBody: "Votre compte a été suspendu : vous ne pouvez pas vous connecter pour le moment. Contactez l'assistance ServixOS pour rétablir l'accès.",
+    suspendedContact: 'Écrire à {email}',
     emailRequired: "L'e-mail est obligatoire",
     emailInvalid: "Format d'e-mail invalide",
     passwordRequired: 'Le mot de passe est obligatoire',
@@ -1686,6 +1698,9 @@ export const FR_MESSAGES: Messages = {
     ends: 'Se termine le {date}',
     renews: 'Renouvellement le {date}',
     trialEnds: "Fin de l'essai le {date}",
+    upgradeAfterTrial: 'Mise à niveau possible à la fin de l\'essai',
+    trialUpgradeNotice: 'Vous pourrez passer à un forfait supérieur à la fin de votre essai, le {date}. Besoin d\'un forfait supérieur plus tôt ? Démarrez votre forfait payant maintenant, puis passez au niveau supérieur.',
+    trialUpgradeNoticeNoDate: 'Vous pourrez passer à un forfait supérieur à la fin de votre essai. Besoin d\'un forfait supérieur plus tôt ? Démarrez votre forfait payant maintenant, puis passez au niveau supérieur.',
     cancelSub: "Résilier l'abonnement",
     processingUpgrade: 'Traitement de votre passage à {plan}…',
     processingBody:
@@ -1918,6 +1933,13 @@ export const FR_MESSAGES: Messages = {
     analyzing: 'Analyse des données de votre entreprise...',
     placeholder: 'Posez une question sur votre entreprise...',
     send: 'Envoyer',
+    newChat: 'Nouvelle conversation',
+    newChatTitle: 'Commencer une nouvelle conversation ?',
+    newChatBody: 'Votre conversation enregistrée avec le conseiller sera supprimée. Cette action est irréversible.',
+    newChatConfirm: 'Supprimer et recommencer',
+    keepChat: 'Garder la conversation',
+    newChatFailed: 'Impossible de commencer une nouvelle conversation',
+    loadEarlier: 'Messages précédents',
   },
   activity: {
     unknownBrowser: 'Navigateur inconnu',
@@ -1954,6 +1976,10 @@ export const FR_MESSAGES: Messages = {
     showing: '{from}–{to} sur {total}',
   },
   support: {
+    conversation: 'Conversation',
+    noReplies: 'Aucun message pour le moment. Notre équipe répondra ici.',
+    supportTeam: 'Assistance ServixOS',
+    you: 'Vous',
     stOpen: 'Ouvert',
     stInProgress: 'En cours',
     stResolved: 'Résolu',
@@ -1992,6 +2018,13 @@ export const FR_MESSAGES: Messages = {
     status: 'Statut',
     createdCol: 'Créé le',
     noTicketsTable: 'Aucun ticket pour le moment. Envoyez-en un pour commencer.',
+    loadEarlier: 'Charger les messages précédents',
+    loadEarlierFailed: 'Impossible de charger les messages précédents',
+    replyLabel: 'Répondre',
+    replyPlaceholder: 'Écrivez une réponse au support…',
+    sendReply: 'Envoyer la réponse',
+    replyFailed: 'Impossible d\'envoyer votre réponse',
+    closedNoReplies: 'Ce ticket est fermé. Ouvrez un nouveau ticket si vous avez encore besoin d\'aide.',
   },
   call: {
     lost: 'Connexion perdue',
@@ -2430,7 +2463,6 @@ export const FR_MESSAGES: Messages = {
     locked: 'Envoyé au client. Pour le modifier, annulez-le et rédigez-en un nouveau.',
     cancelAndRedraft: 'Annuler et rédiger à nouveau',
     view: 'Voir le contrat',
-    saveDeposit: 'Enregistrer',
     redraftConfirm:
       'Le client ne pourra plus signer ce contrat. Un nouveau brouillon est créé pour que vous le relisiez et l’envoyiez.',
     redrafted: 'Nouveau brouillon prêt à relire',
@@ -2514,8 +2546,6 @@ export const FR_MESSAGES: Messages = {
     upfrontPercent: 'Acompte minimum avant le début des travaux',
     noUpfront: 'Aucun acompte requis',
     upfrontSplit: 'Au moins {deposit} à l’avance, au plus {balance} après les travaux',
-    upfrontInvalid: 'Saisissez un nombre entier de {floor} à 100',
-    upfrontFailed: 'Impossible de modifier l\'acompte minimum',
     recordPaymentDescription: 'Enregistrez un paiement pour « {title} ». Les travaux peuvent commencer dès que {percent} % du total au moins est payé.',
     errors: {
       discountPercent: 'Une remise en pourcentage ne peut pas dépasser 100 %',

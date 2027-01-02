@@ -3,6 +3,7 @@ import {
   useRef,
   useEffect,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type ChangeEvent,
 } from 'react';
 import { useT } from '@/i18n/I18nProvider';
@@ -23,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toast } from '@/components/ui/sonner';
+import { getApiErrorMessage } from '@/common/network/http-client';
 
 export type ChatMessageStatus = 'sent' | 'delivered' | 'read' | 'failed';
 
@@ -59,6 +61,21 @@ interface ChatUIProps {
   onTypingStart?: () => void;
   onTypingStop?: () => void;
   typingIndicatorText?: string;
+  /**
+   * Resolves the link a file opens at. Storage refuses PDFs at their saved URL,
+   * so files other than pictures open through a short-lived signed link.
+   */
+  resolveAttachmentUrl?: (message: ChatMessage) => Promise<string | null>;
+}
+
+/** Only https links are opened, so a bad stored value can never run script. */
+function safeHttpsUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).protocol === 'https:' ? url : null;
+  } catch {
+    return null;
+  }
 }
 
 const EMOJI_LIST = [
@@ -142,8 +159,26 @@ const ChatUI = ({
   onTypingStart,
   onTypingStop,
   typingIndicatorText,
+  resolveAttachmentUrl,
 }: ChatUIProps) => {
   const t = useT();
+
+  const openAttachment = async (event: ReactMouseEvent, message: ChatMessage) => {
+    if (!resolveAttachmentUrl || message.attachment?.type?.startsWith('image/')) return;
+    event.preventDefault();
+    // Opened before the request so the browser does not block it as a pop-up.
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    try {
+      const safe = safeHttpsUrl(await resolveAttachmentUrl(message));
+      if (!safe) throw new Error('unsafe link');
+      if (tab) tab.location.href = safe;
+      else window.open(safe, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      tab?.close();
+      toast.error(getApiErrorMessage(error, t('common.fileOpenFailed')));
+    }
+  };
   const displayName = clientName ?? t('chat.client');
   const [input, setInput] = useState('');
   const [attachment, setAttachment] = useState<File | null>(null);
@@ -265,9 +300,10 @@ const ChatUI = ({
                       <>
                         {msg.attachment.url ? (
                           <a
-                            href={msg.attachment.url}
+                            href={safeHttpsUrl(msg.attachment.url) ?? undefined}
                             target='_blank'
                             rel='noreferrer'
+                            onClick={(event) => void openAttachment(event, msg)}
                             className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs transition-colors ${
                               isBusiness
                                 ? 'border-primary-foreground/30 bg-primary-foreground/10 hover:bg-primary-foreground/20'
