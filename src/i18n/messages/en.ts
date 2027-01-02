@@ -1956,8 +1956,8 @@ export const EN_MESSAGES = {
     showing: 'Showing {from}–{to} of {total}',
   },
   support: {
-    conversation: 'Replies',
-    noReplies: 'No replies yet. Our team will answer here.',
+    conversation: 'Conversation',
+    noReplies: 'No messages yet. Our team will answer here.',
     supportTeam: 'ServixOS Support',
     you: 'You',
     stOpen: 'Open',
@@ -1998,6 +1998,13 @@ export const EN_MESSAGES = {
     status: 'Status',
     createdCol: 'Created',
     noTicketsTable: 'No tickets yet. Submit one to get started.',
+    loadEarlier: 'Load earlier messages',
+    loadEarlierFailed: 'Couldn\'t load earlier messages',
+    replyLabel: 'Reply',
+    replyPlaceholder: 'Write a reply to support…',
+    sendReply: 'Send reply',
+    replyFailed: 'Couldn\'t send your reply',
+    closedNoReplies: 'This ticket is closed. Open a new ticket if you still need help.',
   },
   call: {
     lost: 'Connection lost',
@@ -2429,7 +2436,6 @@ export const EN_MESSAGES = {
     locked: 'Sent to the client. To change it, cancel it and draft a new one.',
     cancelAndRedraft: 'Cancel and redraft',
     view: 'View contract',
-    saveDeposit: 'Save',
     redraftConfirm:
       'The client can no longer sign this contract. A new draft is made for you to review and send.',
     redrafted: 'New draft ready to review',
@@ -2511,8 +2517,6 @@ export const EN_MESSAGES = {
     upfrontPercent: 'Minimum upfront before work starts',
     noUpfront: 'No upfront payment required',
     upfrontSplit: 'At least {deposit} upfront, at most {balance} after the work',
-    upfrontInvalid: 'Use a whole number from {floor} to 100',
-    upfrontFailed: 'Couldn\'t change the upfront minimum',
     recordPaymentDescription: 'Record a payment for "{title}". Work can start once at least {percent}% of the total is paid.',
     errors: {
       discountPercent: 'A percentage discount cannot be more than 100%',

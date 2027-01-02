@@ -624,12 +624,23 @@ export function useClientChatSocket({
     [messages, businessTimeZone]
   );
 
+  /** Signed link for a saved message's attachment; an unsent one keeps its upload URL. */
+  const attachmentLink = useCallback(
+    async (message: ChatMessage): Promise<string | null> => {
+      if (!/^[a-f\d]{24}$/i.test(message.id)) return message.attachment?.url ?? null;
+      const { url } = await requestMessages.attachmentLink(businessId, clientId, message.id);
+      return url;
+    },
+    [businessId, clientId]
+  );
+
   return {
     chatMessages,
     isClientOnline,
     typingLabel,
     hasJoinedRoom,
     sendMessage,
+    attachmentLink,
     emitTypingStart,
     emitTypingStop,
   };

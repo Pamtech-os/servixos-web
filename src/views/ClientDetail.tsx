@@ -65,6 +65,7 @@ function ClientMessagesPanel({ clientId, clientName }: { clientId: string; clien
     sendMessage,
     emitTypingStart,
     emitTypingStop,
+    attachmentLink,
   } = useClientChatSocket({
     clientId,
     peerName: clientName,
@@ -80,6 +81,7 @@ function ClientMessagesPanel({ clientId, clientName }: { clientId: string; clien
       onTypingStart={emitTypingStart}
       onTypingStop={emitTypingStop}
       typingIndicatorText={typingLabel}
+      resolveAttachmentUrl={attachmentLink}
       className='h-full border-border/70'
     />
   );

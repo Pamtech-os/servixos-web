@@ -1978,8 +1978,8 @@ export const DE_MESSAGES: Messages = {
     showing: '{from}–{to} von {total}',
   },
   support: {
-    conversation: 'Antworten',
-    noReplies: 'Noch keine Antworten. Unser Team antwortet hier.',
+    conversation: 'Unterhaltung',
+    noReplies: 'Noch keine Nachrichten. Unser Team antwortet hier.',
     supportTeam: 'ServixOS-Support',
     you: 'Sie',
     stOpen: 'Offen',
@@ -2020,6 +2020,13 @@ export const DE_MESSAGES: Messages = {
     status: 'Status',
     createdCol: 'Erstellt',
     noTicketsTable: 'Noch keine Tickets. Sende eins, um loszulegen.',
+    loadEarlier: 'Frühere Nachrichten laden',
+    loadEarlierFailed: 'Frühere Nachrichten konnten nicht geladen werden',
+    replyLabel: 'Antworten',
+    replyPlaceholder: 'Antwort an den Support schreiben…',
+    sendReply: 'Antwort senden',
+    replyFailed: 'Deine Antwort konnte nicht gesendet werden',
+    closedNoReplies: 'Dieses Ticket ist geschlossen. Öffne ein neues Ticket, wenn du noch Hilfe brauchst.',
   },
   call: {
     lost: 'Verbindung verloren',
@@ -2453,7 +2460,6 @@ export const DE_MESSAGES: Messages = {
     locked: 'An den Kunden gesendet. Um ihn zu ändern, storniere ihn und erstelle einen neuen.',
     cancelAndRedraft: 'Stornieren und neu entwerfen',
     view: 'Vertrag ansehen',
-    saveDeposit: 'Speichern',
     redraftConfirm:
       'Der Kunde kann diesen Vertrag dann nicht mehr unterschreiben. Ein neuer Entwurf wird erstellt, den du prüfen und senden kannst.',
     redrafted: 'Neuer Entwurf bereit zur Prüfung',
@@ -2537,8 +2543,6 @@ export const DE_MESSAGES: Messages = {
     upfrontPercent: 'Mindestanzahlung vor Arbeitsbeginn',
     noUpfront: 'Keine Anzahlung erforderlich',
     upfrontSplit: 'Mindestens {deposit} vorab, höchstens {balance} nach der Arbeit',
-    upfrontInvalid: 'Gib eine ganze Zahl von {floor} bis 100 ein',
-    upfrontFailed: 'Die Mindestanzahlung konnte nicht geändert werden',
     recordPaymentDescription: 'Erfasse eine Zahlung für „{title}“. Die Arbeit kann beginnen, sobald mindestens {percent} % der Gesamtsumme bezahlt sind.',
     errors: {
       discountPercent: 'Ein prozentualer Rabatt darf nicht mehr als 100 % betragen',
