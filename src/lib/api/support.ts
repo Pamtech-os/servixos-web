@@ -9,6 +9,7 @@ export type TicketStatus = 'open' | 'in_progress' | 'resolved' | 'closed';
 
 /** One message on a ticket: from ServixOS support (`admin`) or from the business (`user`). */
 export interface TicketReply {
+  id: string;
   authorName: string;
   authorType: 'admin' | 'user';
   content: string;
@@ -25,8 +26,19 @@ export interface SupportTicket {
   category: TicketCategory;
   createdAt: string;
   updatedAt?: string;
-  /** Oldest first. */
+  requesterId?: string;
+  /** The latest page of the conversation, oldest first (single-ticket read only). */
   replies?: TicketReply[];
+  /** Older messages exist: fetch them with `replies(…, before)`. */
+  hasMoreReplies?: boolean;
+  messageCount?: number;
+  lastMessageAt?: string;
+  lastMessageBy?: 'admin' | 'user';
+}
+
+export interface TicketRepliesPage {
+  items: TicketReply[];
+  hasMore: boolean;
 }
 
 export interface CreateSupportTicketInput {
@@ -65,4 +77,26 @@ export const supportTickets = {
 
   create: (businessId: string, input: CreateSupportTicketInput): Promise<SupportTicket> =>
     protectedRequest<SupportTicket>('POST', '/support/tickets', businessId, input),
+
+  /** Messages older than `before` (a message id), oldest first. */
+  replies: async (businessId: string, id: string, before: string): Promise<TicketRepliesPage> => {
+    const envelope = await protectedGet<TicketRepliesPage>(
+      `/support/tickets/${id}/replies?before=${encodeURIComponent(before)}`,
+      businessId
+    );
+    return envelope.data;
+  },
+
+  /** Adds a message to the ticket; a resolved ticket reopens, a closed one refuses. */
+  reply: (
+    businessId: string,
+    id: string,
+    content: string
+  ): Promise<{ ticket: SupportTicket; reply: TicketReply }> =>
+    protectedRequest<{ ticket: SupportTicket; reply: TicketReply }>(
+      'POST',
+      `/support/tickets/${id}/replies`,
+      businessId,
+      { content }
+    ),
 };

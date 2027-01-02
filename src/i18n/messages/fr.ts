@@ -1976,8 +1976,8 @@ export const FR_MESSAGES: Messages = {
     showing: '{from}–{to} sur {total}',
   },
   support: {
-    conversation: 'Réponses',
-    noReplies: 'Pas encore de réponse. Notre équipe vous répondra ici.',
+    conversation: 'Conversation',
+    noReplies: 'Aucun message pour le moment. Notre équipe répondra ici.',
     supportTeam: 'Assistance ServixOS',
     you: 'Vous',
     stOpen: 'Ouvert',
@@ -2018,6 +2018,13 @@ export const FR_MESSAGES: Messages = {
     status: 'Statut',
     createdCol: 'Créé le',
     noTicketsTable: 'Aucun ticket pour le moment. Envoyez-en un pour commencer.',
+    loadEarlier: 'Charger les messages précédents',
+    loadEarlierFailed: 'Impossible de charger les messages précédents',
+    replyLabel: 'Répondre',
+    replyPlaceholder: 'Écrivez une réponse au support…',
+    sendReply: 'Envoyer la réponse',
+    replyFailed: 'Impossible d\'envoyer votre réponse',
+    closedNoReplies: 'Ce ticket est fermé. Ouvrez un nouveau ticket si vous avez encore besoin d\'aide.',
   },
   call: {
     lost: 'Connexion perdue',
@@ -2456,7 +2463,6 @@ export const FR_MESSAGES: Messages = {
     locked: 'Envoyé au client. Pour le modifier, annulez-le et rédigez-en un nouveau.',
     cancelAndRedraft: 'Annuler et rédiger à nouveau',
     view: 'Voir le contrat',
-    saveDeposit: 'Enregistrer',
     redraftConfirm:
       'Le client ne pourra plus signer ce contrat. Un nouveau brouillon est créé pour que vous le relisiez et l’envoyiez.',
     redrafted: 'Nouveau brouillon prêt à relire',
@@ -2540,8 +2546,6 @@ export const FR_MESSAGES: Messages = {
     upfrontPercent: 'Acompte minimum avant le début des travaux',
     noUpfront: 'Aucun acompte requis',
     upfrontSplit: 'Au moins {deposit} à l’avance, au plus {balance} après les travaux',
-    upfrontInvalid: 'Saisissez un nombre entier de {floor} à 100',
-    upfrontFailed: 'Impossible de modifier l\'acompte minimum',
     recordPaymentDescription: 'Enregistrez un paiement pour « {title} ». Les travaux peuvent commencer dès que {percent} % du total au moins est payé.',
     errors: {
       discountPercent: 'Une remise en pourcentage ne peut pas dépasser 100 %',

@@ -1920,8 +1920,8 @@ export const AR_MESSAGES: Messages = {
     showing: 'عرض {from}–{to} من {total}',
   },
   support: {
-    conversation: 'الردود',
-    noReplies: 'لا توجد ردود بعد. سيرد فريقنا هنا.',
+    conversation: 'المحادثة',
+    noReplies: 'لا توجد رسائل بعد. سيرد فريقنا هنا.',
     supportTeam: 'دعم ServixOS',
     you: 'أنت',
     stOpen: 'مفتوحة',
@@ -1962,6 +1962,13 @@ export const AR_MESSAGES: Messages = {
     status: 'الحالة',
     createdCol: 'تاريخ الإنشاء',
     noTicketsTable: 'لا توجد تذاكر بعد. أرسل واحدة للبدء.',
+    loadEarlier: 'تحميل الرسائل السابقة',
+    loadEarlierFailed: 'تعذّر تحميل الرسائل السابقة',
+    replyLabel: 'رد',
+    replyPlaceholder: 'اكتب ردًا إلى الدعم…',
+    sendReply: 'إرسال الرد',
+    replyFailed: 'تعذّر إرسال ردك',
+    closedNoReplies: 'هذه التذكرة مغلقة. افتح تذكرة جديدة إذا كنت لا تزال بحاجة إلى مساعدة.',
   },
   call: {
     lost: 'انقطع الاتصال',
@@ -2452,7 +2459,6 @@ export const AR_MESSAGES: Messages = {
     locked: 'أُرسل إلى العميل. لتغييره، ألغِه وأنشئ مسودة جديدة.',
     cancelAndRedraft: 'إلغاء وإعادة الصياغة',
     view: 'عرض العقد',
-    saveDeposit: 'حفظ',
     redraftConfirm:
       'لن يتمكن العميل من توقيع هذا العقد بعد الآن. تُنشأ مسودة جديدة لتراجعها وترسلها.',
     redrafted: 'المسودة الجديدة جاهزة للمراجعة',
@@ -2534,8 +2540,6 @@ export const AR_MESSAGES: Messages = {
     upfrontPercent: 'الحد الأدنى للدفعة المقدمة قبل بدء العمل',
     noUpfront: 'لا تلزم دفعة مقدمة',
     upfrontSplit: '{deposit} على الأقل مقدمًا، و{balance} كحد أقصى بعد العمل',
-    upfrontInvalid: 'أدخل عددًا صحيحًا من {floor} إلى 100',
-    upfrontFailed: 'تعذّر تغيير الحد الأدنى للدفعة المقدمة',
     recordPaymentDescription: 'سجّل دفعة لـ "{title}". يمكن بدء العمل بعد دفع {percent}% على الأقل من الإجمالي.',
     errors: {
       discountPercent: 'لا يمكن أن يزيد الخصم بالنسبة المئوية عن 100%',

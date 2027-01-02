@@ -1967,8 +1967,8 @@ export const ES_MESSAGES: Messages = {
     showing: 'Mostrando {from}–{to} de {total}',
   },
   support: {
-    conversation: 'Respuestas',
-    noReplies: 'Aún no hay respuestas. Nuestro equipo responderá aquí.',
+    conversation: 'Conversación',
+    noReplies: 'Aún no hay mensajes. Nuestro equipo responderá aquí.',
     supportTeam: 'Soporte de ServixOS',
     you: 'Tú',
     stOpen: 'Abierto',
@@ -2009,6 +2009,13 @@ export const ES_MESSAGES: Messages = {
     status: 'Estado',
     createdCol: 'Creado',
     noTicketsTable: 'Aún no hay tickets. Envía uno para empezar.',
+    loadEarlier: 'Cargar mensajes anteriores',
+    loadEarlierFailed: 'No se pudieron cargar los mensajes anteriores',
+    replyLabel: 'Responder',
+    replyPlaceholder: 'Escribe una respuesta para soporte…',
+    sendReply: 'Enviar respuesta',
+    replyFailed: 'No se pudo enviar tu respuesta',
+    closedNoReplies: 'Este ticket está cerrado. Abre un ticket nuevo si aún necesitas ayuda.',
   },
   call: {
     lost: 'Conexión perdida',
@@ -2442,7 +2449,6 @@ export const ES_MESSAGES: Messages = {
     locked: 'Enviado al cliente. Para cambiarlo, cancélalo y redacta uno nuevo.',
     cancelAndRedraft: 'Cancelar y redactar de nuevo',
     view: 'Ver contrato',
-    saveDeposit: 'Guardar',
     redraftConfirm:
       'El cliente ya no podrá firmar este contrato. Se crea un nuevo borrador para que lo revises y lo envíes.',
     redrafted: 'Nuevo borrador listo para revisar',
@@ -2524,8 +2530,6 @@ export const ES_MESSAGES: Messages = {
     upfrontPercent: 'Pago inicial mínimo antes de empezar',
     noUpfront: 'No se requiere pago inicial',
     upfrontSplit: 'Al menos {deposit} por adelantado, como máximo {balance} después del trabajo',
-    upfrontInvalid: 'Usa un número entero de {floor} a 100',
-    upfrontFailed: 'No se pudo cambiar el pago inicial mínimo',
     recordPaymentDescription: 'Registra un pago de "{title}". El trabajo puede empezar cuando se haya pagado al menos el {percent} % del total.',
     errors: {
       discountPercent: 'Un descuento porcentual no puede superar el 100 %',

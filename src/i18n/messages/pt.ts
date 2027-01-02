@@ -1959,8 +1959,8 @@ export const PT_MESSAGES: Messages = {
     showing: 'Mostrando {from}–{to} de {total}',
   },
   support: {
-    conversation: 'Respostas',
-    noReplies: 'Ainda sem respostas. Nossa equipe responderá aqui.',
+    conversation: 'Conversa',
+    noReplies: 'Ainda não há mensagens. A nossa equipa responderá aqui.',
     supportTeam: 'Suporte ServixOS',
     you: 'Você',
     stOpen: 'Aberto',
@@ -2001,6 +2001,13 @@ export const PT_MESSAGES: Messages = {
     status: 'Status',
     createdCol: 'Criado em',
     noTicketsTable: 'Ainda não há chamados. Envie um para começar.',
+    loadEarlier: 'Carregar mensagens anteriores',
+    loadEarlierFailed: 'Não foi possível carregar as mensagens anteriores',
+    replyLabel: 'Responder',
+    replyPlaceholder: 'Escreva uma resposta para o suporte…',
+    sendReply: 'Enviar resposta',
+    replyFailed: 'Não foi possível enviar a sua resposta',
+    closedNoReplies: 'Este ticket está fechado. Abra um novo ticket se ainda precisar de ajuda.',
   },
   call: {
     lost: 'Conexão perdida',
@@ -2434,7 +2441,6 @@ export const PT_MESSAGES: Messages = {
     locked: 'Enviado ao cliente. Para alterá-lo, cancele-o e crie um novo.',
     cancelAndRedraft: 'Cancelar e refazer',
     view: 'Ver contrato',
-    saveDeposit: 'Salvar',
     redraftConfirm:
       'O cliente não poderá mais assinar este contrato. Um novo rascunho é criado para você revisar e enviar.',
     redrafted: 'Novo rascunho pronto para revisar',
@@ -2516,8 +2522,6 @@ export const PT_MESSAGES: Messages = {
     upfrontPercent: 'Entrada mínima antes do início do trabalho',
     noUpfront: 'Nenhuma entrada necessária',
     upfrontSplit: 'Pelo menos {deposit} antecipado, no máximo {balance} após o trabalho',
-    upfrontInvalid: 'Use um número inteiro de {floor} a 100',
-    upfrontFailed: 'Não foi possível alterar a entrada mínima',
     recordPaymentDescription: 'Registre um pagamento de "{title}". O trabalho pode começar quando pelo menos {percent}% do total for pago.',
     errors: {
       discountPercent: 'Um desconto percentual não pode ser maior que 100%',

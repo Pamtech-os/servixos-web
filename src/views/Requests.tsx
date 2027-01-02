@@ -111,8 +111,15 @@ function RequestChatSheet({
   const conversation = conversationQuery.data;
   const clientId = conversation?.clientId ?? '';
 
-  const { chatMessages, isClientOnline, typingLabel, sendMessage, emitTypingStart, emitTypingStop } =
-    useClientChatSocket({
+  const {
+    chatMessages,
+    isClientOnline,
+    typingLabel,
+    sendMessage,
+    emitTypingStart,
+    emitTypingStop,
+    attachmentLink,
+  } = useClientChatSocket({
       clientId,
       peerName: requestClientName,
       enabled: open && !!clientId,
@@ -172,6 +179,7 @@ function RequestChatSheet({
               onTypingStart={emitTypingStart}
               onTypingStop={emitTypingStop}
               typingIndicatorText={typingLabel}
+              resolveAttachmentUrl={attachmentLink}
               className='h-full'
             />
           )}
